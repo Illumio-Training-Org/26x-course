@@ -209,7 +209,10 @@ check-baseline
 
   ***
 
-  **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
+  **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* can mean two things:
+
+  - **Older flows still being reported:** normal, and it clears within about 15 minutes. You saw this here: the RDP test said BLOCKED straight away, but the Map took a while to show Denied.
+  - **New flows still allowed after the workload's Last Applied Policy time:** the policy is right but isn't being enforced (wrong enforcement mode, VEN suspended or offline, policy sync problem). This is a classic support ticket. To tell the two apart, compare the flow's **Last Detected** time (**Customize columns**) with win-01's **Last Applied Policy** time, or test the connection live.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
 
 ---
