@@ -389,7 +389,7 @@ Day 2 is a fresh lab.
 
 **1) Rebuild the baseline**
 
-Repeat **L1 Part 1** steps 1-6 quickly, then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
+Repeat **L1 Part 1** steps 1-5 quickly (skip the Map check), then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
 
 ```run
 check-baseline
