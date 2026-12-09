@@ -63,12 +63,12 @@ written to `/usr/local/lib/l1l2/`. Transport: SSH from cloud-client to the VMs (
 Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only on PUT).
 
 ## Open - check on the first boot
-1. `vm-ssh-test` from CloudCLI. **First boot (2026-12-09): Linux OK, Windows refused.** The Windows
-   tab runs as SYSTEM through Instruqt's agent, and sshd only accepts admins listed in
-   `C:\ProgramData\ssh\administrators_authorized_keys`. Fix: setup-cloud-client publishes
-   its public key at `http://cloud-client/lab.pub`, setup-win-01/02 install it (log:
-   `C:\l1l2-setup.log`), and `on_win` connects as Administrator. Still to confirm on the next boot.
-   The manual fallback one-liner is in Advanced.
+1. `vm-ssh-test` from CloudCLI. **First boot (2026-12-09):** Linux OK. Windows failed because the
+   tool used `root`/`Administrator`. Administrator is DISABLED on the instruqt/windows-server image;
+   the enabled admin user is **`instruqt`**, and Instruqt already puts its keys (CloudCLI's
+   id_rsa/id_ecdsa) in `C:\ProgramData\ssh\administrators_authorized_keys`. Fix: `on_win` uses
+   `instruqt@`. The key-publishing workaround and setup-win-01/02 were removed (not needed).
+   Confirm `vm-ssh-test` on the next boot.
 2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
    real dependency.
 3. Does `l1l2-api offline-timer 300` work? The payload shape is a best guess
