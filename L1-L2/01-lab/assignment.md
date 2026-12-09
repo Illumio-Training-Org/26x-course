@@ -189,7 +189,7 @@ check-baseline
   >
   > Before step 4 it says **OPEN**. After step 4 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
   >
-  > ---
+  > ***
   >
   > **Console side:** two more ways to see lnx-02's address from the Console:
   >
@@ -206,6 +206,8 @@ check-baseline
   | About 15-20 min after **pairing**, then **Run** | Denied | **Denied** (a red line on the Map) |
 
   If you were quick with steps 3-4, you may see **Denied** straight away and never see Unenforced Deny. The wait runs from pairing, not from when you changed the rule.
+
+  ***
 
   **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
