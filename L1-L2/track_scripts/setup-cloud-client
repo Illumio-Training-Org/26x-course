@@ -281,14 +281,14 @@ chmod 755 /usr/local/bin/l1l2-api
 
 cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
-# L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, lnx-01
-# in Selective, and a policy with at least one Deny Rule.
+# L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, both
+# enforcing (Selective or Full), and a provisioned policy with a Deny Rule.
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 AUTH=$(pce-auth)
 T=$(mktemp -d)
 curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T/w"
-curl -s -u "$AUTH" "$BASE/sec_policy/draft/rule_sets?max_results=1000" > "$T/rs"
+curl -s -u "$AUTH" "$BASE/sec_policy/active/rule_sets?max_results=1000" > "$T/rs"
 python3 - "$T" << 'PYEOF'
 import json, sys
 d = sys.argv[1]
@@ -305,20 +305,21 @@ for host, role in want.items():
     for k, v in dict(base, role=role).items():
         if labels.get(k) != v:
             fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k)))
-lnx = ws.get('lnx-01')
-if lnx and lnx.get('enforcement_mode') != 'selective':
-    fails.append('lnx-01 enforcement should be Selective, found ' + str(lnx.get('enforcement_mode')))
+for host in want:
+    w = ws.get(host)
+    if w and w.get('enforcement_mode') not in ('selective', 'full'):
+        fails.append('%s enforcement should be Selective, found %s' % (host, w.get('enforcement_mode')))
 rs = [r for r in json.load(open(d + '/rs')) if (r.get('name') or '').strip().lower() == 'support-lab-policy']
 if not rs:
-    fails.append('no policy named Support-Lab-Policy')
+    fails.append('no provisioned policy named Support-Lab-Policy (saved but not provisioned?)')
 elif not rs[0].get('deny_rules'):
-    fails.append('Support-Lab-Policy has no Deny Rule')
+    fails.append('Support-Lab-Policy has no provisioned Deny Rule')
 if fails:
     print('FAIL')
     for f in fails:
         print(' - ' + f)
 else:
-    print('PASS - lnx-01 (Web) and win-01 (DB) paired and labelled, lnx-01 Selective, Support-Lab-Policy has a Deny Rule')
+    print('PASS - lnx-01 (Web) and win-01 (DB) paired and labelled, both enforcing, Support-Lab-Policy Deny Rule provisioned')
 PYEOF
 rm -rf "$T"
 CHECKEOF
