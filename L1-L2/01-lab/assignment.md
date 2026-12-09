@@ -548,4 +548,10 @@ To test SSH from CloudCLI to all four workloads (the `scenario` tool needs it):
 vm-ssh-test
 ```
 
+If `vm-ssh-test` says a Windows VM failed, install CloudCLI's key by hand. Run this in that VM's tab (**win-01** or **win-02**), then run `vm-ssh-test` again:
+
+```
+$k=(Invoke-WebRequest -UseBasicParsing http://cloud-client/lab.pub).Content; if($k -is [byte[]]){$k=[Text.Encoding]::ASCII.GetString($k)}; [IO.File]::WriteAllText('C:\ProgramData\ssh\administrators_authorized_keys',$k.Trim()+"`n"); icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'
+```
+
 To undo a ticket's fault: `scenario reset <name>` (`scenario list` shows the names).

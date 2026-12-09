@@ -15,6 +15,20 @@ apt-get update -y
 apt-get install --only-upgrade -y curl git
 
 
+# ---------------------------------------
+# SSH KEY FOR THE WINDOWS VMs
+# ---------------------------------------
+# Instruqt sets up root SSH between the Linux hosts, but the Windows VMs
+# only accept administrators listed in administrators_authorized_keys.
+# Publish CloudCLI's PUBLIC key on its own web page as early as possible;
+# setup-win-01/02 fetch it from http://cloud-client/lab.pub and install it.
+# The scenario tool then connects as Administrator.
+mkdir -p /root/.ssh /var/www/html
+[ -f /root/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/id_ed25519
+cp /root/.ssh/id_ed25519.pub /var/www/html/lab.pub
+chmod 644 /var/www/html/lab.pub
+echo "CHECK-OK: lab-pubkey-published"
+
 # Command echoing (set -x) is off from here until the tile is rendered:
 # this section handles the learner's API secrets and magic link (a
 # login URL for their PCE org), and xtrace would print them all into
@@ -337,8 +351,8 @@ chmod +x /usr/local/bin/check-baseline
 # ---- scenario library -------------------------------------------------
 # Transport: cloud-client -> VM over SSH (Instruqt shares a key across
 # the sandbox's hosts). Linux gets a bash script on stdin; Windows gets a
-# PowerShell script as -EncodedCommand (UTF-16LE base64), tried as the
-# default user and then as Administrator. First-boot test still to do.
+# PowerShell script as -EncodedCommand (UTF-16LE base64), as Administrator
+# (key installed by setup-win-01/02 - see SSH KEY FOR THE WINDOWS VMs).
 cat > /usr/local/lib/l1l2/common.sh << 'COMMONEOF'
 PCE_HOST="${AUTOACCOUNT_PCE_FQDN%%:*}"
 PCE_PORT="${AUTOACCOUNT_PCE_FQDN##*:}"
@@ -349,7 +363,7 @@ on_lnx() { ssh $SSHO "$1" "bash -s"; }
 # on_win <host>  (PowerShell on stdin)
 on_win() {
   local enc; enc="$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
-  for u in "" "Administrator@"; do
+  for u in "Administrator@" ""; do
     ssh $SSHO "${u}$1" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $enc" && return 0
   done
   return 1

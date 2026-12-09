@@ -1,0 +1,22 @@
+# win-01: install CloudCLI's public SSH key for administrators, so the
+# scenario tool on cloud-client can run PowerShell here as Administrator.
+# Runs in PowerShell as SYSTEM. Log: C:\l1l2-setup.log
+Start-Transcript -Path C:\l1l2-setup.log -Append | Out-Null
+$key = $null
+for ($i = 0; $i -lt 90 -and -not $key; $i++) {
+  try {
+    $c = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 http://cloud-client/lab.pub).Content
+    if ($c -is [byte[]]) { $c = [Text.Encoding]::ASCII.GetString($c) }
+    if ($c -match '^ssh-') { $key = $c.Trim() }
+  } catch { }
+  if (-not $key) { Start-Sleep -Seconds 10 }
+}
+if ($key) {
+  $f = 'C:\ProgramData\ssh\administrators_authorized_keys'
+  [IO.File]::WriteAllText($f, $key + "`n")
+  icacls $f /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F' | Out-Null
+  Write-Output "CHECK-OK: win-01 ssh key installed"
+} else {
+  Write-Output "CHECK-FAIL: win-01 could not fetch http://cloud-client/lab.pub"
+}
+Stop-Transcript | Out-Null
