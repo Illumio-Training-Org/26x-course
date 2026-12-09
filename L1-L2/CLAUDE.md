@@ -45,7 +45,7 @@ A copy of `../Course Lab` (`! 26.x Lab`), with:
 
 ## Exercise design
 L1 Part 1 decisions (Nathan, 2026-12-09):
-- The Map check is the **last** step (6). Traffic takes ~16 min after pairing to be queryable
+- The Map check is the **last** step (5; label creation was folded into the pairing-profile step). Traffic takes ~16 min after pairing to be queryable
   (measured: first detected 17:02, in a query at 17:13, org 5704069). Learners go on to L1 Part 2 if it's empty.
 - Deny Rule source = IP list **Any**, not All Workloads ("keep it simple"). All Workloads only
   matches paired VENs, so the unpaired lnx-02's RDP would never show as Blocked in L1.

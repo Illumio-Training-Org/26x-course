@@ -115,28 +115,19 @@ mkdir -p /root/cases && cp /root/case-template.md /root/cases/INC-xxxx.md
 
 Pair the two clean workloads, label them, enforce a Deny Rule, then check the result on the Map.
 
-**1) Create the labels**
-
-**Labels**: some labels you need already exist in the org. Check them first, then create the two new ones.
-
-- **Check they exist:** Role `Web`, Role `db`, Environment `Production`
-- **Create (Labels → Add):** Application `support`, Location `lab`
-
----
-
-**2) Create two Pairing Profiles**
+**1) Create two Pairing Profiles**
 
 **Servers and Endpoints → Pairing Profiles → Add**:
 
 - Name: `Support-Web`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
-- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`
+- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`. Some of these already exist in the org; create any that don't (**Labels → Add**).
 - Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
 Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
-**3) Pair lnx-01 and win-01**
+**2) Pair lnx-01 and win-01**
 
 - Copy the **Linux** pairing script from `Support-Web` and run it in the **lnx-01** tab.
 - Copy the **Windows** pairing script from `Support-DB` and run it in the **win-01** tab.
@@ -145,7 +136,7 @@ Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
-**4) Create a Deny policy**
+**3) Create a Deny policy**
 
 **Segmentation → Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
 
@@ -157,7 +148,7 @@ Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
-**5) Enforce: Selective**
+**4) Enforce: Selective**
 
 Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked. The Deny Rule is enforced by the **destination**, win-01: on **Workloads**, its **Last Applied Policy** time is when it started blocking.
 
@@ -169,7 +160,7 @@ check-baseline
 
 ---
 
-**6) Verify on the Map**
+**5) Verify on the Map**
 
 > [!NOTE]
 > Traffic takes **15-20 minutes** to appear after pairing. Workloads show up sooner. If you see no flows yet, carry on with **L1 - Part 2: Workloads and VEN states** (the next section below), then come back here. Check the **Timestamp** at the top right of the Map and click **Run** to refresh.
@@ -195,7 +186,7 @@ check-baseline
   > timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
   > ```
   >
-  > Before step 5 it says **OPEN**. After step 5 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
+  > Before step 4 it says **OPEN**. After step 4 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
   >
   > **Console side:** click **Export** above the traffic table. The CSV has a **Source IP** column, and the 3389 rows show the same address as `hostname -I`.
 
@@ -203,10 +194,10 @@ check-baseline
 
   | When | Draft Policy Decision | Reported Policy Decision |
   |---|---|---|
-  | Before step 4 | No Rule | No Rule |
-  | After step 4 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
-  | After step 5 (Selective) and **Run** | **Denied** | No Rule, for the older flows |
-  | About 15-20 min after step 5, then **Run** | Denied | **Denied** (a red line on the Map) |
+  | Before step 3 | No Rule | No Rule |
+  | After step 3 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
+  | After step 4 (Selective) and **Run** | **Denied** | No Rule, for the older flows |
+  | About 15-20 min after step 4, then **Run** | Denied | **Denied** (a red line on the Map) |
 
   **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
@@ -420,7 +411,7 @@ Day 2 is a fresh lab.
 
 **1) Rebuild the baseline**
 
-Repeat **L1 Part 1** steps 1-5 quickly (skip the Map check), then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
+Repeat **L1 Part 1** steps 1-4 quickly (skip the Map check), then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
 
 ```run
 check-baseline
