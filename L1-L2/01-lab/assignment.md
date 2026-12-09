@@ -548,4 +548,10 @@ To test SSH from CloudCLI to all four workloads (the `scenario` tool needs it):
 vm-ssh-test
 ```
 
+If `vm-ssh-test` says a Windows VM failed, check the boot log `C:\l1l2-setup.log` in that VM's tab, then reset the key file's permissions by hand (Windows' SSH server ignores the file if more than SYSTEM and Administrators can read it):
+
+```
+icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F
+```
+
 To undo a ticket's fault: `scenario reset <name>` (`scenario list` shows the names).

@@ -63,12 +63,13 @@ written to `/usr/local/lib/l1l2/`. Transport: SSH from cloud-client to the VMs (
 Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only on PUT).
 
 ## Open - check on the first boot
-1. `vm-ssh-test` from CloudCLI. **First boot (2026-12-09):** Linux OK. Windows failed because the
-   tool used `root`/`Administrator`. Administrator is DISABLED on the instruqt/windows-server image;
-   the enabled admin user is **`instruqt`**, and Instruqt already puts its keys (CloudCLI's
-   id_rsa/id_ecdsa) in `C:\ProgramData\ssh\administrators_authorized_keys`. Fix: `on_win` uses
-   `instruqt@`. The key-publishing workaround and setup-win-01/02 were removed (not needed).
-   Confirm `vm-ssh-test` on the next boot.
+1. Windows SSH, ROOT CAUSE (2026-12-09, 2nd boot): Instruqt puts CloudCLI's keys in
+   `C:\ProgramData\ssh\administrators_authorized_keys` for the enabled admin user **`instruqt`**
+   (Administrator is disabled on this image), but the file inherits `Authenticated Users:(RX)`,
+   so Windows OpenSSH ignores it. Fix: `setup-win-01/02` run
+   `icacls <file> /inheritance:r /grant Administrators:F /grant SYSTEM:F` at boot (log:
+   `C:\l1l2-setup.log`), and `on_win` uses `instruqt@`. Still unproven: that Instruqt runs
+   setup scripts on Windows VMs. The manual fallback is in Advanced.
 2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
    real dependency.
 3. Offline timer: the payload works (`PUT /settings/workloads` → 204, tested by hand 2026-12-09).

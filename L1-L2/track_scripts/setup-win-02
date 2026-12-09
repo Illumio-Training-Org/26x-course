@@ -1,0 +1,17 @@
+# win-02: let the scenario tool on cloud-client SSH in as 'instruqt'.
+# Instruqt already puts CloudCLI's keys in administrators_authorized_keys,
+# but Windows OpenSSH ignores that file unless ONLY SYSTEM and
+# Administrators can access it (seen 2026-12-09: SSH refused on a fresh
+# boot, worked once the permissions were reset). Runs in PowerShell as
+# SYSTEM. Log: C:\l1l2-setup.log
+Start-Transcript -Path C:\l1l2-setup.log -Append | Out-Null
+$f = 'C:\ProgramData\ssh\administrators_authorized_keys'
+for ($i = 0; $i -lt 60 -and -not (Test-Path $f); $i++) { Start-Sleep -Seconds 5 }
+if (Test-Path $f) {
+  icacls $f /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F' | Out-Null
+  icacls $f
+  Write-Output "CHECK-OK: win-02 authorized_keys permissions fixed"
+} else {
+  Write-Output "CHECK-FAIL: win-02 no administrators_authorized_keys after 5 min"
+}
+Stop-Transcript | Out-Null
