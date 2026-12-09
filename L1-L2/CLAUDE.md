@@ -16,6 +16,8 @@ Started 2026-12-09. Plan: `~/.claude/plans/new-project-is-called-cheerful-flamin
 - Workflow, the same as for the 26.x Lab and the exams: edit here →
   `instruqt track push` → commit and push 26x-course (skip .DS_Store).
 - "L1/L2" is fine in titles. Paths use `L1-L2`.
+- **The class is delivered online** (Nathan, 2026-12-09): no "discuss with your neighbour" or pair work.
+  Discussion prompts go to the instructor.
 - The older `26x-lab-l1l2` repo / "! 26.x Lab COPY For L1/L2 Prep" track is a different,
   separately-owned thing. Don't touch it.
 
