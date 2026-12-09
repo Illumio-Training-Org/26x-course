@@ -117,12 +117,10 @@ Pair the two clean workloads, label them, find them on the Map, and enforce a De
 
 **1) Create the labels**
 
-**Labels → Add**: create any that don't exist yet.
+**Labels**: some labels you need already exist in the org. Check them first, then create the two new ones.
 
-- Application: `support`
-- Location: `lab`
-- Role: `Web` and `DB`
-- Environment: `Production` (usually there already)
+- **Check they exist:** Role `Web`, Role `db`, Environment `Production`
+- **Create (Labels → Add):** Application `support`, Location `lab`
 
 ---
 
@@ -134,7 +132,7 @@ Pair the two clean workloads, label them, find them on the Map, and enforce a De
 - Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`
 - Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
-Repeat for `Support-DB`, the same except Role `DB`.
+Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
@@ -158,7 +156,7 @@ Repeat for `Support-DB`, the same except Role `DB`.
 **Segmentation → Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
 
 - Source: **All Workloads**
-- Destination: Role `DB`
+- Destination: Role `db`
 - Service: `RDP` (TCP 3389)
 
 **Save**, then **Provision**.
@@ -396,7 +394,7 @@ check-baseline
 
 Add **Allow Rules** to `Support-Lab-Policy`:
 
-- Role `Web` → Role `DB`, TCP 22 (the app's database check)
+- Role `Web` → Role `db`, TCP 22 (the app's database check)
 - Role `Web` → Role `Web`, TCP 8080
 
 **Provision**, then set **lnx-01** to **Full**. Check that the app still works:
