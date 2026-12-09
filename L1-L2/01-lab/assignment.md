@@ -182,7 +182,20 @@ check-baseline
   > [!IMPORTANT]
   > **Why does lnx-02 appear as an IP List?** lnx-02 is **not paired yet** (you pair it in L1 Part 4), so the Console has no workload, name or labels for it, only its IP address. The Map matches that private address to the built-in `rfc1918` IP list and draws it as the **IP List** bubble. Once lnx-02 is paired, the same RDP traffic shows as coming from a labelled workload.
   >
-  > **Prove it:** click the 3389 row and note the **source IP**. In the **lnx-02** tab, run `hostname -I`: it's the same address. (There's no real RDP user: a background service on lnx-02 opens a TCP connection to win-01:3389 every minute, which is all the VEN needs to report it as RDP.)
+  > **Prove it** in the **lnx-02** tab:
+  >
+  > ```
+  > hostname -I
+  > systemctl cat web-client
+  > ```
+  >
+  > The address is a private `10.x` address, so it falls in the `rfc1918` IP list. The `web-client` service is what makes the connections: every minute it browses lnx-01:8080 and opens a TCP connection to win-01:3389. There's no real RDP user, but that connection is all the VEN needs to report it as RDP. Then try RDP to win-01 yourself:
+  >
+  > ```
+  > timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+  > ```
+  >
+  > Before step 5 it says **OPEN**. After step 5 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
 
   Read both decision columns:
 
