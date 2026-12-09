@@ -1,0 +1,868 @@
+#!/bin/bash
+set -exo
+
+echo "===== MAGIC LINK + ACCOUNT SETUP START ====="
+date
+
+# ---------------------------------------
+# Ensure required tools are present and updated
+# ---------------------------------------
+
+# update package index only
+apt-get update -y
+
+# upgrade only existing core tools (no installs)
+apt-get install --only-upgrade -y curl git
+
+
+# Command echoing (set -x) is off from here until the tile is rendered:
+# this section handles the learner's API secrets and magic link (a
+# login URL for their PCE org), and xtrace would print them all into
+# the Instruqt track logs. Values stay available via agent variables.
+set +x
+
+# ---------------------------------------
+# Sanitize AUTOACCOUNT_* values
+# ---------------------------------------
+# Instruqt's autoaccount custom resource emits these as JSON-array-literal
+# strings (e.g. '["value"]') even with account_count: 1, not bare scalars.
+# AUTOACCOUNT_MAGICLINK already got this same tr -d treatment further
+# below; extend it to every other AUTOACCOUNT_* value up front so nothing
+# downstream (the PCE FQDN split, the agent variables, or the vensim
+# block) parses a value with stray brackets/quotes still in it.
+for var in AUTOACCOUNT_TENANT_ID AUTOACCOUNT_APIKEY_ID AUTOACCOUNT_APIKEY_SECRET \
+           AUTOACCOUNT_ORG_ID AUTOACCOUNT_PCE_FQDN AUTOACCOUNT_SAAPIKEY_KEYID \
+           AUTOACCOUNT_SAAPIKEY_SECRET; do
+  cleaned="$(echo "${!var}" | tr -d '{}[]"')"
+  export "$var=$cleaned"
+done
+
+# Also make the cleaned values visible to any new terminal tab the
+# learner opens (e.g. the Advanced "echo $AUTOACCOUNT_APIKEY_ID" step) —
+# the container's own injected env vars are still the raw/dirty ones, so
+# override them for every future interactive shell via .bashrc.
+{
+  for var in AUTOACCOUNT_TENANT_ID AUTOACCOUNT_APIKEY_ID AUTOACCOUNT_APIKEY_SECRET \
+             AUTOACCOUNT_ORG_ID AUTOACCOUNT_PCE_FQDN AUTOACCOUNT_SAAPIKEY_KEYID \
+             AUTOACCOUNT_SAAPIKEY_SECRET; do
+    printf 'export %s=%q\n' "$var" "${!var}"
+  done
+} >> /root/.bashrc
+
+# Deliberately NOT exporting CRYSTAL_API_KEY into .bashrc the way the
+# AUTOACCOUNT_* values above are. Unlike those (each scoped to one
+# learner's own single-use, ephemeral PCE org), CRYSTAL_API_KEY is a
+# single team-level secret shared across every learner session - if
+# it were exposed to an interactive shell, any learner could extract
+# it and get full account-wide Crystal access (list/create/stop/
+# delete any deployment for the whole team) from outside the sandbox
+# entirely. It stays available only within this script's own process,
+# which is all it's actually needed for.
+
+# ---------------------------------------
+# Parse PCE FQDN
+# ---------------------------------------
+if [[ "$AUTOACCOUNT_PCE_FQDN" == *:* ]]; then
+  pceFqdn=${AUTOACCOUNT_PCE_FQDN%%:*}
+  pcePort=${AUTOACCOUNT_PCE_FQDN##*:}
+else
+  echo "ERROR: AUTOACCOUNT_PCE_FQDN does not contain a port."
+  exit 1
+fi
+
+# ---------------------------------------
+# Save variables for later use (Instruqt state)
+# ---------------------------------------
+agent variable set ACCOUNTID "$AUTOACCOUNT_TENANT_ID"
+agent variable set APINAME "api_${AUTOACCOUNT_APIKEY_ID}"
+agent variable set APISECRET "$AUTOACCOUNT_APIKEY_SECRET"
+agent variable set ORGID "$AUTOACCOUNT_ORG_ID"
+agent variable set PCEFQDN "$pceFqdn"
+agent variable set PCEPort "$pcePort"
+agent variable set SACLIENT "$AUTOACCOUNT_SAAPIKEY_KEYID"
+agent variable set SASECRET "$AUTOACCOUNT_SAAPIKEY_SECRET"
+
+# ---------------------------------------
+# SERVICE ACCOUNT API KEY (backup for the check scripts)
+# ---------------------------------------
+# Tests (2026-10-20) showed every API key on the lab *user* gets wiped
+# ~1.5-2.5 h into a lab (401), while an org-level service-account key
+# survived. So setup uses the magic-link key to create a service account
+# in the org and saves its key to /root/.pce-sa-key (root only).
+# The check scripts use whichever key works (see pce-auth below).
+# Role: Global Organization Owner, falling back to Read Only if the
+# owner role can't be granted - the checks only read.
+python3 - << 'KEYEOF' || true
+import base64, json, os, time, urllib.request
+base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
+org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
+auth = "Basic " + base64.b64encode(("api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]).encode()).decode()
+
+def call(method, path, body=None):
+    req = urllib.request.Request(base + path, method=method, data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": auth, "Content-Type": "application/json", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())
+
+done = False
+for attempt in range(1, 6):
+    for role in ("owner", "read_only"):
+        try:
+            sa = call("POST", org + "/service_accounts", {
+                "name": "check-scripts-sa-%d" % int(time.time()),
+                "description": "Lab self-check commands (backup key)",
+                "permissions": [{"role": {"href": org + "/roles/" + role}, "scope": []}],
+                "api_key": {"expires_in_seconds": 86400}})
+            key = sa["api_key"]
+            with open("/root/.pce-sa-key", "w") as f:
+                f.write("SA_KEY_USER=%s\nSA_KEY_SECRET=%s\nSA_ROLE=%s\n" % (key["auth_username"], key["secret"], role))
+            os.chmod("/root/.pce-sa-key", 0o600)
+            print("CHECK-OK: sa-key (%s, role %s)" % (key["auth_username"], role))
+            done = True
+            break
+        except Exception as e:
+            print("sa-key attempt %d (role %s) failed: %s" % (attempt, role, e))
+    if done:
+        break
+    time.sleep(15)
+else:
+    print("CHECK-FAIL: sa-key (checks will use the magic-link key)")
+KEYEOF
+
+# pce-auth: prints "user:secret" for the first key that works right now -
+# the service-account key, then the magic-link key. Used by the checks.
+cat > /usr/local/bin/pce-auth << 'AUTHEOF'
+#!/bin/bash
+BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
+MAGIC="api_${AUTOACCOUNT_APIKEY_ID}:${AUTOACCOUNT_APIKEY_SECRET}"
+SA=""
+[ -f /root/.pce-sa-key ] && . /root/.pce-sa-key && SA="$SA_KEY_USER:$SA_KEY_SECRET"
+for a in "$SA" "$MAGIC"; do
+  [ -n "$a" ] || continue
+  [ "$(curl -s -o /dev/null -m 30 -w '%{http_code}' -u "$a" "$BASE/workloads?max_results=1")" = "200" ] && { echo "$a"; exit 0; }
+done
+echo "$MAGIC"
+AUTHEOF
+chmod +x /usr/local/bin/pce-auth
+
+# ---------------------------------------
+# MAGIC LINK SETUP
+# ---------------------------------------
+MAGIC_LINK=$(echo "${AUTOACCOUNT_MAGICLINK}" | tr -d '{}[]"')
+
+echo "Magic link generated (not printed, to keep it out of the logs)"
+
+# ---------------------------------------
+# Save MAGIC LINK (Instruqt state)
+# ---------------------------------------
+agent variable set MAGICURL "$MAGIC_LINK"
+# Markers ("CHECK-OK: <step>" / "CHECK-FAIL: <step>") are read by the
+# pre-class quick check in CX-NEW/Verify Labs - keep the wording stable.
+[ -n "$MAGIC_LINK" ] && echo "CHECK-OK: magic-link" || echo "CHECK-FAIL: magic-link"
+
+# ---------------------------------------
+# Render tile (gomplate) - unchanged source repo, per Nathan's instruction
+# ---------------------------------------
+git clone https://github.com/jdschmitz15/illumio-instruqt-terraform-template.git
+AUTOACCOUNT_MAGICLINK="$MAGIC_LINK"
+gomplate -f ~/illumio-instruqt-terraform-template/index.html.tmpl -o /var/www/html/index.html
+# The tile's <img> points at /assets/Illumio_Glyph_Orange_RGB.png, but the
+# template repo keeps that file at its root, so the tile showed the alt text "icon".
+mkdir -p /var/www/html/assets
+cp ~/illumio-instruqt-terraform-template/Illumio_Glyph_Orange_RGB.png /var/www/html/assets/
+set -x
+date
+
+# ---------------------------------------
+# SELF-CHECK SCRIPTS
+# ---------------------------------------
+# Pre-staged so the assignment's "Check your work" steps are a single
+# clean command instead of a big inline curl/python block.
+
+# ---------------------------------------
+# L1/L2 TOOLS
+# ---------------------------------------
+# Everything the L1/L2 exercises call from the CloudCLI tab:
+#   l1l2-api        small PCE API helper (python) used by the tools below
+#   check-baseline  checks the L1 "PLAN" build on lnx-01 / win-01
+#   scenario        starts, checks and resets the support-ticket faults
+#   /root/case-template.md  the CASE write-up the learner fills in
+# The fault details live in /usr/local/lib/l1l2/ (root only). They are
+# not secret - the learner is root here - just not shown in the lab text,
+# so L2 tickets have to be diagnosed, not read.
+# Baseline labels for the clean workloads (case-insensitive in checks):
+#   lnx-01 = Role Web, win-01 = Role DB, both App support, Env Production, Loc lab
+mkdir -p /usr/local/lib/l1l2 /root/.l1l2-state
+chmod 700 /usr/local/lib/l1l2 /root/.l1l2-state
+
+cat > /usr/local/bin/l1l2-api << 'APIEOF'
+#!/usr/bin/env python3
+"""PCE API helper for the L1/L2 tools. Uses pce-auth (service account
+first, magic-link key second).
+  l1l2-api workload <hostname>             -> workload JSON (or exit 1)
+  l1l2-api labels <hostname>               -> key=value lines
+  l1l2-api set-mode <hostname> <mode>      -> idle|visibility_only|selective|full
+  l1l2-api set-label <hostname> <key> <value>   (creates the label if needed)
+  l1l2-api save-labels <hostname> <file>
+  l1l2-api restore-labels <hostname> <file>
+  l1l2-api offline-timer <seconds>         -> Disconnect & Quarantine timer
+Only hrefs are sent back on PUT - never a re-PUT of an array read by GET
+(the 2026-09-07 Select Exam lesson)."""
+import json, os, subprocess, sys, urllib.parse
+BASE = "https://%s/api/v2/orgs/%s" % (os.environ["AUTOACCOUNT_PCE_FQDN"], os.environ["AUTOACCOUNT_ORG_ID"])
+ROOT = "https://%s/api/v2" % os.environ["AUTOACCOUNT_PCE_FQDN"]
+AUTH = subprocess.run(["pce-auth"], capture_output=True, text=True).stdout.strip()
+
+def call(method, url, body=None):
+    cmd = ["curl", "-s", "-m", "60", "-u", AUTH, "-X", method, "-w", "\n%{http_code}",
+           "-H", "Accept: application/json", url]
+    if body is not None:
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    text, _, code = out.rpartition("\n")
+    try:
+        data = json.loads(text) if text.strip() else None
+    except Exception:
+        data = text
+    return int(code or 0), data
+
+def workload(host):
+    code, ws = call("GET", BASE + "/workloads?max_results=1000&hostname=" + urllib.parse.quote(host))
+    ws = [w for w in (ws or []) if isinstance(w, dict) and (w.get("hostname") or "").lower() == host.lower()]
+    if not ws:
+        sys.exit("workload %s not found (is its VEN paired?)" % host)
+    return ws[0]
+
+def label_href(key, value):
+    code, ls = call("GET", BASE + "/labels?key=%s&value=%s" % (key, urllib.parse.quote(value)))
+    for l in ls or []:
+        if (l.get("value") or "").lower() == value.lower() and l.get("key") == key:
+            return l["href"]
+    code, l = call("POST", BASE + "/labels", {"key": key, "value": value})
+    if code >= 300:
+        sys.exit("could not create label %s=%s (HTTP %s)" % (key, value, code))
+    return l["href"]
+
+def label_map(w):
+    return {l["key"]: l for l in w.get("labels", [])}
+
+def put(w, body):
+    code, out = call("PUT", ROOT + w["href"], body)
+    if code >= 300:
+        sys.exit("PUT %s failed (HTTP %s): %s" % (w["href"], code, out))
+
+cmd, args = sys.argv[1], sys.argv[2:]
+if cmd == "workload":
+    print(json.dumps(workload(args[0])))
+elif cmd == "labels":
+    for k, l in sorted(label_map(workload(args[0])).items()):
+        print("%s=%s" % (k, l.get("value")))
+elif cmd == "set-mode":
+    put(workload(args[0]), {"enforcement_mode": args[1]})
+elif cmd == "set-label":
+    w = workload(args[0])
+    m = label_map(w)
+    m[args[1]] = {"href": label_href(args[1], args[2])}
+    put(w, {"labels": [{"href": l["href"]} for l in m.values()]})
+elif cmd == "save-labels":
+    json.dump([{"href": l["href"]} for l in workload(args[0]).get("labels", [])], open(args[1], "w"))
+elif cmd == "restore-labels":
+    put(workload(args[0]), {"labels": json.load(open(args[1]))})
+elif cmd == "offline-timer":
+    s = int(args[0])
+    code, out = call("PUT", BASE + "/settings/workloads",
+                     {"workload_disconnected_timeout_seconds": [{"scope": [], "value": s}]})
+    print("HTTP %s" % code)
+    sys.exit(0 if code < 300 else 1)
+else:
+    sys.exit(__doc__)
+APIEOF
+chmod 755 /usr/local/bin/l1l2-api
+
+# Disconnect & Quarantine (offline) timer: 60 min by default for server
+# VENs (Admin Guide 26.1, Offline Timers). Set it to the 300 s minimum so
+# a stopped or cut-off VEN shows Offline within the exercise. Not fatal if
+# the API refuses - L1 step 1 has the learner check it in the Console.
+for i in 1 2 3; do
+  if l1l2-api offline-timer 300; then echo "CHECK-OK: offline-timer-300s"; break; fi
+  [ "$i" = "3" ] && echo "CHECK-FAIL: offline-timer-300s (learner sets it in the Console)"
+  sleep 10
+done
+
+cat > /usr/local/bin/check-baseline << 'CHECKEOF'
+#!/bin/bash
+# L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, lnx-01
+# in Selective, and a policy with at least one Deny Rule.
+clear
+BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
+AUTH=$(pce-auth)
+T=$(mktemp -d)
+curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T/w"
+curl -s -u "$AUTH" "$BASE/sec_policy/draft/rule_sets?max_results=1000" > "$T/rs"
+python3 - "$T" << 'PYEOF'
+import json, sys
+d = sys.argv[1]
+ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(d + '/w'))}
+want = {'lnx-01': 'web', 'win-01': 'db'}
+base = {'app': 'support', 'env': 'production', 'loc': 'lab'}
+fails = []
+for host, role in want.items():
+    w = ws.get(host)
+    if not w:
+        fails.append(host + ' is not paired')
+        continue
+    labels = {l['key']: (l.get('value') or '').lower() for l in w.get('labels', [])}
+    for k, v in dict(base, role=role).items():
+        if labels.get(k) != v:
+            fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k)))
+lnx = ws.get('lnx-01')
+if lnx and lnx.get('enforcement_mode') != 'selective':
+    fails.append('lnx-01 enforcement should be Selective, found ' + str(lnx.get('enforcement_mode')))
+rs = [r for r in json.load(open(d + '/rs')) if (r.get('name') or '').strip().lower() == 'support-lab-policy']
+if not rs:
+    fails.append('no policy named Support-Lab-Policy')
+elif not rs[0].get('deny_rules'):
+    fails.append('Support-Lab-Policy has no Deny Rule')
+if fails:
+    print('FAIL')
+    for f in fails:
+        print(' - ' + f)
+else:
+    print('PASS - lnx-01 (Web) and win-01 (DB) paired and labelled, lnx-01 Selective, Support-Lab-Policy has a Deny Rule')
+PYEOF
+rm -rf "$T"
+CHECKEOF
+chmod +x /usr/local/bin/check-baseline
+
+# ---- scenario library -------------------------------------------------
+# Transport: cloud-client -> VM over SSH (Instruqt shares a key across
+# the sandbox's hosts). Linux gets a bash script on stdin; Windows gets a
+# PowerShell script as -EncodedCommand (UTF-16LE base64), tried as the
+# default user and then as Administrator. First-boot test still to do.
+cat > /usr/local/lib/l1l2/common.sh << 'COMMONEOF'
+PCE_HOST="${AUTOACCOUNT_PCE_FQDN%%:*}"
+PCE_PORT="${AUTOACCOUNT_PCE_FQDN##*:}"
+STATE=/root/.l1l2-state
+SSHO="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ConnectTimeout=15 -o LogLevel=ERROR"
+# on_lnx <host>  (script on stdin)
+on_lnx() { ssh $SSHO "$1" "bash -s"; }
+# on_win <host>  (PowerShell on stdin)
+on_win() {
+  local enc; enc="$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+  for u in "" "Administrator@"; do
+    ssh $SSHO "${u}$1" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $enc" && return 0
+  done
+  return 1
+}
+online() {  # online <host> -> 0 if the PCE shows the VEN online
+  l1l2-api workload "$1" 2>/dev/null | python3 -c "import json,sys; w=json.load(sys.stdin); sys.exit(0 if w.get('online') else 1)"
+}
+pass() { echo "PASS - $*"; exit 0; }
+fail() { echo "FAIL - $*"; exit 1; }
+COMMONEOF
+
+# Each scenario is one file: <name>.sh with HOST, TICKET and the
+# functions do_start, do_check, do_reset.
+
+# L1 Evidence Collection: VEN install fails (missing dependency).
+# DEP is the VEN package dependency removed from lnx-02. ipset is the
+# first candidate: confirm on first boot with `rpm -qpR` on the VEN rpm
+# and change it here if the VEN doesn't need it. The OS repos stay
+# enabled, so the learner's fix is `dnf install <pkg>`; disabling the
+# repos as well is an option for a harder version.
+cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
+HOST=lnx-02
+TICKET="INC-1001 (lnx-02): \"We tried to install the VEN on lnx-02 with the pairing script from the Console and it fails. Please help.\""
+DEP=ipset
+do_start() {
+  on_lnx $HOST << EOF
+if [ -d /opt/illumio_ven ]; then echo "lnx-02 already has a VEN - unpair it from the Console first"; exit 1; fi
+rpm -q $DEP >/dev/null 2>&1 && rpm -e --nodeps $DEP
+echo started
+EOF
+}
+do_check() {
+  on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-02 is still missing a package the VEN needs"
+  online $HOST || fail "the VEN on lnx-02 is not paired and online yet"
+  pass "lnx-02 has its dependencies and the VEN is online"
+}
+do_reset() { on_lnx $HOST <<< "dnf -y -q install $DEP >/dev/null && echo reset"; }
+SCEOF
+
+# L2 tickets. T1 DNS (lnx-02)
+cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
+HOST=lnx-02
+TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after last night's change window.\""
+do_start() {
+  online $HOST || fail "pair lnx-02 first"
+  on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo '192.0.2.10 $PCE_HOST # legacy-proxy' >> /etc/hosts; echo started"
+}
+do_check() {
+  on_lnx $HOST <<< "getent hosts $PCE_HOST | grep -q 192.0.2.10" && fail "lnx-02 still resolves the PCE to the wrong address"
+  online $HOST || fail "name resolution looks right, but the VEN is not online yet - give it a heartbeat or restart the VEN"
+  pass "lnx-02 resolves the PCE correctly and is online"
+}
+do_reset() { on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo reset"; }
+SCEOF
+
+# T2 outbound 443 blocked (win-02)
+cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
+HOST=win-02
+TICKET="INC-2002 (win-02): \"Our Windows server win-02 shows offline in the Console. Nothing changed on our side.\""
+do_start() {
+  online $HOST || fail "pair win-02 first"
+  on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; 'started'"
+}
+do_check() {
+  on_win $HOST <<< "if (Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue) { exit 1 }" \
+    || fail "win-02 still cannot reach the PCE on TCP 443"
+  online $HOST || fail "TCP 443 looks open, but the VEN is not online yet - give it a heartbeat"
+  pass "win-02 reaches the PCE on 443 and is online"
+}
+do_reset() { on_win $HOST <<< "Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue; 'reset'"; }
+SCEOF
+
+# T3 certificate / clock skew (lnx-02)
+cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
+HOST=lnx-02
+TICKET="INC-2003 (lnx-02): \"lnx-02 was restored from an old snapshot this morning and now the VEN can't connect. The logs mention SSL.\""
+do_start() {
+  online $HOST || fail "pair lnx-02 first"
+  on_lnx $HOST <<< "systemctl stop chronyd; systemctl disable chronyd >/dev/null 2>&1; timedatectl set-ntp false 2>/dev/null; date -s \"\$(date -d '+3 years')\" >/dev/null; echo started"
+}
+do_check() {
+  now=$(date +%s); vm=$(on_lnx $HOST <<< "date +%s")
+  [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "lnx-02's clock is still wrong, so the PCE certificate fails validation"
+  online $HOST || fail "the clock is right, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
+  pass "lnx-02's clock is correct and the VEN is online"
+}
+do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
+SCEOF
+
+# T4 VEN services stopped and disabled (lnx-02)
+cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
+HOST=lnx-02
+TICKET="INC-2004 (lnx-02): \"Policy changes aren't reaching lnx-02 any more, and the Console says it's offline.\""
+do_start() {
+  online $HOST || fail "pair lnx-02 first"
+  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl stop >/dev/null 2>&1; systemctl disable illumio-ven >/dev/null 2>&1; echo started"
+}
+do_check() {
+  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on lnx-02 is not running"
+  on_lnx $HOST <<< "systemctl is-enabled illumio-ven >/dev/null 2>&1" || fail "the VEN runs now, but won't start again after a reboot"
+  online $HOST || fail "the VEN is running, but not online in the Console yet"
+  pass "the VEN on lnx-02 is running, starts at boot and is online"
+}
+do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
+SCEOF
+
+# T5 mislabelled workload on the Console side (lnx-01)
+cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
+HOST=lnx-01
+TICKET="INC-2005 (lnx-01): \"Our web server lnx-01 has disappeared from the Web group on the Map, and its rules don't apply any more.\""
+do_start() {
+  l1l2-api save-labels $HOST $STATE/T5.json || fail "pair lnx-01 first"
+  l1l2-api set-label $HOST role DB && l1l2-api set-label $HOST env Development && echo started
+}
+do_check() {
+  L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
+  echo "$L" | grep -qx 'role=web' || fail "lnx-01 does not have the right Role label"
+  echo "$L" | grep -qx 'env=production' || fail "lnx-01 does not have the right Environment label"
+  pass "lnx-01 is labelled Web / Production again"
+}
+do_reset() { [ -f $STATE/T5.json ] && l1l2-api restore-labels $HOST $STATE/T5.json && echo reset; }
+SCEOF
+
+# T6 wrong enforcement mode (win-01): Visibility Only, so the L1 Deny
+# Rule (RDP to Role DB) is reported but no longer enforced.
+cat > /usr/local/lib/l1l2/T6.sh << 'SCEOF'
+HOST=win-01
+TICKET="INC-2006 (win-01): \"Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through.\""
+mode() { l1l2-api workload $HOST | python3 -c "import json,sys; print(json.load(sys.stdin).get('enforcement_mode'))"; }
+do_start() {
+  l1l2-api workload $HOST >/dev/null || fail "pair win-01 first"
+  mode > $STATE/T6.mode
+  l1l2-api set-mode $HOST visibility_only && echo started
+}
+do_check() {
+  m=$(mode)
+  case "$m" in selective|full) pass "win-01 is in $m, so the Deny Rule is enforced again" ;; esac
+  fail "win-01 is in a mode that does not enforce the Deny Rule ($m)"
+}
+do_reset() { l1l2-api set-mode $HOST "$(cat $STATE/T6.mode 2>/dev/null || echo selective)" && echo reset; }
+SCEOF
+chmod 600 /usr/local/lib/l1l2/*.sh
+
+cat > /usr/local/bin/scenario << 'SCENEOF'
+#!/bin/bash
+# scenario list | start <name> | check <name> | reset <name>
+LIB=/usr/local/lib/l1l2
+. $LIB/common.sh
+case "$1" in
+  list|"")
+    echo "Support tickets (run: scenario start <name>, then scenario check <name>)"
+    echo
+    for f in $LIB/install.sh $LIB/T*.sh; do
+      ( . "$f"; printf '  %-8s %s\n\n' "$(basename "$f" .sh)" "$TICKET" )
+    done ;;
+  start|check|reset)
+    [ -f "$LIB/$2.sh" ] || { echo "unknown scenario '$2' - run: scenario list"; exit 2; }
+    . "$LIB/$2.sh"
+    [ "$1" = start ] && { echo "$TICKET"; echo; }
+    "do_$1" ;;
+  *) echo "usage: scenario list | start <name> | check <name> | reset <name>"; exit 2 ;;
+esac
+SCENEOF
+chmod 755 /usr/local/bin/scenario
+
+# vm-ssh-test: first-boot check that the scenario transport works.
+cat > /usr/local/bin/vm-ssh-test << 'TESTEOF'
+#!/bin/bash
+. /usr/local/lib/l1l2/common.sh
+for h in lnx-01 lnx-02; do on_lnx $h <<< "echo $h: ok \$(hostname)" || echo "$h: SSH FAILED"; done
+for h in win-01 win-02; do on_win $h <<< "'$h: ok ' + \$env:COMPUTERNAME" || echo "$h: SSH FAILED"; done
+TESTEOF
+chmod 755 /usr/local/bin/vm-ssh-test
+
+cat > /root/case-template.md << 'CASEEOF'
+# Support case - CASE write-up
+
+Ticket number:            Workload(s):
+Your name:                Date / time (UTC):
+
+## C - Capture
+- What did the customer report, in their words?
+- When did it start? What changed just before?
+- Scope: how many workloads / applications? Impact on the business?
+- OS and version:              VEN version:
+- Enforcement mode and state shown in the Console:
+
+## A - Assign
+- Case type (UI / VEN install-pairing / VEN communication / Policy / Other):
+- Why this type?
+- Break/fix or configuration request?
+
+## S - Support (evidence)
+- Commands run and what they showed (status, check-env, connectivity-test, ...):
+- Log lines (file, timestamp, ERROR/WARNING text):
+- Support report file name and where it was copied:
+- Screenshots / HAR file (if the Console is involved):
+- Root cause (or best current theory):
+- Fix applied and how you confirmed it:
+
+## E - Escalate
+- Resolved without escalation? If not, why does it need Illumio Support?
+- Problem summary (3 lines max):
+- Evidence package attached (list):
+- Ready to escalate? (yes / no - what's missing)
+CASEEOF
+
+
+cat > /usr/local/bin/check-pce-api << 'CHECKEOF'
+#!/bin/bash
+clear
+BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
+# Use whichever key works: service account first, then magic-link
+AUTH=$(pce-auth)
+code=$(curl -s -o /dev/null -w "%{http_code}" -u "$AUTH" "$BASE/workloads?max_results=1")
+if [ "$code" = "200" ]; then
+  echo "PASS - PCE API is responding normally"
+else
+  echo "FAIL - PCE API returned HTTP $code (expected 200). Retry in a minute, or restart the sandbox if it persists."
+fi
+CHECKEOF
+chmod +x /usr/local/bin/check-pce-api
+
+# check-api-keys: tests the magic-link key and the service-account key
+# side by side, to see whether one survives when the other gets a 401.
+cat > /usr/local/bin/check-api-keys << 'CHECKEOF'
+#!/bin/bash
+clear
+BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
+test_key() {
+  code=$(curl -s -o /dev/null -m 60 -w "%{http_code}" -u "$2" "$BASE/workloads?max_results=1")
+  if [ "$code" = "200" ]; then
+    echo "PASS - $1 key is working (HTTP 200)"
+  else
+    echo "FAIL - $1 key returned HTTP $code (expected 200)"
+  fi
+}
+echo "$(date -u '+%H:%M:%S UTC')"
+test_key "Magic-link" "api_${AUTOACCOUNT_APIKEY_ID}:${AUTOACCOUNT_APIKEY_SECRET}"
+if [ -f /root/.pce-sa-key ]; then
+  . /root/.pce-sa-key
+  test_key "Service-account" "$SA_KEY_USER:$SA_KEY_SECRET"
+else
+  echo "FAIL - no service-account key was created at setup (/root/.pce-sa-key missing)"
+fi
+CHECKEOF
+chmod +x /usr/local/bin/check-api-keys
+
+# ---------------------------------------
+# DISABLE ALL RULESETS (lab start state)
+# ---------------------------------------
+# Learners must start with every ruleset disabled - they enable "15. IR"
+# themselves during the IR exercise. Crystal's "default" template creates
+# its rulesets enabled, but imports them asynchronously a few minutes
+# AFTER this setup script finishes, so this runs as a background job:
+# waits until the import looks done (>=100 labels and a ruleset count
+# that hasn't changed for 3 checks, every 20s, up to 30 min), then
+# disables every enabled ruleset in DRAFT only (no provision - Nathan's
+# call), re-checking at +5 and +10 min for any late-arriving rulesets.
+# Log: /var/log/disable-all-rulesets.log
+cat > /usr/local/bin/disable-all-rulesets << 'DISABLEEOF'
+#!/usr/bin/env python3
+import json, os, subprocess, time
+base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
+org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
+auth = "api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]
+
+def call(method, path, body=None):
+    cmd = ["curl", "-s", "-m", "60", "-u", auth, "-X", method, base + path]
+    if body is not None:
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    try:
+        return json.loads(out)
+    except Exception:
+        return out
+
+def count(path):
+    r = call("GET", org + path)
+    return len(r) if isinstance(r, list) else 0
+
+history = []
+for i in range(90):
+    labels, rulesets = count("/labels?max_results=1000"), count("/sec_policy/draft/rule_sets?max_results=1000")
+    print(time.strftime("%H:%M:%S"), "labels", labels, "rulesets", rulesets, flush=True)
+    history.append(rulesets)
+    if labels >= 100 and rulesets >= 10 and len(history) >= 3 and len(set(history[-3:])) == 1:
+        break
+    time.sleep(20)
+else:
+    print("WARNING: Crystal import did not look complete after 30 min - continuing anyway", flush=True)
+
+def disable_all():
+    for rs in call("GET", org + "/sec_policy/draft/rule_sets?max_results=1000") or []:
+        if isinstance(rs, dict) and rs.get("enabled") and rs.get("href"):
+            call("PUT", rs["href"], {"enabled": False})
+            print(time.strftime("%H:%M:%S"), "Disabled:", rs.get("name"), flush=True)
+
+disable_all()
+for wait in (300, 300):
+    time.sleep(wait)
+    disable_all()
+print("Disable all rulesets done", flush=True)
+DISABLEEOF
+chmod +x /usr/local/bin/disable-all-rulesets
+
+# close-lab: the deliberate "I'm finished" step for the Close Lab
+# challenge. Its check-cloud-client only passes once this has been run
+# and confirmed, so an accidental click on Check/Next there can't end
+# the session. Writes /root/.close-lab-confirmed.
+cat > /usr/local/bin/close-lab << 'CLOSEEOF'
+#!/bin/bash
+clear
+echo "=================================================================="
+echo " CLOSE LAB"
+echo "=================================================================="
+echo "This permanently ends your lab session. The PCE org and all four"
+echo "VMs will be destroyed, and cannot be resumed."
+echo
+echo "Only continue if you have finished today's exercises and have told"
+echo "your instructor you're done."
+echo
+read -r -p "Type YES to confirm, or anything else to cancel: " answer
+if [ "$(echo "$answer" | tr '[:lower:]' '[:upper:]')" = "YES" ]; then
+  touch /root/.close-lab-confirmed
+  echo
+  echo "Confirmed. Now click Check at the bottom of the Close Lab page to end the lab."
+else
+  rm -f /root/.close-lab-confirmed
+  echo
+  echo "Cancelled - your lab is still running. Click Overview at the top of the"
+  echo "screen to go back to Illumio L1/L2 Lab."
+fi
+CLOSEEOF
+chmod +x /usr/local/bin/close-lab
+
+# ---------------------------------------
+# PROJECT CRYSTAL TRAFFIC GENERATION
+# ---------------------------------------
+# Replaces vensim for this lab variant. Project Crystal creates a new
+# deployment via its own REST API (using CRYSTAL_API_KEY, a team-level
+# Instruqt secret - not tenant-specific), binds it live to THIS
+# sandbox's own freshly-provisioned PCE org (the AUTOACCOUNT_* values
+# below), applies the built-in "default" vensim-style template, and
+# starts it. See github.com/justinvid/pc-connector for the module
+# source - main.tf does 4 API calls: POST /api/deployments, PUT
+# .../config, POST .../vensim-template, POST .../start.
+
+# Install Terraform
+# apt-key is removed on this image's Debian version (trixie) - use the
+# modern keyring-file method instead of the colleague's original
+# apt-key add call.
+curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" > /etc/apt/sources.list.d/hashicorp.list
+apt-get update -y
+apt-get -y install terraform
+
+# Command echoing (set -x) is switched off for the whole Crystal block
+# below, because every curl here carries CRYSTAL_API_KEY - a shared,
+# team-level secret - and xtrace would print it into the Instruqt
+# track logs. Progress is still logged via the echo lines. Switched
+# back on at the end of the block.
+set +x
+echo "--- Crystal block start (command echo off to keep the API key out of logs) ---"
+
+CRYSTAL_BASE_URL="https://crystal.illumio.com"
+TEMPLATE_NAME="default"
+
+# Diagnostics: confirm this sandbox container can actually reach
+# Crystal before handing off to terraform, since terraform's own
+# error on a network-level failure is an opaque "context deadline
+# exceeded" with no detail on which stage (DNS/TCP/TLS) failed.
+echo "--- Crystal reachability diagnostics ---"
+getent hosts crystal.illumio.com || echo "DNS resolution FAILED for crystal.illumio.com"
+# -w timings instead of -v: -v prints request headers, including the
+# API key. Zero connect/tls time shows which stage failed.
+curl -sS --connect-timeout 5 -m 8 -o /dev/null \
+  -w "HTTP %{http_code} dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s\n" \
+  -H "X-API-Key: $CRYSTAL_API_KEY" "$CRYSTAL_BASE_URL/api/deployments" || echo "curl exit code: $?"
+echo "--- end diagnostics ---"
+reach_code="$(curl -s -o /dev/null -m 8 -w "%{http_code}" -H "X-API-Key: $CRYSTAL_API_KEY" "$CRYSTAL_BASE_URL/api/deployments" || echo 000)"
+[ "$reach_code" = "200" ] && echo "CHECK-OK: crystal-reachable" || echo "CHECK-FAIL: crystal-reachable (HTTP $reach_code)"
+
+# Deployment naming: Lab_<NN>_<instructor>_<PCE org ID>_<learner>, e.g.
+# Lab_03_keith_4140393_jane. The org ID is unique per session and
+# is the same number the learner sees in their Console and the Advanced
+# section, so an instructor can match a learner's lab to its Crystal
+# deployment directly. <learner> is the part of the learner's email
+# before the @ (Instruqt only passes it with the learner's consent),
+# else the name they signed up with. Team members starting the track
+# directly from the Instruqt UI get neither (seen 2026-10-01), so their
+# INSTRUQT_USER_ID is looked up in the team list below; an ID not in the
+# list is used as-is, and with no ID at all it's "team". Forename only
+# (see below), lower-case letters and digits, max 30 characters.
+# Team list from Instruqt (illumio-training team members, 2026-10-01) -
+# add new team members here (name = their forename, lower case).
+team_member_name() {
+  case "$1" in
+    6cj4yyx4rpcs) echo nathan ;;
+    hzr0el9p4xq1) echo pritesh ;;
+    36UKnCyZVsgasTEsujZw0yVvHr13) echo james ;;
+    ltp9hziadn3q) echo keith ;;
+    elqoiercnof4) echo steve ;;
+    0ve5nbttzjpe) echo adrianna ;;
+    1y8ce1p7yzw6) echo luca ;;
+    yi944naccdvp) echo michael ;;
+    I91sO8Qu7NShpx19Q0docpUbWcr1) echo harpreet ;;
+    rqjmagbplzhh) echo resourcetraining ;;
+  esac
+}
+if [ -n "${INSTRUQT_USER_EMAIL%%@*}" ]; then
+  LEARNER="${INSTRUQT_USER_EMAIL%%@*}"; LEARNER_SOURCE="email"
+elif [ -n "$INSTRUQT_USER_NAME" ]; then
+  LEARNER="$INSTRUQT_USER_NAME"; LEARNER_SOURCE="name"
+elif [ -n "$(team_member_name "$INSTRUQT_USER_ID")" ]; then
+  LEARNER="$(team_member_name "$INSTRUQT_USER_ID")"; LEARNER_SOURCE="team list"
+elif [ -n "$INSTRUQT_USER_ID" ]; then
+  LEARNER="$INSTRUQT_USER_ID"; LEARNER_SOURCE="user ID (not in team list)"
+else
+  LEARNER="team"; LEARNER_SOURCE="none (no user details from Instruqt)"
+fi
+echo "Deployment name learner part from: $LEARNER_SOURCE"
+# Forename only: everything before the first dot, space, underscore,
+# dash or plus (jane.smith@... -> jane, "Jane Smith" -> jane), lower case.
+LEARNER="${LEARNER%%[. _+-]*}"
+LEARNER="$(printf '%s' "$LEARNER" | tr -cd 'A-Za-z0-9' | tr 'A-Z' 'a-z' | cut -c1-30)"
+# Instructor: the invite's "instructor" runtime parameter (Instruqt invite ->
+# Runtime parameters -> Add variable, key instructor, value e.g. keith).
+# Not set (direct starts from the Instruqt UI, hot start pools) -> left out.
+INSTRUCTOR="${instructor:-${INSTRUCTOR:-}}"
+INSTRUCTOR="${INSTRUCTOR%%[. _+-]*}"
+INSTRUCTOR="$(printf '%s' "$INSTRUCTOR" | tr -cd 'A-Za-z0-9' | tr 'A-Z' 'a-z' | cut -c1-30)"
+echo "Deployment name instructor part: ${INSTRUCTOR:-none (no instructor runtime parameter)}"
+# <NN>: running number per instructor (and per prefix), 01-99 then back to
+# 01 - one more than the highest <NN> among that instructor's deployments
+# currently in Crystal. Deleted deployments drop out of the list, so numbers
+# can be reused, and labs starting in the same few seconds can share a
+# number (names stay unique via the org ID). Any lookup failure -> 01.
+PREFIX=Lab
+SEQ="$(curl -s -m 15 -H "X-API-Key: $CRYSTAL_API_KEY" "$CRYSTAL_BASE_URL/api/deployments" | PREFIX="$PREFIX" INSTRUCTOR="$INSTRUCTOR" python3 -c '
+import json, os, re, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    d = []
+if isinstance(d, dict):
+    d = next((v for v in d.values() if isinstance(v, list)), [])
+inst = os.environ["INSTRUCTOR"]
+pat = re.compile(re.escape(os.environ["PREFIX"]) + r"_(\d\d)_" + (re.escape(inst) + "_" if inst else "") + r"\d+(_|$)")
+nums = [int(m.group(1)) for x in d if isinstance(x, dict) for m in [pat.match(str(x.get("name", "")))] if m]
+print("%02d" % (max(nums) % 99 + 1 if nums else 1))
+' 2>/dev/null || true)"
+SEQ="${SEQ:-01}"
+DEPLOYMENT_NAME="${PREFIX}_${SEQ}${INSTRUCTOR:+_$INSTRUCTOR}_${AUTOACCOUNT_ORG_ID}${LEARNER:+_$LEARNER}"
+echo "Crystal deployment name: $DEPLOYMENT_NAME"
+
+cd ~
+git clone https://github.com/justinvid/pc-connector.git
+cd ~/pc-connector/
+# terraform init downloads the terracurl provider from github.com, which
+# has returned one-off HTTP 500s here (twice on 2026-09-30, each failing
+# the whole lab setup) - retry a few times before giving up.
+for i in 1 2 3; do
+  terraform init && break
+  if [ "$i" = "3" ]; then echo "terraform init failed 3 times - giving up"; exit 1; fi
+  echo "terraform init failed (attempt $i) - retrying in 15s"
+  sleep 15
+done
+terraform apply -auto-approve -input=false \
+  -var "crystal_api_key=$CRYSTAL_API_KEY" \
+  -var "crystal_base_url=$CRYSTAL_BASE_URL" \
+  -var "pce_api_user=api_${AUTOACCOUNT_APIKEY_ID}" \
+  -var "pce_api_secret=$AUTOACCOUNT_APIKEY_SECRET" \
+  -var "org_id=$AUTOACCOUNT_ORG_ID" \
+  -var "name=$DEPLOYMENT_NAME" \
+  -var "template_name=$TEMPLATE_NAME" \
+  -var "pce_fqdn=$pceFqdn"
+
+CRYSTAL_DEPLOYMENT_ID="$(terraform output -raw deployment_id)"
+agent variable set CRYSTALDEPLOYMENT "$CRYSTAL_DEPLOYMENT_ID"
+agent variable set CRYSTALBASEURL "$CRYSTAL_BASE_URL"
+[ -n "$CRYSTAL_DEPLOYMENT_ID" ] && echo "CHECK-OK: crystal-deployed ($DEPLOYMENT_NAME)" || echo "CHECK-FAIL: crystal-deployed"
+
+# The module's own start_request fires immediately after
+# template_request with no delay, but the CSV/object import behind
+# the template takes a few seconds to actually finish on Crystal's
+# backend - calling /start that fast returns 200 but silently doesn't
+# launch anything (confirmed live: same call worked once retried a
+# few minutes later). Poll status and retry /start until it's
+# actually running, rather than trusting the first 200.
+for i in 1 2 3 4 5 6; do
+  status="$(curl -s -H "X-API-Key: $CRYSTAL_API_KEY" "$CRYSTAL_BASE_URL/api/deployments/$CRYSTAL_DEPLOYMENT_ID" | python3 -c "import json,sys; print(json.load(sys.stdin).get('status'))")"
+  if [ "$status" = "running" ]; then
+    echo "Crystal deployment is running (attempt $i)"
+    break
+  fi
+  echo "Crystal deployment status is '$status' (attempt $i) - retrying /start"
+  curl -s -o /dev/null -X POST -H "X-API-Key: $CRYSTAL_API_KEY" -H "Content-Type: application/json" \
+    -d '{"interval":"5m","auto_attacks":false}' \
+    "$CRYSTAL_BASE_URL/api/deployments/$CRYSTAL_DEPLOYMENT_ID/start"
+  sleep 10
+done
+[ "$status" = "running" ] && echo "CHECK-OK: crystal-running" || echo "CHECK-FAIL: crystal-running (status $status)"
+
+# No attack is fired in this lab (no IR content). Crystal only supplies
+# the demo workloads, labels, policies and traffic.
+
+echo "--- Crystal block end ---"
+set -x
+
+nohup python3 /usr/local/bin/disable-all-rulesets > /var/log/disable-all-rulesets.log 2>&1 < /dev/null &
+sleep 1
+pgrep -f /usr/local/bin/disable-all-rulesets >/dev/null && echo "CHECK-OK: ruleset-job-started" || echo "CHECK-FAIL: ruleset-job-started"
+
+echo "CHECK-OK: track-setup-complete"
+echo "===== MAGIC LINK + ACCOUNT SETUP END ====="

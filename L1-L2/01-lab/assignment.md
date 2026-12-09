@@ -1,0 +1,551 @@
+---
+slug: lab
+id: okes37smfi2f
+type: challenge
+title: Illumio L1/L2 Lab
+teaser: Deploy, break and fix Illumio VENs, then build escalation-ready support cases
+  with CASE
+notes:
+- type: text
+  contents: |-
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      .splash-wrap { font-family: 'Montserrat', sans-serif; color: #d4d4d4; background: #141720; padding: 3% 4% 4% 4%; box-sizing: border-box; width: min(90vw, 1300px); position: relative; left: 50%; transform: translateX(-50%); }
+      .splash-logo { width: 444px; max-width: 70%; height: auto; display: block; margin: 0 0 2.2em; }
+      .splash-wrap h1 { font-family: 'Montserrat', sans-serif; font-size: 1.6em; font-weight: 700; line-height: 1.25; margin: 0 0 0.8em; white-space: nowrap; }
+      .splash-wrap p { margin: 0 0 0.4em; font-size: 1em; }
+      .splash-wrap ul { margin: 0 0 1.2em; padding: 0; list-style: none; }
+      .splash-wrap li { margin: 0 0 0.35em; font-size: 0.8em; white-space: nowrap; }
+      .splash-wrap li::before { content: "- "; }
+      .splash-contact { margin: 0 0 1.4em; font-size: 1em; line-height: 1.5; }
+      .splash-cta { font-size: 1em; font-weight: 700; }
+    </style>
+    <div class="splash-wrap">
+      <img class="splash-logo" src="../assets/illumio-logo-splash.png" alt="Illumio" />
+      <h1>Illumio Support Readiness for Partners - L1/L2</h1>
+      <p>In this lab you will:</p>
+      <ul>
+        <li>Deploy VENs on Linux and Windows workloads</li>
+        <li>Read workload, connectivity and policy sync states</li>
+        <li>Break and fix VENs: install, DNS, port 443, certificates, services, labels and modes</li>
+        <li>Collect support reports and read VEN logs</li>
+        <li>Build escalation-ready cases with CASE: Capture, Assign, Support, Escalate</li>
+      </ul>
+      <div class="splash-contact">
+        Illumio Training<br>
+        training@illumio.com
+      </div>
+      <div class="splash-cta">Click &rsaquo; for a short video on using Instruqt</div>
+    </div>
+- type: video
+  url: https://www.youtube.com/embed/_QALLe3DJpk
+tabs:
+- id: zgdv7sycbneh
+  title: Illumio
+  type: service
+  hostname: cloud-client
+  path: /
+  port: 80
+- id: xrwxcxxcdr1m
+  title: lnx-01
+  type: terminal
+  hostname: lnx-01
+  cmd: bash
+- id: jsfwbjxemeuc
+  title: win-01
+  type: terminal
+  hostname: win-01
+- id: 7d5jyue8xemf
+  title: lnx-02
+  type: terminal
+  hostname: lnx-02
+  cmd: bash
+- id: 7ayovrrnuwbn
+  title: win-02
+  type: terminal
+  hostname: win-02
+- id: w4bh6kr7mhkb
+  title: CloudCLI
+  type: terminal
+  hostname: cloud-client
+  cmd: bash
+difficulty: ""
+timelimit: 0
+enhanced_loading: null
+---
+🔑 Console
+==========
+
+![Illumio](../assets/illumio-logo-banner.png)
+
+**[Click here to open the Illumio Console]([[ Instruqt-Var key="MAGICURL" hostname="cloud-client" ]])**
+
+If the link doesn't open, copy this into a new browser tab:
+
+```
+[[ Instruqt-Var key="MAGICURL" hostname="cloud-client" ]]
+```
+
+---
+
+🧭 How this lab works
+==========
+
+| Workload | OS | Role in the lab |
+|---|---|---|
+| **lnx-01** | Rocky Linux 9 | Clean **Web** server. Its app checks the database every 30 s (`/var/log/app-check.log`). |
+| **win-01** | Windows Server | Clean **DB** server. |
+| **lnx-02** | Rocky Linux 9 | Break/fix target. Browses lnx-01 and tries RDP to win-01 every minute. |
+| **win-02** | Windows Server | Break/fix target. |
+
+- **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
+- **CASE.** Every ticket is worked through **C**apture, **A**ssign, **S**upport, **E**scalate. Your write-up template is `/root/case-template.md` in CloudCLI. Copy it once per ticket:
+
+```run
+mkdir -p /root/cases && cp /root/case-template.md /root/cases/INC-xxxx.md
+```
+
+- **VEN command line.** On Linux: `/opt/illumio_ven/illumio-ven-ctl <command>`. On Windows (PowerShell): `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' <command>`.
+- **Day 1 is L1, Day 2 is L2.** Each day starts with a fresh lab, so Day 2 begins by rebuilding the Day 1 baseline.
+
+---
+
+📘 L1 - Part 1: PLAN Sprint (Pair, Label, Analyze, Enforce)
+==========
+
+Pair the two clean workloads, label them, find them on the Map, and enforce a Deny Rule.
+
+**1) Create the labels**
+
+**Labels → Add**: create any that don't exist yet.
+
+- Application: `support`
+- Location: `lab`
+- Role: `Web` and `DB`
+- Environment: `Production` (usually there already)
+
+---
+
+**2) Create two Pairing Profiles**
+
+**Servers and Endpoints → Pairing Profiles → Add**:
+
+- Name: `Support-Web`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
+- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`
+- Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
+
+Repeat for `Support-DB`, the same except Role `DB`.
+
+---
+
+**3) Pair lnx-01 and win-01**
+
+- Copy the **Linux** pairing script from `Support-Web` and run it in the **lnx-01** tab.
+- Copy the **Windows** pairing script from `Support-DB` and run it in the **win-01** tab.
+
+**Servers and Endpoints → Workloads**: both show **Online**, in **Visibility Only**, with the profile's labels.
+
+---
+
+**4) Analyze on the Map**
+
+**Explore → Map**. Filter by Application `support`. Find `lnx-01` (Web) and `win-01` (DB) and the traffic between them. That's lnx-01's app checking its database every 30 s. Click the line and note the port.
+
+---
+
+**5) Create a Deny policy**
+
+**Segmentation → Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
+
+- Source: **All Workloads**
+- Destination: Role `DB`
+- Service: `RDP` (TCP 3389)
+
+**Save**, then **Provision**.
+
+---
+
+**6) Enforce: Selective**
+
+Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked.
+
+**Check your work** (CloudCLI):
+
+```run
+check-baseline
+```
+
+---
+
+📘 L1 - Part 2: Workloads and VEN states
+==========
+
+**1) Managed or unmanaged?**
+
+**Servers and Endpoints → Workloads**. lnx-01 and win-01 are **managed** (they run a VEN). The Project Crystal workloads simulate a busy datacenter. Find an **unmanaged** workload (no VEN).
+
+Discuss with your neighbour where rules are programmed when:
+
+- the VEN is on both sides
+- the VEN is only on the source
+- the VEN is only on the destination
+
+---
+
+**2) Enforcement modes**
+
+Open **lnx-01** → **Summary**. Match each mode to what it does:
+
+- **Idle**: VEN installed, no firewall changes, no traffic reported
+- **Visibility Only**: traffic reported, nothing blocked
+- **Selective**: only Deny Rules enforced
+- **Full**: default deny; only what an Allow Rule permits gets through
+
+Which mode would you choose for a customer's first week? For a PCI database?
+
+---
+
+**3) Connectivity and policy sync states**
+
+On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
+
+**Settings → Offline Timers**: confirm **Disconnect and Quarantine** is **300 seconds** (custom). The default for server VENs is 60 minutes. The VEN sends a heartbeat every 5 minutes, so this lab marks a silent VEN offline in 5. Set it if it isn't already.
+
+---
+
+**4) VEN command line**
+
+In the **lnx-01** tab:
+
+```run
+cd /opt/illumio_ven/
+./illumio-ven-ctl --help
+```
+```run
+./illumio-ven-ctl version
+./illumio-ven-ctl status
+```
+```run
+./illumio-ven-ctl check-env
+```
+```run
+./illumio-ven-ctl connectivity-test -v
+```
+
+In the **win-01** tab, run the same:
+
+```
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
+```
+
+---
+
+**5) Suspend a VEN**
+
+On **lnx-01**:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl suspend
+```
+
+In the Console, lnx-01 shows **Suspended**: its rules are removed and an event is raised (**Troubleshooting → Events**). Suspension is how support takes the VEN's firewall out of the picture during an outage. Now restore it:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl unsuspend
+```
+
+---
+
+📘 L1 - Part 3: VEN troubleshooting and tampering
+==========
+
+**1) Generate a support report**
+
+On **lnx-01**:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport
+```
+
+Note where the report was written. It is **not** uploaded to the PCE: support must copy it off the workload. From **CloudCLI**:
+
+```
+scp lnx-01:<path-of-the-report> /root/cases/
+```
+
+---
+
+**2) Tamper with the firewall**
+
+On **lnx-01** (in Selective), look at the Illumio rules, then flush them:
+
+```run
+nft list ruleset | head -40
+```
+```run
+nft flush ruleset
+```
+
+Wait a minute and list the ruleset again. The VEN puts its rules back. Then find the evidence:
+
+- **Console:** Troubleshooting → Events → a firewall tampering event for lnx-01
+- **Log:**
+
+```run
+grep -i tamper /opt/illumio_ven_data/log/platform.log | tail
+```
+
+---
+
+📘 L1 - Part 4: Evidence collection (CASE against a failed install)
+==========
+
+A customer can't install the VEN. Work the ticket through CASE.
+
+**1) Start the ticket** (CloudCLI):
+
+```run
+scenario start install
+```
+
+---
+
+**2) Reproduce it**
+
+Copy the **Linux** pairing script from `Support-Web` and run it in the **lnx-02** tab. It fails.
+
+---
+
+**3) Capture**
+
+Fill in the **Capture** section of your case file:
+
+- What exactly failed? Copy the error text.
+- New install or reinstall? What changed?
+- OS and version:
+
+```run
+cat /etc/os-release
+```
+
+---
+
+**4) Assign**
+
+What kind of case is this: VEN installation, pairing or activation? Is it a break/fix issue or a configuration problem on the customer's side?
+
+---
+
+**5) Support**
+
+- Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
+- Find what's missing on lnx-02 and install it with `dnf install <package>`.
+- Re-run the pairing script, then confirm the VEN is Online.
+- Generate a support report on lnx-02 and copy it to `/root/cases/`.
+
+---
+
+**6) Escalate?**
+
+Would this case need Illumio Support? What would the escalation package have contained if the fix hadn't worked?
+
+**Check your work** (CloudCLI):
+
+```run
+scenario check install
+```
+
+---
+
+📘 L1 - Part 5: Break it yourself (if time allows)
+==========
+
+Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch what it looks like, and undo it. Next time a customer reports it, you'll recognise it.
+
+| Break it | On | How | What to look at | Undo |
+|---|---|---|---|---|
+| DNS | lnx-02 | add `192.0.2.10 <your PCE name>` to `/etc/hosts` | `getent hosts <PCE>`, `illumio-ven-ctl connectivity-test` | remove the line |
+| Port 443 | win-02 | `New-NetFirewallRule -DisplayName Test443 -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block` | `Test-NetConnection <PCE> -Port 443`, Console state | `Remove-NetFirewallRule -DisplayName Test443` |
+| Service | lnx-02 | `illumio-ven-ctl stop` | `illumio-ven-ctl status`, Offline after ~5 min | `illumio-ven-ctl start` |
+| Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
+
+Your PCE name is in **CloudCLI**:
+
+```run
+echo ${AUTOACCOUNT_PCE_FQDN%%:*}
+```
+
+---
+
+📗 L2 - Part 1: PLAN Sprint, Full enforcement and labels
+==========
+
+Day 2 is a fresh lab.
+
+**1) Rebuild the baseline**
+
+Repeat **L1 Part 1** steps 1-6 quickly, then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
+
+```run
+check-baseline
+```
+
+---
+
+**2) Full enforcement**
+
+Add **Allow Rules** to `Support-Lab-Policy`:
+
+- Role `Web` → Role `DB`, TCP 22 (the app's database check)
+- Role `Web` → Role `Web`, TCP 8080
+
+**Provision**, then set **lnx-01** to **Full**. Check that the app still works:
+
+```run
+tail -5 /var/log/app-check.log
+```
+
+Then run on **lnx-01**:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl --help
+/opt/illumio_ven/illumio-ven-ctl check-env
+```
+
+---
+
+**3) Ticket: a mislabelled workload**
+
+```run
+scenario start T5
+```
+
+Work it with CASE. Who changed what, and where? Compare the workload's labels with the policy scope. Fix it in the Console.
+
+```run
+scenario check T5
+```
+
+---
+
+📗 L2 - Part 2: VEN-to-PCE communication
+==========
+
+Two tickets. Use `connectivity-test`, name resolution (`getent hosts` / `nslookup`) and TCP tests (`nc -zv <PCE> 443` / `Test-NetConnection <PCE> -Port 443`) to find where the path breaks.
+
+```run
+scenario start T1
+```
+```run
+scenario check T1
+```
+```run
+scenario start T2
+```
+```run
+scenario check T2
+```
+
+---
+
+📗 L2 - Part 3: Logs and support reports
+==========
+
+Two more tickets. This time the logs lead you there.
+
+```run
+scenario start T3
+```
+
+On the affected workload:
+
+```run
+ls -la /opt/illumio_ven_data/log/
+```
+```run
+grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -20
+grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -20
+```
+
+On Windows the logs are in `C:\ProgramData\Illumio\log`.
+
+- Correlate the log timestamps with the ticket. What's the first error after things broke?
+- Generate a support report and copy it to `/root/cases/`.
+- Document the log lines in your case file.
+
+```run
+scenario check T3
+```
+
+Then the next ticket:
+
+```run
+scenario start T4
+```
+```run
+scenario check T4
+```
+
+---
+
+📗 L2 - Part 4: Troubleshooting datacenter policy
+==========
+
+Is it policy, or is it the product?
+
+```run
+scenario start T6
+```
+
+- **Explore → Traffic**: Destination `win-01`, Service RDP. What's the Policy Decision, and how did it change?
+- **Workload status:** check win-01's enforcement mode and policy sync state.
+- **Policy Check:** check lnx-02 → win-01 on TCP 3389. Which rule should apply?
+- **Decision:** is this a configuration problem the partner fixes, or a product issue for Illumio Support?
+
+```run
+scenario check T6
+```
+
+---
+
+📗 L2 - Part 5: Build and escalate a complete case
+==========
+
+Your instructor gives you one more ticket. Run it with `scenario start <name>` and work it **on your own**, from Capture to Escalate:
+
+1. **Capture** the customer report, environment, scope, impact and timeline.
+2. **Assign** the case type and pick the matching evidence.
+3. **Support** it: commands, log lines, a support report, and screenshots or a HAR file if the Console is involved.
+4. **Escalate**: write the problem summary and decide on the escalation path.
+
+Save it as `/root/cases/<ticket>.md`. Your instructor will review it.
+
+---
+
+🛠️ Advanced
+===
+
+> [!WARNING]
+> These commands are only for use in troubleshooting, if required by the instructor.
+
+Using the CloudCLI tab
+
+To show all the lab's credentials:
+
+```run
+. /root/.pce-sa-key
+echo "PCE:                  $AUTOACCOUNT_PCE_FQDN"
+echo "Org ID:               $AUTOACCOUNT_ORG_ID"
+echo "API key:              api_$AUTOACCOUNT_APIKEY_ID"
+echo "API secret:           $AUTOACCOUNT_APIKEY_SECRET"
+echo "Service-account key:  $SA_KEY_USER (role $SA_ROLE)"
+echo "Service-account secret: $SA_KEY_SECRET"
+```
+
+To test SSH from CloudCLI to all four workloads (the `scenario` tool needs it):
+
+```run
+vm-ssh-test
+```
+
+To undo a ticket's fault: `scenario reset <name>` (`scenario list` shows the names).

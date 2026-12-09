@@ -1,0 +1,70 @@
+version: "3"
+containers:
+- name: cloud-client
+  image: gcr.io/instruqt/cloud-client
+  shell: /bin/bash
+  ports:
+  - 80
+  memory: 2048
+virtualmachines:
+- name: lnx-01
+  image: rocky-linux-cloud/rocky-linux-9-optimized-gcp-v20241009
+  memory: 4096
+  cpus: 1
+- name: lnx-02
+  image: rocky-linux-cloud/rocky-linux-9-optimized-gcp-v20241009
+  memory: 4096
+  cpus: 1
+- name: win-01
+  image: instruqt/windows-server
+  memory: 4096
+  cpus: 2
+- name: win-02
+  image: instruqt/windows-server
+  memory: 4096
+  cpus: 2
+secrets:
+- name: pce_cluster_name
+- name: base_url
+- name: api_token
+- name: CRYSTAL_API_KEY
+custom_resources:
+- name: autoaccount
+  custom_resource: magiclinktenantcreatev2
+  inputs:
+  - name: insights_workloads
+    source: user_defined
+    value: "0"
+  - name: license_days
+    source: user_defined
+    value: "1"
+  - name: expiration_days
+    source: user_defined
+    value: "1"
+  - name: account_count
+    source: user_defined
+    value: "1"
+  - name: country_code
+    source: user_defined
+    value: US
+  - name: segmentation_type
+    source: user_defined
+    value: FREE_TRIAL
+  - name: segmentation_workloads
+    source: user_defined
+    value: "0"
+  - name: api_token
+    source: secret
+    value: api_token
+  - name: base_url
+    source: secret
+    value: base_url
+  - name: preferred_region
+    source: user_defined
+    value: amer
+  - name: pce_cluster_name
+    source: secret
+    value: pce_cluster_name
+  - name: insights_type
+    source: user_defined
+    value: FREE_TRIAL

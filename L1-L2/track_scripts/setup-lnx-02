@@ -1,0 +1,21 @@
+#!/bin/bash
+# lnx-02 = a break/fix target. Starts clean: faults are applied later
+# from CloudCLI with `scenario start ...`. Adds the troubleshooting tools,
+# and a client that every minute browses lnx-01:8080 (Web traffic) and
+# tries RDP to win-01:3389 - the traffic the L1 Deny Rule blocks, and
+# what ticket T6 (win-01 in the wrong mode) lets through again.
+set -x
+dnf -y -q install bind-utils nmap-ncat openssl tcpdump >/dev/null 2>&1 || true
+cat > /etc/systemd/system/web-client.service <<'UNIT'
+[Unit]
+Description=Lab client traffic (lnx-02 -> lnx-01:8080, win-01:3389)
+After=network-online.target
+[Service]
+ExecStart=/bin/bash -c 'while true; do curl -s -m 5 -o /dev/null http://lnx-01:8080/; timeout 5 bash -c "</dev/tcp/win-01/3389" 2>/dev/null; sleep 60; done'
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now web-client
+echo "lnx-02 setup done"

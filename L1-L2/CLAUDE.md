@@ -1,0 +1,81 @@
+# L1-L2 - course memory
+
+`! 26.x L1-L2` (slug `26x-l1-l2`): the Instruqt lab for **Illumio Support
+Readiness for Partners**, L1 (Day 1, 4 h) and L2 (Day 2, 4 h), followed by a
+written exam (not designed yet). Hands-on troubleshooting of the **VEN** and
+the **unified (SaaS) Console** only. No on-prem PCE content.
+Started 2026-12-09. Plan: `~/.claude/plans/new-project-is-called-cheerful-flamingo-*.md`.
+
+## Rules (from Nathan)
+- **OneDrive is READ-ONLY. IMPORTANT.** Never create, edit, move or rename anything under
+  `~/Library/CloudStorage/OneDrive-Illumio/`. Read the decks and the Structure sheet there,
+  and write any extracts to this folder or the scratchpad.
+- **All L1-L2 material lives in this folder** (`CX-NEW/26x-course/L1-L2`), including
+  this file. It is a subfolder of the 26x-course repo, at the same level as `Course Lab`
+  and `Course Exam` (confirmed from Nathan's GitHub screenshot). There is no separate repo.
+- Workflow, the same as for the 26.x Lab and the exams: edit here →
+  `instruqt track push` → commit and push 26x-course (skip .DS_Store).
+- "L1/L2" is fine in titles. Paths use `L1-L2`.
+- The older `26x-lab-l1l2` repo / "! 26.x Lab COPY For L1/L2 Prep" track is a different,
+  separately-owned thing. Don't touch it.
+
+## Source of truth
+The **"L1 L2" tab** of `26.x Structure.xlsx` (OneDrive `26.x/-appendix/`, read-only)
+holds the blocks, timings and student outcomes. It is the only tab that applies.
+Known differences from the sheet, decided by Nathan on 2026-12-09:
+- 4 VMs and **no AWS**. The sheet's "LAB A" still says 1 Linux + 1 Windows + AWS.
+- L1 "Evidence Collection" is a **lab** block here (the sheet says No Lab).
+- A certificate fault is included. The sheet only lists certificates under Prerequisites.
+
+## Build
+A copy of `../Course Lab` (`! 26.x Lab`), with:
+- **Kept:** magic link (`autoaccount`), service-account key + `pce-auth`, Crystal deployment,
+  disable-all-rulesets, close-lab, Advanced section.
+- **Removed:** AWS account, k3s host, the AWS/Containers/IR content and checks, the Crystal attack.
+- **VMs:** `lnx-01`, `lnx-02` (Rocky 9), `win-01`, `win-02` (Windows Server). The names
+  don't clash with `linux-vm`/`windows-vm`, and the Windows names are under 15 characters.
+- **Host roles:** lnx-01 = Web and win-01 = DB (clean baseline). lnx-02 and win-02 are the
+  break/fix targets. Baseline labels: App `support`, Env `Production`, Loc `lab`.
+- **Traffic:** `setup-lnx-01` runs `app-check` (lnx-01 → win-01:22 every 30 s, logged to
+  `/var/log/app-check.log`) and a web page on 8080. `setup-lnx-02` browses lnx-01:8080 and
+  tries RDP to win-01 every minute. Crystal adds the datacenter noise.
+- **Offline timer:** setup tries to set Disconnect & Quarantine to 300 s through the API
+  (`l1l2-api offline-timer`). L1 Part 2 has the learner confirm it under
+  Settings → Offline Timers. The default is 60 min for server VENs; the minimum is 300 s.
+
+## Exercise design
+L1 is guided (the learner breaks things and watches the effect). L2 is "mystery" tickets
+started with `scenario start <name>` and worked through CASE.
+
+| Name | Host | Fault | Used in |
+|---|---|---|---|
+| install | lnx-02 | VEN dependency removed (`DEP=ipset`, to be confirmed) | L1 Part 4 |
+| T1 | lnx-02 | PCE name → 192.0.2.10 in /etc/hosts | L2 Part 2 |
+| T2 | win-02 | outbound TCP 443 blocked (Windows Firewall) | L2 Part 2 |
+| T3 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |
+| T4 | lnx-02 | VEN stopped and disabled | L2 Part 3 |
+| T5 | lnx-01 | Console labels changed to DB / Development | L2 Part 1 |
+| T6 | win-01 | Visibility Only, so the RDP Deny Rule is not enforced | L2 Part 4 |
+
+The scenario code is embedded in `track_scripts/setup-cloud-client` (L1/L2 TOOLS block) and
+written to `/usr/local/lib/l1l2/`. Transport: SSH from cloud-client to the VMs (Windows via
+`powershell -EncodedCommand`, tried as the default user and then Administrator).
+Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only on PUT).
+
+## Open - check on the first boot
+1. `vm-ssh-test` from CloudCLI. If Windows SSH fails, change `on_win` (user, shell).
+2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
+   real dependency.
+3. Does `l1l2-api offline-timer 300` work? The payload shape is a best guess
+   (`PUT /settings/workloads`). Check the setup log for `CHECK-OK: offline-timer-300s`.
+4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.
+5. Windows VEN CLI path (`C:\Program Files\Illumio\illumio-ven-ctl.exe`), the Windows
+   service names, and the `illumio-ven-ctl status` wording that T4's check greps for.
+6. Is RDP (3389) listening on the Windows image? lnx-02's RDP attempts depend on it.
+7. Clock skew on lnx-02 (T3): make sure it doesn't break the Instruqt agent or the terminal.
+
+## Later
+- Review the sources one at a time, asking first: 26501 L1.pptx → 26502 L2.pptx →
+  working deck → CASE Partner Support Quickstart → `VC-VEN-CLI` repo.
+- The written exam after both days.
+- Whether to add `26x-l1-l2` to Course Lab Check's quick-check.

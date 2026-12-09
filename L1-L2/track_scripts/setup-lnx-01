@@ -1,0 +1,49 @@
+#!/bin/bash
+# lnx-01 = the clean "Web" workload (L1/L2 PLAN baseline).
+# Adds the troubleshooting tools learners use, a small web page on 8080,
+# and "app-check": every 30 s the Web tier tests its database (win-01,
+# TCP 22) and logs the result to /var/log/app-check.log. That gives real
+# Web -> DB traffic for the Map and Explorer, and a log learners can use
+# to show impact ("database unreachable") when a policy change breaks it.
+set -x
+dnf -y -q install bind-utils nmap-ncat openssl tcpdump >/dev/null 2>&1 || true
+
+mkdir -p /srv/web && echo "lnx-01 web tier" > /srv/web/index.html
+cat > /etc/systemd/system/web-8080.service <<'UNIT'
+[Unit]
+Description=Lab web page on 8080
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/python3 -m http.server 8080 --directory /srv/web
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat > /usr/local/bin/app-check <<'CHK'
+#!/bin/bash
+while true; do
+  if timeout 5 bash -c '</dev/tcp/win-01/22' 2>/dev/null; then
+    echo "$(date -u '+%F %T') OK   web -> db (win-01:22)"
+  else
+    echo "$(date -u '+%F %T') FAIL web -> db (win-01:22) - database unreachable"
+  fi >> /var/log/app-check.log
+  sleep 30
+done
+CHK
+chmod 755 /usr/local/bin/app-check
+cat > /etc/systemd/system/app-check.service <<'UNIT'
+[Unit]
+Description=Lab application health check (web -> db)
+After=network-online.target
+[Service]
+ExecStart=/usr/local/bin/app-check
+Restart=always
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now web-8080 app-check
+command -v firewall-cmd >/dev/null && firewall-cmd --permanent --add-port=8080/tcp && firewall-cmd --reload || true
+echo "lnx-01 setup done"
