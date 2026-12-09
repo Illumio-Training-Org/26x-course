@@ -95,7 +95,7 @@ If the link doesn't open, copy this into a new browser tab:
 |---|---|---|
 | **lnx-01** | Rocky Linux 9 | Clean **Web** server. Its app checks the database every 30 s (`/var/log/app-check.log`). |
 | **win-01** | Windows Server | Clean **DB** server. |
-| **lnx-02** | Rocky Linux 9 | Break/fix target. Browses lnx-01 and tries RDP to win-01 every minute. |
+| **lnx-02** | Rocky Linux 9 | Break/fix target, **not paired** until L1 Part 4. Every minute it browses lnx-01 (TCP 8080) and attempts **RDP to win-01** (TCP 3389). This is the RDP traffic your Deny Rule blocks. |
 | **win-02** | Windows Server | Break/fix target. |
 
 - **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
@@ -177,7 +177,14 @@ check-baseline
 **Explore → Map**, filter by Application `support`, then click the **db** group (or the Web → db line) and open its **Traffic** tab:
 
 - **Web → db, TCP 22**: lnx-01's app checking its database every 30 s. Still allowed: Selective only enforces Deny Rules.
-- **IP List (rfc1918) → db, TCP 3389**: lnx-02 trying RDP every minute (it shows as `rfc1918` because it has no VEN yet). Read both decision columns:
+- **IP List (rfc1918) → db, TCP 3389**: this is **lnx-02** attempting RDP to win-01 every minute.
+
+  > [!IMPORTANT]
+  > **Why does lnx-02 appear as an IP List?** lnx-02 is **not paired yet** (you pair it in L1 Part 4), so the Console has no workload, name or labels for it, only its IP address. The Map matches that private address to the built-in `rfc1918` IP list and draws it as the **IP List** bubble. Once lnx-02 is paired, the same RDP traffic shows as coming from a labelled workload.
+  >
+  > **Prove it:** click the 3389 row and note the **source IP**. In the **lnx-02** tab, run `hostname -I`: it's the same address. (There's no real RDP user: a background service on lnx-02 opens a TCP connection to win-01:3389 every minute, which is all the VEN needs to report it as RDP.)
+
+  Read both decision columns:
 
   | When | Draft Policy Decision | Reported Policy Decision |
   |---|---|---|
