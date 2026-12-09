@@ -44,6 +44,13 @@ A copy of `../Course Lab` (`! 26.x Lab`), with:
   Settings → Offline Timers. The default is 60 min for server VENs; the minimum is 300 s.
 
 ## Exercise design
+L1 Part 1 decisions (Nathan, 2026-12-09):
+- The Map check is the **last** step (6). Traffic takes ~16 min after pairing to be queryable
+  (measured: first detected 17:02, in a query at 17:13, org 5704069). Learners go on to L1 Part 2 if it's empty.
+- Deny Rule source = IP list **Any**, not All Workloads ("keep it simple"). All Workloads only
+  matches paired VENs, so the unpaired lnx-02's RDP would never show as Blocked in L1.
+  It only affects RDP *into* Role db (win-01); lnx-02/win-02 are not otherwise affected.
+
 L1 is guided (the learner breaks things and watches the effect). L2 is "mystery" tickets
 started with `scenario start <name>` and worked through CASE.
 
