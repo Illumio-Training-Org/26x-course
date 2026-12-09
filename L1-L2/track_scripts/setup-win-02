@@ -13,6 +13,12 @@ for ($i = 0; $i -lt 90 -and -not $key; $i++) {
 }
 if ($key) {
   $f = 'C:\ProgramData\ssh\administrators_authorized_keys'
+  # Make sure SYSTEM can write the file first: a half-applied icacls
+  # (inheritance removed, nothing granted) locks everyone out (seen 2026-12-09).
+  if (Test-Path $f) {
+    takeown /F $f | Out-Null
+    icacls $f /grant 'SYSTEM:F' /grant 'Administrators:F' | Out-Null
+  }
   # Append, don't overwrite: keep any key Instruqt may already have there.
   if (-not ((Test-Path $f) -and (Select-String -Path $f -SimpleMatch $key -Quiet))) {
     Add-Content -Path $f -Value $key -Encoding ascii

@@ -563,6 +563,12 @@ $k = (Invoke-WebRequest -UseBasicParsing http://cloud-client/lab.pub).Content
 if ($k -is [byte[]]) { $k = [Text.Encoding]::ASCII.GetString($k) }
 ```
 ```
+takeown /F C:\ProgramData\ssh\administrators_authorized_keys
+```
+```
+icacls C:\ProgramData\ssh\administrators_authorized_keys /grant SYSTEM:F /grant Administrators:F
+```
+```
 Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $k.Trim() -Encoding ascii
 ```
 ```
