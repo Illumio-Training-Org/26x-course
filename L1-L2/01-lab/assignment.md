@@ -115,24 +115,25 @@ mkdir -p /root/cases && cp /root/case-template.md /root/cases/INC-xxxx.md
 
 Pair the two clean workloads, label them, enforce a Deny Rule, then check the result on the Map.
 
-**1) Create two Pairing Profiles**
+**1) Pair lnx-01 (Web)**
 
-**Servers and Endpoints → Pairing Profiles → Add**:
+Create the first pairing profile: **Servers and Endpoints → Pairing Profiles → Add**:
 
 - Name: `Support-Web`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
 - Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`. Some of these already exist in the org; create any that don't (**Labels → Add**).
 - Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
-Repeat for `Support-DB`, the same except Role `db`.
+Copy the **Linux** pairing script and run it in the **lnx-01** tab.
 
 ---
 
-**2) Pair lnx-01 and win-01**
+**2) Pair win-01 (DB)**
 
-- Copy the **Linux** pairing script from `Support-Web` and run it in the **lnx-01** tab.
-- Copy the **Windows** pairing script from `Support-DB` and run it in the **win-01** tab.
+Create the second profile, `Support-DB`: the same as `Support-Web` except Role `db`. **Save → Generate Key**.
 
-**Servers and Endpoints → Workloads**: both show **Online**, in **Visibility Only**, with the profile's labels.
+Copy the **Windows** pairing script and run it in the **win-01** tab.
+
+**Servers and Endpoints → Workloads**: lnx-01 and win-01 both show **Online**, in **Visibility Only**, with their profile's labels.
 
 ---
 
