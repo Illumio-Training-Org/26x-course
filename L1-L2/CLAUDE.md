@@ -68,8 +68,9 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    (Administrator is disabled on this image), but the file inherits `Authenticated Users:(RX)`,
    so Windows OpenSSH ignores it. Fix: `setup-win-01/02` run
    `icacls <file> /inheritance:r /grant Administrators:F /grant SYSTEM:F` at boot (log:
-   `C:\l1l2-setup.log`), and `on_win` uses `instruqt@`. Still unproven: that Instruqt runs
-   setup scripts on Windows VMs. The manual fallback is in Advanced.
+   `C:\l1l2-setup.log`), and `on_win` uses `instruqt@`. Still unproven at the time: that Instruqt runs
+   setup scripts on Windows VMs. **CONFIRMED 2026-12-09 (3rd boot, org 5704069): `vm-ssh-test` passed on all
+   4 VMs on a clean start, so Instruqt does run the Windows setup scripts.** The manual fallback is in Advanced.
 2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
    real dependency.
 3. Offline timer: the payload works (`PUT /settings/workloads` → 204, tested by hand 2026-12-09).
