@@ -198,7 +198,9 @@ check-baseline
   | Before step 3 | No Rule | No Rule |
   | After step 3 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
   | After step 4 (Selective) and **Run** | **Denied** | No Rule, for the older flows |
-  | About 15-20 min after step 4, then **Run** | Denied | **Denied** (a red line on the Map) |
+  | About 15-20 min after **pairing**, then **Run** | Denied | **Denied** (a red line on the Map) |
+
+  If you were quick with steps 3-4, you may see **Denied** straight away and never see Unenforced Deny. The wait runs from pairing, not from when you changed the rule.
 
   **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
