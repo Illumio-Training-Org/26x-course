@@ -177,7 +177,15 @@ check-baseline
 **Explore → Map**, filter by Application `support`, then click the **db** group (or the Web → db line) and open its **Traffic** tab:
 
 - **Web → db, TCP 22**: lnx-01's app checking its database every 30 s. Still allowed: Selective only enforces Deny Rules.
-- **rfc1918 → db, TCP 3389**: lnx-02 trying RDP every minute. It shows as `rfc1918` because lnx-02 has no VEN yet. Its Policy Decision changes from **No Rule** (before step 4) to **Blocked** (after step 5): your Deny Rule working.
+- **IP List (rfc1918) → db, TCP 3389**: lnx-02 trying RDP every minute (it shows as `rfc1918` because it has no VEN yet). Read both decision columns:
+
+  | When | Draft Policy Decision | Reported Policy Decision |
+  |---|---|---|
+  | Before step 4 | No Rule | No Rule |
+  | After step 4 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
+  | After step 5 (Selective), about 15 min later | Blocked | **Blocked** |
+
+  **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
 
 ---
