@@ -71,8 +71,10 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    Confirm `vm-ssh-test` on the next boot.
 2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
    real dependency.
-3. Does `l1l2-api offline-timer 300` work? The payload shape is a best guess
-   (`PUT /settings/workloads`). Check the setup log for `CHECK-OK: offline-timer-300s`.
+3. Offline timer: the payload works (`PUT /settings/workloads` → 204, tested by hand 2026-12-09).
+   At boot it got 401 because the new SA key wasn't accepted yet, so it now runs at the end of
+   setup with 12 retries, 20 s apart. Confirm `CHECK-OK: offline-timer-300s` on the next boot
+   (`instruqt track logs illumio-training/26x-l1-l2 --since 1h`).
 4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.
 5. Windows VEN CLI path (`C:\Program Files\Illumio\illumio-ven-ctl.exe`), the Windows
    service names, and the `illumio-ven-ctl status` wording that T4's check greps for.

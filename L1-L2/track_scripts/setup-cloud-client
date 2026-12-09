@@ -279,16 +279,6 @@ else:
 APIEOF
 chmod 755 /usr/local/bin/l1l2-api
 
-# Disconnect & Quarantine (offline) timer: 60 min by default for server
-# VENs (Admin Guide 26.1, Offline Timers). Set it to the 300 s minimum so
-# a stopped or cut-off VEN shows Offline within the exercise. Not fatal if
-# the API refuses - L1 step 1 has the learner check it in the Console.
-for i in 1 2 3; do
-  if l1l2-api offline-timer 300; then echo "CHECK-OK: offline-timer-300s"; break; fi
-  [ "$i" = "3" ] && echo "CHECK-FAIL: offline-timer-300s (learner sets it in the Console)"
-  sleep 10
-done
-
 cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 # L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, lnx-01
@@ -862,6 +852,19 @@ set -x
 nohup python3 /usr/local/bin/disable-all-rulesets > /var/log/disable-all-rulesets.log 2>&1 < /dev/null &
 sleep 1
 pgrep -f /usr/local/bin/disable-all-rulesets >/dev/null && echo "CHECK-OK: ruleset-job-started" || echo "CHECK-FAIL: ruleset-job-started"
+
+# Disconnect & Quarantine (offline) timer: 60 min by default for server
+# VENs (Admin Guide 26.1, Offline Timers). Set it to the 300 s minimum so
+# a stopped or cut-off VEN shows Offline within the exercise. Run at the
+# end of setup and retried: on the first boot (2026-12-09) it returned 401
+# three times ~10 s after the service-account key was made, then 204 when
+# run by hand later - the new key just wasn't accepted yet. Not fatal:
+# L1 Part 2 has the learner check it under Settings > Offline Timers.
+for i in $(seq 1 12); do
+  if l1l2-api offline-timer 300; then echo "CHECK-OK: offline-timer-300s (attempt $i)"; break; fi
+  [ "$i" = "12" ] && echo "CHECK-FAIL: offline-timer-300s (learner sets it in the Console)"
+  sleep 20
+done
 
 echo "CHECK-OK: track-setup-complete"
 echo "===== MAGIC LINK + ACCOUNT SETUP END ====="
