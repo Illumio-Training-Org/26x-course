@@ -189,7 +189,12 @@ check-baseline
   >
   > Before step 4 it says **OPEN**. After step 4 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
   >
-  > **Console side:** click **Export** above the traffic table. The CSV has a **Source IP** column, and the 3389 rows show the same address as `hostname -I`.
+  > ---
+  >
+  > **Console side:** two more ways to see lnx-02's address from the Console:
+  >
+  > - **Workloads:** **Servers and Endpoints → Workloads**, search for `win-01`, select the workload, open the **Denied Traffic** tab and click **Run**. It lists the denied RDP connections, including the **source IP** of lnx-02.
+  > - **Export:** click **Export** above the Map's traffic table. The CSV has a **Source IP** column, and the 3389 rows show the same address as `hostname -I`.
 
   Read both decision columns:
 
