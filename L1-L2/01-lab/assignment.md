@@ -159,7 +159,7 @@ Repeat for `Support-DB`, the same except Role `db`.
 
 **5) Enforce: Selective**
 
-Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked.
+Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked. The Deny Rule is enforced by the **destination**, win-01: on **Workloads**, its **Last Applied Policy** time is when it started blocking.
 
 **Check your work** (CloudCLI):
 
@@ -205,7 +205,8 @@ check-baseline
   |---|---|---|
   | Before step 4 | No Rule | No Rule |
   | After step 4 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
-  | After step 5 (Selective), about 15 min later | Blocked | **Blocked** |
+  | After step 5 (Selective) and **Run** | **Denied** | No Rule, for the older flows |
+  | About 15-20 min after step 5, then **Run** | Denied | **Denied** (a red line on the Map) |
 
   **Draft** is the Console working out what your rules say, so it changes as soon as you click **Run**. **Reported** is what win-01's VEN actually did to each connection, so it only changes for new connections after enforcement, with the usual reporting delay. *Draft says deny, Reported says allowed* is a classic support ticket: the policy is right, but it isn't being enforced.
 - **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
