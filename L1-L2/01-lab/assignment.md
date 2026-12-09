@@ -110,10 +110,10 @@ mkdir -p /root/cases && cp /root/case-template.md /root/cases/INC-xxxx.md
 
 ---
 
-📘 L1 - Part 1: PLAN Sprint (Pair, Label, Analyze, Enforce)
+📘 L1 - Part 1: PLAN Sprint (Pair, Label, Enforce, Verify)
 ==========
 
-Pair the two clean workloads, label them, find them on the Map, and enforce a Deny Rule.
+Pair the two clean workloads, label them, enforce a Deny Rule, then check the result on the Map.
 
 **1) Create the labels**
 
@@ -145,17 +145,11 @@ Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
-**4) Analyze on the Map**
-
-**Explore → Map**. Filter by Application `support`. Find `lnx-01` (Web) and `win-01` (DB) and the traffic between them. That's lnx-01's app checking its database every 30 s. Click the line and note the port.
-
----
-
-**5) Create a Deny policy**
+**4) Create a Deny policy**
 
 **Segmentation → Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
 
-- Source: **All Workloads**
+- Source: IP list **Any (0.0.0.0/0 and ::/0)** (so it also covers workloads with no VEN)
 - Destination: Role `db`
 - Service: `RDP` (TCP 3389)
 
@@ -163,7 +157,7 @@ Repeat for `Support-DB`, the same except Role `db`.
 
 ---
 
-**6) Enforce: Selective**
+**5) Enforce: Selective**
 
 Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked.
 
@@ -172,6 +166,19 @@ Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules on
 ```run
 check-baseline
 ```
+
+---
+
+**6) Verify on the Map**
+
+> [!NOTE]
+> Traffic takes **15-20 minutes** to appear after pairing. Workloads show up sooner. If you see no flows yet, carry on with **L1 - Part 2: Workloads and VEN states** (the next section below), then come back here. Check the **Timestamp** at the top right of the Map and click **Run** to refresh.
+
+**Explore → Map**, filter by Application `support`, then click the **db** group (or the Web → db line) and open its **Traffic** tab:
+
+- **Web → db, TCP 22**: lnx-01's app checking its database every 30 s. Still allowed: Selective only enforces Deny Rules.
+- **rfc1918 → db, TCP 3389**: lnx-02 trying RDP every minute. It shows as `rfc1918` because lnx-02 has no VEN yet. Its Policy Decision changes from **No Rule** (before step 4) to **Blocked** (after step 5): your Deny Rule working.
+- **Platform traffic**: DNS, NTP and metadata to *link local*, and Instruqt's `sandbox-agent` on 15778/15779. Not every flow on the Map is the customer's application.
 
 ---
 
