@@ -196,6 +196,8 @@ check-baseline
   > ```
   >
   > Before step 5 it says **OPEN**. After step 5 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
+  >
+  > **Console side:** click **Export** above the traffic table. The CSV has a **Source IP** column, and the 3389 rows show the same address as `hostname -I`.
 
   Read both decision columns:
 
