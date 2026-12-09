@@ -362,6 +362,7 @@ COMMONEOF
 cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
 HOST=lnx-02
 TICKET="INC-1001 (lnx-02): \"We tried to install the VEN on lnx-02 with the pairing script from the Console and it fails. Please help.\""
+NEEDS="lnx-02 NOT paired yet"
 DEP=ipset
 do_start() {
   on_lnx $HOST << EOF
@@ -382,6 +383,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
 HOST=lnx-02
 TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after last night's change window.\""
+NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
   on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo '192.0.2.10 $PCE_HOST # legacy-proxy' >> /etc/hosts; echo started"
@@ -398,6 +400,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
 HOST=win-02
 TICKET="INC-2002 (win-02): \"Our Windows server win-02 shows offline in the Console. Nothing changed on our side.\""
+NEEDS="win-02 paired"
 do_start() {
   online $HOST || fail "pair win-02 first"
   on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; 'started'"
@@ -414,7 +417,8 @@ SCEOF
 # T3 certificate / clock skew (lnx-02)
 cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
 HOST=lnx-02
-TICKET="INC-2003 (lnx-02): \"lnx-02 was restored from an old snapshot this morning and now the VEN can't connect. The logs mention SSL.\""
+TICKET="INC-2003 (lnx-02): \"lnx-02 was restored from an old snapshot this morning and now the VEN can't connect.\""
+NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
   on_lnx $HOST <<< "systemctl stop chronyd; systemctl disable chronyd >/dev/null 2>&1; timedatectl set-ntp false 2>/dev/null; date -s \"\$(date -d '+3 years')\" >/dev/null; echo started"
@@ -432,6 +436,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
 HOST=lnx-02
 TICKET="INC-2004 (lnx-02): \"Policy changes aren't reaching lnx-02 any more, and the Console says it's offline.\""
+NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
   on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl stop >/dev/null 2>&1; systemctl disable illumio-ven >/dev/null 2>&1; echo started"
@@ -449,6 +454,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
 HOST=lnx-01
 TICKET="INC-2005 (lnx-01): \"Our web server lnx-01 has disappeared from the Web group on the Map, and its rules don't apply any more.\""
+NEEDS="lnx-01 paired and labelled"
 do_start() {
   l1l2-api save-labels $HOST $STATE/T5.json || fail "pair lnx-01 first"
   l1l2-api set-label $HOST role DB && l1l2-api set-label $HOST env Development && echo started
@@ -467,6 +473,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T6.sh << 'SCEOF'
 HOST=win-01
 TICKET="INC-2006 (win-01): \"Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through.\""
+NEEDS="win-01 paired + L1 Deny Rule"
 mode() { l1l2-api workload $HOST | python3 -c "import json,sys; print(json.load(sys.stdin).get('enforcement_mode'))"; }
 do_start() {
   l1l2-api workload $HOST >/dev/null || fail "pair win-01 first"
@@ -490,10 +497,11 @@ LIB=/usr/local/lib/l1l2
 case "$1" in
   list|"")
     echo "Support tickets (run: scenario start <name>, then scenario check <name>)"
-    echo
-    for f in $LIB/install.sh $LIB/T*.sh; do
-      ( . "$f"; printf '  %-8s %s\n\n' "$(basename "$f" .sh)" "$TICKET" )
-    done ;;
+    show() { ( . "$LIB/$1.sh"; printf '  %-8s %s\n           [needs: %s]\n\n' "$1" "$TICKET" "$NEEDS" ); }
+    echo; echo "L1 (Day 1)"; echo
+    show install
+    echo "L2 (Day 2) - pair all four VMs first, then in this order"; echo
+    for t in T5 T1 T2 T3 T4 T6; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown scenario '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
