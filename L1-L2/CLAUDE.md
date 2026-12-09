@@ -76,9 +76,12 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    setup with 12 retries, 20 s apart. Confirm `CHECK-OK: offline-timer-300s` on the next boot
    (`instruqt track logs illumio-training/26x-l1-l2 --since 1h`).
 4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.
-5. Windows VEN CLI path (`C:\Program Files\Illumio\illumio-ven-ctl.exe`), the Windows
-   service names, and the `illumio-ven-ctl status` wording that T4's check greps for.
-6. Is RDP (3389) listening on the Windows image? lnx-02's RDP attempts depend on it.
+5. Windows VEN CLI path: **confirmed** from Admin Guide 26.1: `C:\Program Files\Illumio\illumio-ven-ctl.exe`
+   (a `.ps1` sits next to it); logs are in `C:\ProgramData\Illumio\log`. Still to confirm in a
+   live test: the Windows service names, and the stopped-VEN `status` wording that T4 greps for
+   (`not running|stopped`; on Linux the running form is "venAgentMgr ... is running...").
+6. RDP (3389) listening on win-01: **confirmed** 2026-12-09. Also confirmed: app-check OK lnx-01 → win-01:22,
+   and ipset is installed on the Rocky image (whether the VEN needs it shows at L1 Part 4).
 7. Clock skew on lnx-02 (T3): make sure it doesn't break the Instruqt agent or the terminal.
 
 ## Later
