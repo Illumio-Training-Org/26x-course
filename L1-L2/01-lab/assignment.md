@@ -191,7 +191,7 @@ check-baseline
 **5) Verify on the Map**
 
 > [!NOTE]
-> Traffic takes **15-20 minutes** to appear after pairing. Workloads show up sooner. If you see no flows yet, carry on with **L1 - Part 2: Workloads and VEN states** (the next section below), then come back here. Check the **Timestamp** at the top right of the Map and click **Run** to refresh.
+> Traffic takes **15-30 minutes** to appear after pairing. Workloads show up sooner. If you see no flows yet, carry on with **L1 - Part 2: Workloads and VEN states** (the next section below), then come back here. Check the **Timestamp** at the top right of the Map and click **Run** to refresh.
 
 **Explore → Map**, filter by Application `support`, then click the **db** group (or the Web → db line) and open its **Traffic** tab:
 
@@ -224,7 +224,7 @@ check-baseline
   | Before step 3 | No Rule | No Rule |
   | After step 3 (Provision), win-01 still Visibility Only | **Unenforced Deny** | No Rule |
   | After step 4 (Selective) and **Run** | **Denied** | No Rule, for the older flows |
-  | About 15-20 min after **pairing**, then **Run** | Denied | **Denied** (a red line on the Map) |
+  | About 15-30 min after **pairing**, then **Run** | Denied | **Denied** (a red line on the Map) |
 
   If you were quick with steps 3-4, you may see **Denied** straight away and never see Unenforced Deny. The wait runs from pairing, not from when you changed the rule.
 
@@ -296,7 +296,7 @@ cd /opt/illumio_ven/
 ./illumio-ven-ctl connectivity-test -v
 ```
 
-In the **win-01** tab, run the same:
+In the **win-01** tab, the Windows version of `status`:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
@@ -312,7 +312,7 @@ On **lnx-01**:
 /opt/illumio_ven/illumio-ven-ctl suspend
 ```
 
-In the Console, lnx-01 shows **Suspended**: its rules are removed and an event is raised (**Troubleshooting → Events**). Suspension is how support takes the VEN's firewall out of the picture during an outage. Now restore it:
+In the Console, lnx-01 shows **Suspended**: its rules are removed and an event is raised (**Troubleshoot → Events**). Suspension is how support takes the VEN's firewall out of the picture during an outage. Now restore it:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl unsuspend
@@ -371,7 +371,7 @@ nft flush ruleset
 
 Wait a minute and list the ruleset again. The VEN puts its rules back. Then find the evidence in **two places**:
 
-- **In the Console** (what the PCE was told): **Troubleshooting → Events**, a firewall tampering event for lnx-01.
+- **In the Console** (what the PCE was told): **Troubleshoot → Events**, a firewall tampering event for lnx-01.
 - **On the workload** (the VEN's own log), in the **lnx-01** tab:
 
 ```run
@@ -503,7 +503,7 @@ scenario check install
 📘 L1 - Part 5: Break it yourself (if time allows)
 ==========
 
-Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch what it looks like, and undo it. Next time a customer reports it, you'll recognise it.
+Pair **win-02** first: copy the **Windows** pairing script from `Support-DB` and run it in the **win-02** tab, then check it shows **Online** in **Workloads**. (lnx-02 was paired in Part 4.) Then make each fault yourself, watch what it looks like, and undo it. Next time a customer reports it, you'll recognise it.
 
 | Break it | On | How | What to look at | Undo |
 |---|---|---|---|---|
