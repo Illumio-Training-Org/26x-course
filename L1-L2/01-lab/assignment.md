@@ -129,7 +129,11 @@ Copy the **Linux** pairing script and run it in the **lnx-01** tab.
 
 **2) Pair win-01 (DB)**
 
-Create the second profile, `Support-DB`: the same as `Support-Web` except Role `db`. **Save → Generate Key**.
+Create the second pairing profile: **Servers and Endpoints → Pairing Profiles → Add**:
+
+- Name: `Support-DB`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
+- Labels: Role **`db`**, Application `support`, Environment `Production`, Location `lab`
+- Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
 Copy the **Windows** pairing script and run it in the **win-01** tab.
 
