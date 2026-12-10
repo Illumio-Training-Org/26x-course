@@ -405,6 +405,24 @@ The pairing script only tells you *that* it failed. The **install log** tells yo
 tail -30 /var/log/illumio_install.log
 ```
 
+Near the end of the log, find these lines:
+
+```
+Problem: package illumio-ven-... requires libnfnetlink.so.0()(64bit), but none of the providers can be installed
+  - package libnfnetlink-... from baseos is filtered out by exclude filtering
+error: Failed dependencies:
+        libnfnetlink.so.0()(64bit) is needed by illumio-ven-...
+Package installation failed
+```
+
+> [!IMPORTANT]
+> **What the log is telling you:**
+> - The VEN needs the library **`libnfnetlink.so.0`**, and it isn't installed on lnx-02.
+> - The package that provides it, **`libnfnetlink`**, *is* available from the OS repository (`baseos`).
+> - But dnf **won't install it**, because it is **filtered out by exclude filtering**: something in dnf's settings tells it to skip this package.
+>
+> So this isn't an Illumio product fault. It's the customer's OS configuration stopping a required library from installing.
+
 ---
 
 **3) Capture**
@@ -430,8 +448,13 @@ What kind of case is this: VEN installation, pairing or activation? Is it a brea
 **5) Support**
 
 - Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
-- Read the install log again. Which **library** does the VEN need? Which **package** provides it? And why can't dnf install that package?
-- Find what is stopping dnf. (Hint: dnf's settings are in `/etc/dnf/dnf.conf`.) Fix it, then install the package with `dnf install <package>`.
+- Find what is stopping dnf. dnf's settings are in `/etc/dnf/dnf.conf`:
+
+```run
+cat /etc/dnf/dnf.conf
+```
+
+- Remove the `exclude=` line for `libnfnetlink`, then install the package with `dnf install libnfnetlink`.
 - Re-run the pairing script, then confirm the VEN is **Online**.
 - Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
 
