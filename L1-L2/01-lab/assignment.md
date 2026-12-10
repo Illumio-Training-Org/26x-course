@@ -363,14 +363,16 @@ nft list ruleset | head -40
 nft flush ruleset
 ```
 
-Wait a minute and list the ruleset again. The VEN puts its rules back. Then find the evidence:
+Wait a minute and list the ruleset again. The VEN puts its rules back. Then find the evidence in **two places**:
 
-- **Console:** Troubleshooting → Events → a firewall tampering event for lnx-01
-- **Log:**
+- **In the Console** (what the PCE was told): **Troubleshooting → Events**, a firewall tampering event for lnx-01.
+- **On the workload** (the VEN's own log), in the **lnx-01** tab:
 
 ```run
 grep -i tamper /opt/illumio_ven_data/log/platform.log | tail
 ```
+
+Compare the times: they should match. If a VEN can't reach the PCE, the log is the only evidence you'll have.
 
 ---
 
