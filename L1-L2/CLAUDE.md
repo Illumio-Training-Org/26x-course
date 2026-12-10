@@ -182,3 +182,8 @@ iframe (View all notes is the fallback).
   Nathan had found the same before via `ss -tnp`. Lesson: test, don't infer from one before/after.
   Ports not documented by Instruqt: setup-lnx-01 prints `CHECK-OK: sandbox-agent-ports` (or CHECK-FAIL with the new
   ports), and `26x-l1-l2` is now in CX-NEW/Verify Labs/tracks.txt (quick check not yet run on this track).
+  **Then (Nathan 12-10): boot ruleset `Instruqt Lab Access - do not change`** (scope All, Any -> All Workloads,
+  TCP 15778-15779; win-01/win-02 netstat confirmed same ports). `l1l2-api lab-access` creates + provisions just
+  that ruleset (idempotent; 201 then 406 on org 5704128). Run as the LAST step of disable-all-rulesets (else that
+  job would disable it); marker `CHECK-OK: lab-access-ruleset` is in /var/log/disable-all-rulesets.log (not the
+  track log). The learner's management rule was removed from L2 Part 1 step 2 (a NOTE explains the real-world need).

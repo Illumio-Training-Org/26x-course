@@ -206,6 +206,7 @@ first, magic-link key second).
   l1l2-api save-labels <hostname> <file>
   l1l2-api restore-labels <hostname> <file>
   l1l2-api offline-timer <seconds>         -> Disconnect & Quarantine timer
+  l1l2-api lab-access                      -> ruleset allowing the Instruqt tabs (TCP 15778-15779)
 Only hrefs are sent back on PUT - never a re-PUT of an array read by GET
 (the 2026-09-07 Select Exam lesson)."""
 import json, os, subprocess, sys, urllib.parse
@@ -286,6 +287,51 @@ elif cmd == "offline-timer":
            if e.get("ven_type") == "server" and not e.get("scope")]
     print("server timer now: %s" % got)
     sys.exit(0 if got == [s] else 1)
+elif cmd == "lab-access":
+    # Keeps the Instruqt terminal tabs working whatever the learner does to
+    # labels or enforcement: Instruqt's sandbox-agent serves them on TCP
+    # 15778-15779 on all four VMs (ss / netstat, 2026-12-10). One ruleset
+    # scoped to All workloads, one Allow Rule Any -> All Workloads, then
+    # provision just this ruleset. Safe to re-run.
+    NAME = "Instruqt Lab Access - do not change"
+    code, ipl = call("GET", BASE + "/sec_policy/active/ip_lists?max_results=500")
+    anyl = [i for i in (ipl or []) if isinstance(i, dict) and (i.get("name") or "").startswith("Any (0.0.0.0/0")]
+    if not anyl:
+        sys.exit("no Any (0.0.0.0/0 and ::/0) IP list (HTTP %s)" % code)
+    anyhref = anyl[0]["href"].replace("/active/", "/draft/")
+    code, rss = call("GET", BASE + "/sec_policy/draft/rule_sets?max_results=1000")
+    if code >= 300:
+        sys.exit("list rulesets: HTTP %s" % code)
+    rs = [r for r in rss if r.get("name") == NAME]
+    if rs:
+        rs = rs[0]
+    else:
+        code, rs = call("POST", BASE + "/sec_policy/draft/rule_sets",
+                        {"name": NAME, "scopes": [[]], "description":
+                         "Lab infrastructure: lets Instruqt's sandbox-agent (TCP 15778-15779) serve the terminal tabs. Not part of any exercise."})
+        if code >= 300:
+            sys.exit("create ruleset: HTTP %s %s" % (code, rs))
+    if not rs.get("enabled", True):
+        call("PUT", ROOT + rs["href"], {"enabled": True})
+    if not rs.get("rules"):
+        code, out = call("POST", ROOT + rs["href"] + "/sec_rules", {
+            "enabled": True,
+            "consumers": [{"ip_list": {"href": anyhref}}],
+            "providers": [{"actors": "ams"}],
+            "ingress_services": [{"port": 15778, "to_port": 15779, "proto": 6}],
+            "resolve_labels_as": {"consumers": ["workloads"], "providers": ["workloads"]},
+            "description": "Instruqt terminal tabs"})
+        if code >= 300:
+            sys.exit("create rule: HTTP %s %s" % (code, out))
+    code, out = call("POST", BASE + "/sec_policy", {
+        "update_description": "Instruqt lab access (terminal tabs)",
+        "change_subset": {"rule_sets": [{"href": rs["href"]}]}})
+    print("provision HTTP %s" % code)
+    # 406 = nothing to provision (already active)
+    code2, act = call("GET", BASE + "/sec_policy/active/rule_sets?max_results=1000")
+    ok = any(r.get("name") == NAME and r.get("enabled") and r.get("rules") for r in (act or []) if isinstance(r, dict))
+    print("active: %s" % ok)
+    sys.exit(0 if ok else 1)
 else:
     sys.exit(__doc__)
 APIEOF
@@ -689,6 +735,17 @@ for wait in (300, 300):
     time.sleep(wait)
     disable_all()
 print("Disable all rulesets done", flush=True)
+
+# Only now add the lab's own ruleset ("Instruqt Lab Access", TCP 15778-15779
+# for the terminal tabs) - created any earlier, disable_all() would switch
+# it off. Retried: a new org can refuse writes for a while.
+for i in range(20):
+    if subprocess.run(["/usr/local/bin/l1l2-api", "lab-access"]).returncode == 0:
+        print(time.strftime("%H:%M:%S"), "CHECK-OK: lab-access-ruleset", flush=True)
+        break
+    time.sleep(30)
+else:
+    print(time.strftime("%H:%M:%S"), "CHECK-FAIL: lab-access-ruleset - run: l1l2-api lab-access", flush=True)
 DISABLEEOF
 chmod +x /usr/local/bin/disable-all-rulesets
 

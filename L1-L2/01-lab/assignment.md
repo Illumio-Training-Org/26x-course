@@ -818,12 +818,9 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Al
 
 - Role `Web` → Role `db`, TCP 22 (the app's database check)
 - Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
-- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, **TCP 15778-15779** (management access: your **lnx-01** terminal tab is served by Instruqt's `sandbox-agent` on these ports, not by SSH)
 
-> [!IMPORTANT]
-> Always allow the management path **before** you move a workload to Full. Without the third rule, the lnx-01 tab stops working the next time policy is applied and can't reconnect: you have locked yourself out, the same way a customer can lose SSH, RDP or their monitoring tools on their own server.
->
-> Don't guess the ports: on the workload, `ss -tlnp` lists what it listens on and `ss -tnp state established` shows what is connected right now. That's how the 15778-15779 ports were found. They are **listening** ports, fixed by the service, not random client (ephemeral) ports, which Linux picks from 32768-60999.
+> [!NOTE]
+> **Management access.** In Full, anything without an Allow Rule is blocked, and that includes the tools you use to manage the workload. In this lab, a ruleset named **`Instruqt Lab Access - do not change`** is already in place: it allows Instruqt's `sandbox-agent` (TCP 15778-15779), which serves your terminal tabs, so you can't lock yourself out. On a customer's system there is no such rule: they must allow their own management path (SSH, RDP, monitoring agents) **before** moving a workload to Full. To find what a workload needs, run `ss -tlnp` and `ss -tnp state established` (Linux) or `netstat -ano` (Windows) on it, and check **Explore → Traffic** for its flows.
 
 **Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
 
@@ -856,14 +853,14 @@ scenario start T5
 
 Work it with CASE:
 
-- **Impact:** **Explore → Traffic**, Source `lnx-01`, Destination `win-01`, Service TCP 22. When did the database check start being **Blocked**? (The **lnx-01** tab is frozen as well: see below.)
+- **Impact:** **Explore → Traffic**, Source `lnx-01`, Destination `win-01`, Service TCP 22. When did the database check start being **Blocked**?
 - **What changed:** open lnx-01 under **Servers and Endpoints → Workloads** and compare its **labels** with the scope of `Support-Lab-Policy`. Check its **Policy Last Applied** time against the first failure.
 - **Fix** it in the Console. A label change is applied straight away: there is nothing to provision.
 
 > [!IMPORTANT]
 > Don't use the Map's **groups** to check labels: they can take a long time to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
 >
-> The **lnx-01** tab freezes during this ticket, and that's part of the impact. lnx-01 is in Full, and the management rule (Any → Web, 15778-15779) only covers Role `Web` workloads in the policy's scope. With its new labels, no rule covers lnx-01 at all. After you fix the labels, reload the page to get the tab back.
+> With its new labels, no rule in `Support-Lab-Policy` covers lnx-01, and it's in Full, so all its traffic is blocked. Your **lnx-01** tab keeps working only because of the lab's `Instruqt Lab Access` ruleset. On a real system, the customer would have lost their management access too.
 
 ```run
 scenario check T5
