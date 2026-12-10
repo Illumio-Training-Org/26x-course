@@ -117,6 +117,9 @@ iframe (View all notes is the fallback).
   .../heartbeat (internal error 28)`; platform.log `Timeout was reached ... 60001 milliseconds`, `Failed to GET
   .../policy?force=true (internal error 28)`. The same log lines appear for a 443 block (T2), so Test-NetConnection
   is what tells DNS from firewall. Unrelated noise: `map_security_principal_users (HTTP code 400)`.
+- Windows DNS recovery (10:42): hosts line removed + Clear-DnsClientCache -> Test-NetConnection RemoteAddress
+  162.159.142.39 (partner100), TcpTestSucceeded True -> `illumio-ven-ctl.exe restart` (stops the 4 services, starts
+  the `ilowfp` driver + services) -> win-02 back **Online** in the Console within about a minute.
 - Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`

@@ -555,6 +555,20 @@ Undo it:
 Clear-DnsClientCache
 ```
 
+Prove the fix: `Test-NetConnection` should now show the PCE's **real** address and **TcpTestSucceeded True**.
+
+```
+Test-NetConnection <PCE> -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+The Console stays **Offline** until the VEN next makes contact, which can be up to 5 minutes (the next heartbeat). To bring it back straight away, restart the VEN, then refresh **Workloads** after about a minute:
+
+```run
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
+```
+
+"Fixed, but the Console still says Offline" is a common follow-up ticket. Check that the VEN can reach the PCE, restart it, and give it a minute.
+
 ---
 
 📗 L2 - Part 1: PLAN Sprint, Full enforcement and labels
