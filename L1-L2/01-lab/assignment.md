@@ -818,10 +818,12 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Al
 
 - Role `Web` → Role `db`, TCP 22 (the app's database check)
 - Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
-- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, TCP 22 (management access: your **lnx-01** terminal tab and CloudCLI connect with SSH)
+- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, **TCP 22** and **TCP 15778-15779** (management access: CloudCLI connects with SSH on 22, and your **lnx-01** terminal tab is served by Instruqt's `sandbox-agent` on 15778-15779)
 
 > [!IMPORTANT]
-> Always allow the management path **before** you move a workload to Full. Without the third rule, the lnx-01 tab freezes as soon as Full is applied: you have locked yourself out, the same way a customer can lose SSH or RDP to their own server.
+> Always allow the management path **before** you move a workload to Full. Without the third rule, the lnx-01 tab stops working the next time policy is applied and can't reconnect: you have locked yourself out, the same way a customer can lose SSH, RDP or their monitoring tools on their own server.
+>
+> Don't guess the ports: on the workload, `ss -tlnp` lists what it listens on and `ss -tnp state established` shows what is connected right now. That's how the 15778-15779 ports were found.
 
 **Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
 

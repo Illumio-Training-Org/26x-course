@@ -174,3 +174,9 @@ iframe (View all notes is the fallback).
   working deck → CASE Partner Support Quickstart → `VC-VEN-CLI` repo.
 - The written exam after both days.
 - Whether to add `26x-l1-l2` to Course Lab Check's quick-check.
+
+- **Full enforcement on lnx-01 (L2 Part 1, tested 2026-12-10, org 5704128):** the Instruqt terminal tab is served by
+  `sandbox-agent` on **TCP 15778-15779**, NOT SSH. Under Full, an open tab survives (existing connection) until the
+  next policy apply, then can't reconnect ("Please wait... trying to connect to the service"). An Any -> Web TCP 22
+  rule did NOT bring it back (CloudCLI `ssh lnx-01` worked). Management rule = Any -> Web, TCP 22 + 15778-15779.
+  Nathan had found the same before via `ss -tnp`. Lesson: test, don't infer from one before/after.
