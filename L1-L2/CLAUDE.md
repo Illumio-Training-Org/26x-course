@@ -94,8 +94,11 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
 3. Offline timer: **ROOT CAUSE FOUND 2026-12-10** (org 5704087). The Console still showed "Wait 1 hour" although
    the old PUT got 204. The setting is per VEN type: `workload_disconnected_timeout_seconds` =
    `[{scope:[], value:300, ven_type:"server"}, {scope:[], value:86400, ven_type:"endpoint"}]` (read back after Nathan
-   set Custom 5 min by hand). `l1l2-api offline-timer` now sends both entries and READS BACK the server value. Confirm
-   `CHECK-OK: offline-timer-300s` on the next boot AND the Console showing 5 min. Live proof: with DNS broken on win-02
+   set Custom 5 min by hand). `l1l2-api offline-timer` now sends both entries and READS BACK the server value.
+   **Second cause, 2026-12-10 fresh lab (org 5704128):** all 12 boot tries (15:39-15:43) got **401 with both keys**;
+   ~1 h later the same PUT gave 204 with either key. A new org refuses settings writes for its first minutes. Fix:
+   background job `/usr/local/bin/set-offline-timer` (60 tries x 30 s, log `/var/log/offline-timer.log`), boot marker
+   now `CHECK-OK: offline-timer-job-started`. Confirm on the next boot: the log says OK and the Console shows 5 min. Live proof: with DNS broken on win-02
    (heartbeats failing from 10:30), win-02 stayed Online under the 1 h default, and went **Offline** within ~1 min of
    saving 5 min (10:38).
 4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.

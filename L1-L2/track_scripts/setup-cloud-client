@@ -892,11 +892,22 @@ pgrep -f /usr/local/bin/disable-all-rulesets >/dev/null && echo "CHECK-OK: rules
 # L1 Part 2 has the learner check it under Settings > Servers and
 # Endpoints > Offline Timers. Success now means the value READ BACK is 300
 # (2026-12-10: a 204 without ven_type changed nothing).
-for i in $(seq 1 12); do
-  if l1l2-api offline-timer 300; then echo "CHECK-OK: offline-timer-300s (attempt $i)"; break; fi
-  [ "$i" = "12" ] && echo "CHECK-FAIL: offline-timer-300s (learner sets it in the Console)"
-  sleep 20
+# 2026-12-10 fresh lab: 12 tries over 4 min ALL got 401 (both keys), yet
+# the same PUT gave 204 with either key ~1 h later. A new org seems to
+# refuse settings writes for its first few minutes, so retry in the
+# background for up to 30 min instead of holding up setup.
+cat > /usr/local/bin/set-offline-timer << 'OTEOF'
+#!/bin/bash
+for i in $(seq 1 60); do
+  if l1l2-api offline-timer 300; then echo "$(date -u +%T) OK: server offline timer is 300 s (attempt $i)"; exit 0; fi
+  sleep 30
 done
+echo "$(date -u +%T) FAILED after 30 min - set it in the Console"; exit 1
+OTEOF
+chmod +x /usr/local/bin/set-offline-timer
+nohup /usr/local/bin/set-offline-timer > /var/log/offline-timer.log 2>&1 < /dev/null &
+sleep 1
+pgrep -f /usr/local/bin/set-offline-timer >/dev/null && echo "CHECK-OK: offline-timer-job-started" || echo "CHECK-FAIL: offline-timer-job-started"
 
 # ---------------------------------------------------------------------
 # SUPPORT PAGES: the "Support Pages" tab (port 8090). One notes box per
