@@ -113,7 +113,7 @@ If the link doesn't open, copy this into a new browser tab:
 
 ---
 
-📘 L1 - Part 1: PLAN Sprint (Pair, Label, Enforce, Verify)
+📘 L1 - Part 1: PLAN Sprint
 ==========
 
 Pair the two clean workloads, label them, enforce a Deny Rule, then check the result on the Map.
@@ -382,10 +382,10 @@ Compare the times: they should match. If a VEN can't reach the PCE, the log is t
 
 ---
 
-📘 L1 - Part 4: Evidence collection (CASE against a failed install)
+📘 L1 - Part 4: Evidence collection
 ==========
 
-A customer can't install the VEN. Work the ticket through CASE.
+A customer can't install the VEN. Work the ticket through **CASE**: **C**apture, **A**ssign, **S**upport, **E**scalate, the support method this course uses (steps 3-6 below).
 
 **1) Start the ticket** (CloudCLI):
 
