@@ -549,9 +549,9 @@ do_check() {
   echo "$L" | grep -qx 'role=web' || fail "lnx-01 does not have the right Role label"
   echo "$L" | grep -qx 'env=production' || fail "lnx-01 does not have the right Environment label"
   # Capture: the learner's INC-2005 notes in Support Pages (/root/cases/T5.json)
-  python3 -c "import json,sys; n=json.load(open('/root/cases/T5.json')).get('notes','')
-sys.exit(0 if 'label' in n.lower() and len(n.strip()) >= 80 else 1)" 2>/dev/null \
-    || fail "lnx-01's labels are right, but INC-2005's notes in Support Pages don't have your findings yet: add the impact, what changed (which labels, and when) and how you fixed it"
+  python3 -c "import json,sys; d=json.load(open('/root/cases/T5.json'))
+sys.exit(0 if d.get('notes','').strip() and d.get('status') == 'Resolved' else 1)" 2>/dev/null \
+    || fail "lnx-01's labels are right - now in Support Pages add your notes to INC-2005 and set its status to Resolved"
   pass "lnx-01 is labelled Web / Production again and INC-2005 is documented"
 }
 do_reset() { [ -f $STATE/T5.json ] && l1l2-api restore-labels $HOST $STATE/T5.json && echo reset; }
@@ -1113,7 +1113,7 @@ function show(name){cur=name;const t=tickets.find(x=>x.name===name);drawList();c
  const ta=el('textarea',{id:'notes',placeholder:'What did you find? Error text, log lines, versions, what you checked, the cause, the fix, and whether it needs escalating...'});ta.value=t.notes;
  ta.oninput=()=>{t.notes=ta.value;$('#saved').textContent='Saving...';clearTimeout(timer);timer=setTimeout(()=>persist(t),700);};
  const out=el('pre',{class:'out',id:'out',style:'display:none'});
- const btn=el('button',{class:'primary',onclick:async()=>{btn.disabled=true;btn.textContent='Checking...';out.style.display='block';out.className='out';out.textContent='Running: scenario check '+t.name+' ...';
+ const btn=el('button',{class:'primary',onclick:async()=>{btn.disabled=true;clearTimeout(timer);await persist(t);btn.textContent='Checking...';out.style.display='block';out.className='out';out.textContent='Running: scenario check '+t.name+' ...';
    try{const r=await (await fetch('api/check/'+t.name,{method:'POST'})).json();out.textContent=r.output||'(no output)';out.className='out '+(r.result||'');}catch(e){out.textContent='Could not run the check: '+e;}
    btn.disabled=false;btn.textContent='Check my fix';}},'Check my fix');
  D.append(el('h2',{},t.inc),el('div',{class:'meta'},'Affected host: '+t.host+'   ·   Start it in CloudCLI with: scenario start '+t.name+(t.needs?'   ·   Needs: '+t.needs:'')),

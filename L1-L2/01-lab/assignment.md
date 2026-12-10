@@ -865,7 +865,7 @@ Work it with CASE:
   | Location | **lab** |
 
   Pick the existing labels from the list: don't create new ones. **Save**. A label change is applied straight away: there is nothing to provision.
-- **Document** it: in **Support Pages**, open **INC-2005** and add to its notes the impact (the first FAIL time and the blocked flows), what changed (which labels, from what to what, and when) and how you fixed it. Set its status to **Resolved**.
+- **Document** it: in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 > [!IMPORTANT]
 > Don't use the Map's **groups** to check labels: they can take **about 15 minutes** to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
