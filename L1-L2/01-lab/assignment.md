@@ -437,6 +437,28 @@ The support ticket **INC-1001** needs to be updated. Discuss with your instructo
 cat /etc/os-release
 ```
 
+<details>
+<summary><b>Suggested answer</b> (open after your discussion)</summary>
+
+| Information | From this lab |
+|---|---|
+| **Summary** | VEN install fails on lnx-02 when running the Console pairing script |
+| **Workload** | Hostname `lnx-02`, and its IP address (`hostname -I`) |
+| **OS and version** | Rocky Linux 9 (`/etc/os-release`); the pairing script detected `[x86_64][CentOS][9.4]` |
+| **VEN version** | The `EXPECTED_VERSION` line in the pairing output |
+| **Pairing profile** | `Support-Web`, and the PCE address |
+| **When** | Date and time of the failure, from the timestamps in `illumio_install.log` |
+| **What the customer sees** | `Illumio Package installation ...FAILED` and "Workload has FAILED pairing" |
+| **Evidence** | The exact lines from `/var/log/illumio_install.log`: requires `libnfnetlink.so.0()(64bit)`, `filtered out by exclude filtering`, `Failed dependencies` |
+| **Scope** | New install, one server only. Has anything changed on the server recently? |
+| **Steps already taken** | Reproduced the failure and read the install log |
+| **Initial assessment** | Customer OS configuration (a dnf exclude blocks a required library), not an Illumio product fault |
+| **Next action** | Remove the exclude, install `libnfnetlink`, re-pair. No escalation expected. |
+
+Copy **exact** error text and versions, not a summary like "the install broke". Exact text lets the next engineer, or Illumio Support, search for it, and saves asking the customer the same questions again.
+
+</details>
+
 ---
 
 **4) Assign**
