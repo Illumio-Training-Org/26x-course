@@ -492,7 +492,7 @@ SCEOF
 # T5 mislabelled workload on the Console side (lnx-01)
 cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-2005 (lnx-01): \"Our web server lnx-01 has disappeared from the Web group on the Map, and its rules don't apply any more.\""
+TICKET="INC-2005 (lnx-01): \"Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned.\""
 NEEDS="lnx-01 paired and labelled"
 do_start() {
   l1l2-api save-labels $HOST $STATE/T5.json || fail "pair lnx-01 first"

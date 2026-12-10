@@ -854,10 +854,16 @@ In the `check-env` output, note the **PCE fully qualified domain name**, the **P
 scenario start T5
 ```
 
-Work it with CASE. Who changed what, and where? Compare the workload's labels with the policy scope. Fix it in the Console.
+Work it with CASE:
 
-> [!NOTE]
-> The Map's groups can take a while to redraw, so lnx-01 may still sit in its old group. Don't trust the grouping: **click lnx-01 on the Map** (or open it under **Servers and Endpoints → Workloads**) and read its **current labels** in the summary.
+- **Impact:** on **lnx-01**, `tail -5 /var/log/app-check.log`. When did the database check start failing?
+- **What changed:** open lnx-01 under **Servers and Endpoints → Workloads** and compare its **labels** with the scope of `Support-Lab-Policy`. Check its **Policy Last Applied** time against the first failure.
+- **Fix** it in the Console. A label change is applied straight away: there is nothing to provision.
+
+> [!IMPORTANT]
+> Don't use the Map's **groups** to check labels: they can take a long time to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
+>
+> If the lnx-01 tab freezes, that's part of the impact: lnx-01 is in Full, and no rule covers it any more.
 
 ```run
 scenario check T5
