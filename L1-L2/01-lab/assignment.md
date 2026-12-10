@@ -509,7 +509,7 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 |---|---|---|---|---|
 | DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
 | Port 443 | lnx-02 | block outbound TCP 443 with nftables (**step by step below**) | `getent hosts <PCE>`, a TCP test to 443, `illumio-ven-ctl connectivity-test`, Console state | delete the nftables table |
-| Service | lnx-02 | `illumio-ven-ctl stop` | `illumio-ven-ctl status`, Offline after ~5 min (lab timer; default 1 h) | `illumio-ven-ctl start` |
+| Service | win-02 | `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' stop` | the same command with `status`, `Get-Service ven*`, Console state (Offline after ~5 min: lab timer, default 1 h) | the same command with `start` |
 | Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
 
 Your PCE name is in **CloudCLI**:
