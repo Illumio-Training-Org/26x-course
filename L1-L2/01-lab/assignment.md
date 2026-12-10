@@ -508,8 +508,8 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 | Break it | On | How | What to look at | Undo |
 |---|---|---|---|---|
 | DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
-| Port 443 | lnx-02 | block outbound TCP 443 with nftables (**step by step below**) | `getent hosts <PCE>`, a TCP test to 443, `illumio-ven-ctl connectivity-test`, Console state | delete the nftables table |
 | Service | win-02 | stop the VEN (**step by step below**) | `status`, `Get-Service ven*`, **Events**, Console state | start the VEN |
+| Port 443 | lnx-02 | block outbound TCP 443 with nftables (**step by step below**) | `getent hosts <PCE>`, a TCP test to 443, `illumio-ven-ctl connectivity-test`, Console state | delete the nftables table |
 | Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
 
 Your PCE name is in **CloudCLI**:
@@ -607,7 +607,7 @@ Get-Service ven*
 >
 > Events that **System** generates, such as *VEN missed a few heartbeats*, can list many VENs at once. Open the event and look for your hostname.
 
-Carry on with the next exercise while you wait, then come back and check that win-02 shows **Offline**. Undo it:
+Carry on with the next exercise (**Port 443** on lnx-02) while you wait, then come back and check that win-02 shows **Offline**. Undo it:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' start
