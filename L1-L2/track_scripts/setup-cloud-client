@@ -49,6 +49,19 @@ done
   done
 } >> /root/.bashrc
 
+# The same clean values in a root-only file that every lab tool loads
+# first (pce-auth, l1l2-api, scenario, check-*, support-pages' checks...).
+# 2026-12-10: a process started from this script (Support Pages) had BOTH
+# the raw '["..."]' and the clean copies of each AUTOACCOUNT_* variable in
+# its environment; bash children picked the raw ones, so every API call
+# from "Check my fix" failed. Tools must not trust inherited values.
+umask 077
+for var in AUTOACCOUNT_TENANT_ID AUTOACCOUNT_APIKEY_ID AUTOACCOUNT_APIKEY_SECRET \
+           AUTOACCOUNT_ORG_ID AUTOACCOUNT_PCE_FQDN; do
+  echo "export $var=${!var}"
+done > /root/.l1l2-env
+umask 022
+
 # Deliberately NOT exporting CRYSTAL_API_KEY into .bashrc the way the
 # AUTOACCOUNT_* values above are. Unlike those (each scoped to one
 # learner's own single-use, ephemeral PCE org), CRYSTAL_API_KEY is a
@@ -133,6 +146,7 @@ KEYEOF
 # the service-account key, then the magic-link key. Used by the checks.
 cat > /usr/local/bin/pce-auth << 'AUTHEOF'
 #!/bin/bash
+[ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 MAGIC="api_${AUTOACCOUNT_APIKEY_ID}:${AUTOACCOUNT_APIKEY_SECRET}"
 SA=""
@@ -210,6 +224,10 @@ first, magic-link key second).
 Only hrefs are sent back on PUT - never a re-PUT of an array read by GET
 (the 2026-09-07 Select Exam lesson)."""
 import json, os, subprocess, sys, urllib.parse
+# Clean PCE values from setup, over any inherited (possibly raw) ones.
+for _l in open("/root/.l1l2-env") if os.path.exists("/root/.l1l2-env") else []:
+    _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
+    if _k: os.environ[_k] = _v
 BASE = "https://%s/api/v2/orgs/%s" % (os.environ["AUTOACCOUNT_PCE_FQDN"], os.environ["AUTOACCOUNT_ORG_ID"])
 ROOT = "https://%s/api/v2" % os.environ["AUTOACCOUNT_PCE_FQDN"]
 AUTH = subprocess.run(["pce-auth"], capture_output=True, text=True).stdout.strip()
@@ -339,6 +357,7 @@ chmod 755 /usr/local/bin/l1l2-api
 
 cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
+[ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 # L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, both
 # enforcing (Selective or Full), and a provisioned policy with a Deny Rule.
 # `check-baseline l2` (L2 Part 1 rebuild) also wants lnx-02 + win-02 paired
@@ -408,6 +427,7 @@ chmod +x /usr/local/bin/check-baseline
 # administrators_authorized_keys for that (enabled, admin) user. The
 # built-in Administrator account is disabled on this image (2026-12-09).
 cat > /usr/local/lib/l1l2/common.sh << 'COMMONEOF'
+[ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 PCE_HOST="${AUTOACCOUNT_PCE_FQDN%%:*}"
 PCE_PORT="${AUTOACCOUNT_PCE_FQDN##*:}"
 STATE=/root/.l1l2-state
@@ -646,6 +666,7 @@ CASEEOF
 
 cat > /usr/local/bin/check-pce-api << 'CHECKEOF'
 #!/bin/bash
+[ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 # Use whichever key works: service account first, then magic-link
@@ -663,6 +684,7 @@ chmod +x /usr/local/bin/check-pce-api
 # side by side, to see whether one survives when the other gets a 401.
 cat > /usr/local/bin/check-api-keys << 'CHECKEOF'
 #!/bin/bash
+[ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 test_key() {
@@ -699,6 +721,10 @@ chmod +x /usr/local/bin/check-api-keys
 cat > /usr/local/bin/disable-all-rulesets << 'DISABLEEOF'
 #!/usr/bin/env python3
 import json, os, subprocess, time
+# Clean PCE values from setup, over any inherited (possibly raw) ones.
+for _l in open("/root/.l1l2-env") if os.path.exists("/root/.l1l2-env") else []:
+    _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
+    if _k: os.environ[_k] = _v
 base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
 org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
 auth = "api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]

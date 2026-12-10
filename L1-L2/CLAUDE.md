@@ -187,3 +187,10 @@ iframe (View all notes is the fallback).
   that ruleset (idempotent; 201 then 406 on org 5704128). Run as the LAST step of disable-all-rulesets (else that
   job would disable it); marker `CHECK-OK: lab-access-ruleset` is in /var/log/disable-all-rulesets.log (not the
   track log). The learner's management rule was removed from L2 Part 1 step 2 (a NOTE explains the real-world need).
+- **Raw AUTOACCOUNT values in background processes (found 2026-12-10, org 5704128):** Support Pages' "Check my fix"
+  failed ("workload lnx-01 not found") while `scenario check T5` passed in CloudCLI. The nohup'd page process had BOTH
+  raw `["..."]` and clean copies of each AUTOACCOUNT_* var; its bash children (pce-auth) got the raw ones
+  (`https://["partner100.illum.io:443"]/api/v2/orgs/[5704128]/...`). Fix: setup writes `/root/.l1l2-env` (root-only,
+  clean values) and every tool loads it first (pce-auth, l1l2-api, common.sh/scenario, check-baseline, check-pce-api,
+  check-api-keys, disable-all-rulesets). Check my fix also saves notes before it runs. T5's lab text now ends with
+  Check my fix (no separate `scenario check T5` block); T5 check = Role Web + Env Production + notes not empty + Resolved.

@@ -872,9 +872,6 @@ Work it with CASE:
 >
 > With its new labels, no rule in `Support-Lab-Policy` covers lnx-01, and it's in Full, so all its traffic is blocked. Your **lnx-01** tab keeps working only because of the lab's `Instruqt Lab Access` ruleset. On a real system, the customer would have lost their management access too.
 
-```run
-scenario check T5
-```
 
 ---
 
