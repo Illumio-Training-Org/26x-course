@@ -321,28 +321,34 @@ In the Console, lnx-01 shows **Suspended**: its rules are removed and an event i
 
 A support report is the VEN's logs, settings and system details in one file. It's the first thing Illumio Support asks for.
 
-**a) Make the report.** Click into the **lnx-01** tab, then click **Run**:
+**a) Start the report.** Click into the **lnx-01** tab, then click **Run**:
 
 ```run
-touch /tmp/.report-start; /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y; echo "Building the report, please wait..."; for i in $(seq 60); do [ /opt/illumio_ven_data/reports/illumio-agent-report.tgz -nt /tmp/.report-start ] && break; sleep 3; done; tail -n 3 /opt/illumio_ven_data/log/report.log; ls -l /opt/illumio_ven_data/reports/
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-Wait for the prompt to come back (under a minute). You should see:
+The command returns straight away with *"The report is being generated in the background"*.
 
-- `Successfully created report`
-- `successfully sent report`: the report has **also been sent to the PCE**
-- the file `illumio-agent-report.tgz` in `/opt/illumio_ven_data/reports/`
-
-> [!NOTE]
-> The VEN builds the report in the background, and each new report replaces the last one. The progress log is `/opt/illumio_ven_data/log/report.log`.
-
-**b) Copy it off the workload.** A partner attaches the report to the support ticket. Here, the folder `/root/cases/` stands in for the ticket. Click into the **CloudCLI** tab, then click **Run**:
+**b) Monitor the report log.** In the **lnx-01** tab, click **Run** to see the latest lines of the log:
 
 ```run
-scp lnx-01:/opt/illumio_ven_data/reports/illumio-agent-report.tgz /root/cases/ && ls -l /root/cases/
+tail -n 5 /opt/illumio_ven_data/log/report.log
 ```
 
-You should see `illumio-agent-report.tgz` listed in `/root/cases/`.
+Click **Run** again every few seconds until you see both:
+
+- `Successfully created report`: the report is built
+- `successfully sent report`: it has **also been sent to the PCE**
+
+This usually takes under a minute.
+
+**c) Check the report file was created.** In the **lnx-01** tab, click **Run**:
+
+```run
+ls -l /opt/illumio_ven_data/reports/
+```
+
+You should see `illumio-agent-report.tgz` with today's time. Each new report replaces the previous one.
 
 ---
 
