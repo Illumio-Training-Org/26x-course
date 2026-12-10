@@ -116,7 +116,7 @@ If the link doesn't open, copy this into a new browser tab:
 📘 L1 - Part 1: PLAN Sprint
 ==========
 
-Pair the two clean workloads, label them, enforce a Deny Rule, then check the result on the Map.
+**PLAN**: **P**air, **L**abel, **A**nalyse, e**N**force. Pair the two clean workloads, label them, enforce a Deny Rule, then analyse the result on the Map.
 
 **1) Pair lnx-01 (Web)**
 

@@ -53,6 +53,9 @@ L1 Part 1 decisions (Nathan, 2026-12-09):
   matches paired VENs, so the unpaired lnx-02's RDP would never show as Blocked in L1.
   It only affects RDP *into* Role db (win-01); lnx-02/win-02 are not otherwise affected.
 
+**PLAN = Pair, Label, Analyse, eNforce** (Nathan, 2026-12-10; not spelled out in any deck). **CASE = Capture, Assign,
+Support, Escalate.** Each is defined in the first line of the section that uses it.
+
 L1 is guided (the learner breaks things and watches the effect). L2 is "mystery" tickets
 started with `scenario start <name>` and worked through CASE.
 
