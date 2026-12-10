@@ -485,6 +485,7 @@ cat /etc/dnf/dnf.conf
 - Remove the `exclude=` line for `libnfnetlink`, then install the package with `dnf install libnfnetlink`.
 - Re-run the pairing script, then confirm the VEN is **Online**.
 - Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
+- Update **INC-1001's notes** in **Support Pages**: the key error line from the install log, the cause, and the fix you applied. Set its status to **Resolved**.
 
 ---
 

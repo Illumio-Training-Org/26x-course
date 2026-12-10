@@ -88,7 +88,8 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    by hand: the pairing script FAILS -> `/var/log/illumio_install.log` names the library, the package and
    "filtered out by exclude filtering" -> remove the exclude, `dnf install libnfnetlink`, re-pair -> SUCCESS.
    `check install` = libnfnetlink installed -> no dnf exclude -> lnx-02 online -> support report file exists
-   (`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`, added 2026-12-10).
+   (`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`, added 2026-12-10). Then Support Pages notes for INC-1001
+   (`/root/cases/install.json` on cloud-client) must mention `libnfnetlink` and be >= 80 characters.
    Still to do: `scenario start/check install` end to end on a fresh lab (the scenario code is installed at boot).
 3. Offline timer: **ROOT CAUSE FOUND 2026-12-10** (org 5704087). The Console still showed "Wait 1 hour" although
    the old PUT got 204. The setting is per VEN type: `workload_disconnected_timeout_seconds` =
