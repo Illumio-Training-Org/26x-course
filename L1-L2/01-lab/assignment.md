@@ -46,6 +46,12 @@ tabs:
   hostname: cloud-client
   path: /
   port: 80
+- id: zso9zefvqtim
+  title: Support Pages
+  type: service
+  hostname: cloud-client
+  path: /
+  port: 8090
 - id: xrwxcxxcdr1m
   title: lnx-01
   type: terminal
@@ -99,11 +105,8 @@ If the link doesn't open, copy this into a new browser tab:
 | **win-02** | Windows Server | Break/fix target. |
 
 - **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
-- **CASE.** Every ticket is worked through **C**apture, **A**ssign, **S**upport, **E**scalate. Your write-up template is `/root/case-template.md` in CloudCLI. Copy it once per ticket:
-
-```run
-mkdir -p /root/cases && cp /root/case-template.md /root/cases/INC-xxxx.md
-```
+- **CASE.** Every ticket is worked through **C**apture, **A**ssign, **S**upport, **E**scalate.
+- **Support Pages tab.** Every ticket has its own page with the customer's description, a **status**, a **notes** box and a **Check my fix** button. Keep your findings there as you work: error text, log lines, versions, the cause and the fix. Notes save as you type, but only last for this lab, so click **Download my cases** before you close it.
 
 - **VEN command line.** On Linux: `/opt/illumio_ven/illumio-ven-ctl <command>`. On Windows (PowerShell): `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' <command>`.
 - **Day 1 is L1, Day 2 is L2.** Each day starts with a fresh lab, so Day 2 begins by rebuilding the Day 1 baseline.
@@ -427,7 +430,7 @@ Package installation failed
 
 **3) Capture**
 
-The support ticket **INC-1001** needs to be updated. Discuss with your instructor: what information would you add to the case? Think about:
+The support ticket **INC-1001** needs to be updated. Discuss with your instructor: what information would you add to the case? Add it to INC-1001's notes in the **Support Pages** tab. Think about:
 
 - What exactly failed? Which error text from the install log would you include?
 - Is this a new install or a reinstall? What changed on the server?
@@ -607,8 +610,8 @@ grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -20
 On Windows the logs are in `C:\ProgramData\Illumio\log`.
 
 - Correlate the log timestamps with the ticket. What's the first error after things broke?
-- Generate a support report and copy it to `/root/cases/`.
-- Document the log lines in your case file.
+- Generate a support report, as in L1 Part 3, and check it was created.
+- Add the important log lines to the ticket's notes in **Support Pages**.
 
 ```run
 scenario check T3
@@ -655,7 +658,7 @@ Your instructor gives you one more ticket. Run it with `scenario start <name>` a
 3. **Support** it: commands, log lines, a support report, and screenshots or a HAR file if the Console is involved.
 4. **Escalate**: write the problem summary and decide on the escalation path.
 
-Save it as `/root/cases/<ticket>.md`. Your instructor will review it.
+Write it up in that ticket's notes in **Support Pages**, then click **Download my cases** and review it with your instructor.
 
 ---
 

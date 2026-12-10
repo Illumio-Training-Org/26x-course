@@ -98,6 +98,16 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    and ipset is installed on the Rocky image (whether the VEN needs it shows at L1 Part 4).
 7. Clock skew on lnx-02 (T3): make sure it doesn't break the Instruqt agent or the terminal.
 
+## Support Pages tab (built 2026-12-10, Nathan's idea)
+Service tab "Support Pages" on cloud-client:8090: `/usr/local/bin/support-pages` (python stdlib, embedded in
+setup-cloud-client, started with nohup, `CHECK-OK: support-pages`). The ticket list is read from
+`/usr/local/lib/l1l2/<name>.sh` (same as `scenario list`), ordered install, T5, T1, T2, T3, T4, T6. One free-text
+notes box + status per ticket (Nathan chose a single box, not CASE boxes), saved to `/root/cases/<name>.json`.
+"Check my fix" runs `scenario check`. "Download my cases" / "View all notes" export markdown. No instructor view:
+each learner has their own lab. It replaced the `/root/case-template.md` copy workflow in the lab text (the
+template file is still written at boot). Not tested live yet: the download from inside the Instruqt tab
+iframe (View all notes is the fallback).
+
 ## Verified facts (live, 2026-12-10)
 - VEN support report (Linux, CLI): `gen-supportreport -y` runs in the background; log
   `/opt/illumio_ven_data/log/report.log`; file **`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`**

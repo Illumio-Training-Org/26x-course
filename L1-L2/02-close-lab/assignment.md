@@ -37,7 +37,7 @@ enhanced_loading: null
 
 If you got here by mistake, go back: click **Overview** at the top of the screen, then re-open **Illumio L1/L2 Lab** and finish today's exercises.
 
-Closing the lab permanently ends this session. The PCE org and all four VMs are destroyed, including your case files in `/root/cases`. Copy anything you want to keep first. There is no way to resume once this happens.
+Closing the lab permanently ends this session. The PCE org and all four VMs are destroyed, including your notes in **Support Pages**. Click **Download my cases** in that tab first if you want to keep them. There is no way to resume once this happens.
 
 ---
 
