@@ -155,9 +155,29 @@ Copy the **Windows** pairing script and run it in the **win-01** tab.
 
 **4) Enforce: Selective**
 
-Set **lnx-01** and **win-01** to **Selective**. Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked. The Deny Rule is enforced by the **destination**, win-01: on **Workloads**, its **Last Applied Policy** time is when it started blocking.
+Selective enforces Deny Rules only, so the app check keeps working while RDP to the DB server is blocked. The Deny Rule is enforced by the **destination**, win-01.
 
-**Check your work** (CloudCLI):
+**a) Test RDP before enforcing.** lnx-02 tries RDP to win-01 every minute. Try it yourself in the **lnx-02** tab:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+It says **OPEN**: the Deny Rule is provisioned, but win-01 is still in Visibility Only, so nothing is enforced.
+
+**b) Change the mode.** Set **lnx-01** and **win-01** to **Selective**.
+
+**c) Wait for the policy to reach win-01.** This takes a couple of minutes. On **Servers and Endpoints → Workloads**, win-01's **Policy Sync** shows **Syncing**, then back to **Active**, and its **Last Applied Policy** time updates: that's when it started blocking.
+
+**d) Test RDP again** in the **lnx-02** tab:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+It now says **BLOCKED**. If it still says OPEN, wait a minute and try again.
+
+**e) Check your work** (CloudCLI):
 
 ```run
 check-baseline
@@ -185,13 +205,7 @@ check-baseline
   > systemctl cat web-client
   > ```
   >
-  > The address is a private `10.x` address, so it falls in the `rfc1918` IP list. The `web-client` service is what makes the connections: every minute it browses lnx-01:8080 and opens a TCP connection to win-01:3389. There's no real RDP user, but that connection is all the VEN needs to report it as RDP. Then try RDP to win-01 yourself:
-  >
-  > ```
-  > timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
-  > ```
-  >
-  > Before step 4 it says **OPEN**. After step 4 (Selective) it changes to **BLOCKED** within a couple of minutes, once win-01 has applied the new policy (**Policy Sync** back to **Active** on the Workloads page). That's long before the Map catches up. If it still says OPEN, wait a minute and try again.
+  > The address is a private `10.x` address, so it falls in the `rfc1918` IP list. The `web-client` service is what makes the connections: every minute it browses lnx-01:8080 and opens a TCP connection to win-01:3389. There's no real RDP user, but that connection is all the VEN needs to report it as RDP. It's the same connection you tested in step 4.
   >
   > ***
   >
