@@ -80,8 +80,11 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    `C:\l1l2-setup.log`), and `on_win` uses `instruqt@`. Still unproven at the time: that Instruqt runs
    setup scripts on Windows VMs. **CONFIRMED 2026-12-09 (3rd boot, org 5704069): `vm-ssh-test` passed on all
    4 VMs on a clean start, so Instruqt does run the Windows setup scripts.** The manual fallback is in Advanced.
-2. VEN rpm dependencies: `rpm -qpR` on the downloaded rpm. Set `DEP` in install.sh to a
-   real dependency.
+2. VEN rpm dependencies: **DONE 2026-12-10** (org 5704087). `rpm -qR illumio-ven` (25.2.42, EL9) needs
+   libnfnetlink.so.0 and nftables, not ipset. The install ticket (libnfnetlink removed + dnf exclude) was tested
+   by hand: the pairing script FAILS -> `/var/log/illumio_install.log` names the library, the package and
+   "filtered out by exclude filtering" -> remove the exclude, `dnf install libnfnetlink`, re-pair -> SUCCESS.
+   Still to do: `scenario start/check install` end to end on a fresh lab (the scenario code is installed at boot).
 3. Offline timer: the payload works (`PUT /settings/workloads` → 204, tested by hand 2026-12-09).
    At boot it got 401 because the new SA key wasn't accepted yet, so it now runs at the end of
    setup with 12 retries, 20 s apart. Confirm `CHECK-OK: offline-timer-300s` on the next boot
