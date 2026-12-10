@@ -814,12 +814,16 @@ check-baseline l2
 
 **2) Full enforcement**
 
-Add **Allow Rules** to `Support-Lab-Policy`:
+In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Allow Rules** to `Support-Lab-Policy`:
 
 - Role `Web` → Role `db`, TCP 22 (the app's database check)
-- Role `Web` → Role `Web`, TCP 8080
+- Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
+- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, TCP 22 (management access: your **lnx-01** terminal tab and CloudCLI connect with SSH)
 
-**Provision**, then set **lnx-01** to **Full**. Check that the app still works:
+> [!IMPORTANT]
+> Always allow the management path **before** you move a workload to Full. Without the third rule, the lnx-01 tab freezes as soon as Full is applied: you have locked yourself out, the same way a customer can lose SSH or RDP to their own server.
+
+**Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
 
 ```run
 tail -5 /var/log/app-check.log
