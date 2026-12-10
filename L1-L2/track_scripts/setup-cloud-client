@@ -388,7 +388,10 @@ do_check() {
   on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-02 is still missing a package the VEN needs"
   on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "lnx-02 still has something stopping dnf from installing that package"
   online $HOST || fail "the VEN on lnx-02 is not paired and online yet"
-  pass "lnx-02 has its dependencies and the VEN is online"
+  # Step 5 asks for a support report once the VEN is back. lnx-02 had no
+  # VEN before this ticket, so any report file was made after the fix.
+  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on lnx-02 yet (step 5)"
+  pass "lnx-02 has its dependencies, the VEN is online and a support report has been generated"
 }
 do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }
 SCEOF
