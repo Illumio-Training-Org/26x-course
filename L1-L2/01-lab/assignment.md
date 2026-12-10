@@ -856,6 +856,9 @@ scenario start T5
 
 Work it with CASE. Who changed what, and where? Compare the workload's labels with the policy scope. Fix it in the Console.
 
+> [!NOTE]
+> The Map's groups can take a while to redraw, so lnx-01 may still sit in its old group. Don't trust the grouping: **click lnx-01 on the Map** (or open it under **Servers and Endpoints → Workloads**) and read its **current labels** in the summary.
+
 ```run
 scenario check T5
 ```
