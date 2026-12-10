@@ -427,11 +427,11 @@ Package installation failed
 
 **3) Capture**
 
-Fill in the **Capture** section of your case file:
+Discuss with your instructor the specific information you would add to the support case. For example:
 
-- What exactly failed? Copy the error text.
-- New install or reinstall? What changed?
-- OS and version:
+- What exactly failed? Which error text from the install log would you include?
+- Is this a new install or a reinstall? What changed on the server?
+- The OS and version. In the **lnx-02** tab:
 
 ```run
 cat /etc/os-release
