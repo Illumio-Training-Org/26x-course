@@ -180,3 +180,5 @@ iframe (View all notes is the fallback).
   next policy apply, then can't reconnect ("Please wait... trying to connect to the service"). An Any -> Web TCP 22
   rule did NOT bring it back (CloudCLI `ssh lnx-01` worked). Management rule = Any -> Web, TCP 15778-15779 only (Nathan 12-10: nothing in L2 SSHes to lnx-01; only vm-ssh-test, which fails for lnx-01 under Full - noted in Advanced).
   Nathan had found the same before via `ss -tnp`. Lesson: test, don't infer from one before/after.
+  Ports not documented by Instruqt: setup-lnx-01 prints `CHECK-OK: sandbox-agent-ports` (or CHECK-FAIL with the new
+  ports), and `26x-l1-l2` is now in CX-NEW/Verify Labs/tracks.txt (quick check not yet run on this track).

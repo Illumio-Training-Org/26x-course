@@ -46,4 +46,14 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now web-8080 app-check
 command -v firewall-cmd >/dev/null && firewall-cmd --permanent --add-port=8080/tcp && firewall-cmd --reload || true
+# L2 Part 1 (Full on lnx-01) tells learners to allow TCP 15778-15779: the
+# ports Instruqt's sandbox-agent serves the terminal tab on (found with
+# ss -tlnp, 2026-12-10). Not documented by Instruqt, so check them on every
+# boot: the pre-class quick check fails if they move, before a class hits it.
+AGENT_PORTS=$(ss -tlnpH 2>/dev/null | grep sandbox-agent | awk '{print $4}' | sed 's/.*://' | sort -un | xargs)
+if [ "$AGENT_PORTS" = "15778 15779" ]; then
+  echo "CHECK-OK: sandbox-agent-ports (15778 15779)"
+else
+  echo "CHECK-FAIL: sandbox-agent-ports are now '$AGENT_PORTS' - update the Full rule in L2 Part 1"
+fi
 echo "lnx-01 setup done"
