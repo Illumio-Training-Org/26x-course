@@ -295,15 +295,19 @@ cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 # L1 PLAN Sprint 1: lnx-01 + win-01 paired with the right labels, both
 # enforcing (Selective or Full), and a provisioned policy with a Deny Rule.
+# `check-baseline l2` (L2 Part 1 rebuild) also wants lnx-02 + win-02 paired
+# and left in Visibility Only (they are the break/fix workloads).
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 AUTH=$(pce-auth)
 T=$(mktemp -d)
 curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T/w"
 curl -s -u "$AUTH" "$BASE/sec_policy/active/rule_sets?max_results=1000" > "$T/rs"
-python3 - "$T" << 'PYEOF'
+python3 - "$T" "$1" << 'PYEOF'
 import json, sys
 d = sys.argv[1]
+l2 = len(sys.argv) > 2 and sys.argv[2].lower() == 'l2'
+MODE = {'visibility_only': 'Visibility Only', 'selective': 'Selective', 'full': 'Full', 'idle': 'Idle'}
 ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(d + '/w'))}
 want = {'lnx-01': 'web', 'win-01': 'db'}
 base = {'app': 'support', 'env': 'production', 'loc': 'lab'}
@@ -320,7 +324,14 @@ for host, role in want.items():
 for host in want:
     w = ws.get(host)
     if w and w.get('enforcement_mode') not in ('selective', 'full'):
-        fails.append('%s enforcement should be Selective, found %s' % (host, w.get('enforcement_mode')))
+        fails.append('%s enforcement should be Selective, found %s' % (host, MODE.get(w.get('enforcement_mode'), w.get('enforcement_mode'))))
+if l2:
+    for host in ('lnx-02', 'win-02'):
+        w = ws.get(host)
+        if not w:
+            fails.append(host + ' is not paired')
+        elif w.get('enforcement_mode') != 'visibility_only':
+            fails.append('%s should stay in Visibility Only, found %s' % (host, MODE.get(w.get('enforcement_mode'), w.get('enforcement_mode'))))
 rs = [r for r in json.load(open(d + '/rs')) if (r.get('name') or '').strip().lower() == 'support-lab-policy']
 if not rs:
     fails.append('no provisioned policy named Support-Lab-Policy (saved but not provisioned?)')
@@ -331,7 +342,13 @@ if fails:
     for f in fails:
         print(' - ' + f)
 else:
-    print('PASS - lnx-01 (Web) and win-01 (DB) paired and labelled, both enforcing, Support-Lab-Policy Deny Rule provisioned')
+    m = lambda h: MODE.get(ws[h].get('enforcement_mode'), ws[h].get('enforcement_mode'))
+    print('PASS')
+    print(' - lnx-01 (Web) and win-01 (DB) paired and labelled')
+    print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
+    if l2:
+        print(' - lnx-02 and win-02 paired, both in Visibility Only')
+    print(' - Support-Lab-Policy Deny Rule provisioned')
 PYEOF
 rm -rf "$T"
 CHECKEOF

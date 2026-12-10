@@ -807,7 +807,7 @@ Rebuild what L1 Part 1 made, quickly (skip the Map check). Both pairing profiles
 > lnx-02 and win-02 are the break/fix workloads for today's tickets. Keeping them in Visibility Only means policy can't block anything on them, so the fault each ticket adds is the only thing wrong.
 
 ```run
-check-baseline
+check-baseline l2
 ```
 
 ---
