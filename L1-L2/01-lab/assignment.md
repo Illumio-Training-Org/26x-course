@@ -783,7 +783,7 @@ If the date isn't back to today, wait 10 seconds and run `chronyc makestep` agai
 | Test | Address from DNS | Connection to 443 | VEN services | Key evidence |
 |---|---|---|---|---|
 | 1 DNS failure | **Wrong** | Times out | Running | `Test-NetConnection` address |
-| 2 Stopped VEN | Right | Not tried | **Stopped** | `agent.goodbye` in Events |
+| 2 Stopped VEN | Right | Works | **Stopped** | `agent.goodbye` in Events |
 | 3 Network block | Right | **Fails** | Running | connection test fails, DNS fine |
 | 4 Wrong clock | Right | Connects, but the certificate check fails | Running | `certificate has expired`, wrong `date` |
 
