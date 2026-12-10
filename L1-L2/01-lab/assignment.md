@@ -503,86 +503,109 @@ scenario check install
 📘 L1 - Part 5: Break it yourself (if time allows)
 ==========
 
-Pair **win-02** first: copy the **Windows** pairing script from `Support-DB` and run it in the **win-02** tab, then check it shows **Online** in **Workloads**. (lnx-02 was paired in Part 4.) Then make each fault yourself, watch what it looks like, and undo it. Next time a customer reports it, you'll recognise it.
+Make four common faults yourself, see exactly what each one looks like, then fix it. When a customer reports one of these, you'll recognise it.
 
-| Break it | On | How | What to look at | Undo |
+| # | Test | Host | What you break | The sign to remember |
 |---|---|---|---|---|
-| DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
-| Service | win-02 | stop the VEN (**step by step below**) | `status`, `Get-Service ven*`, **Events**, Console state | start the VEN |
-| Network block | lnx-02 | blackhole routes to the PCE's addresses (**step by step below**) | `getent hosts`, a TCP test to 443, `connectivity-test`, Console state | flush the blackhole routes, restart the VEN |
-| Clock | lnx-02 | stop time sync and move the clock 3 years ahead (**step by step below**) | `openssl s_client`, `connectivity-test`, `platform.log` | restart time sync, restart the VEN |
+| 1 | **DNS failure** | win-02 | The PCE name points at the wrong address | **Wrong** address, connection times out |
+| 2 | **Stopped VEN** | win-02 | The VEN services are stopped | `agent.goodbye` event, Online for ~15 min |
+| 3 | **Network block** | lnx-02 | The PCE's addresses are unreachable | **Right** address, connection fails |
+| 4 | **Wrong clock** | lnx-02 | The clock jumps 3 years ahead | `certificate has expired` |
 
-Your PCE name is in **CloudCLI**:
+**Before you start**
+
+- **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. (lnx-02 was paired in Part 4.)
+- **Find your PCE name** in **CloudCLI**. You'll type it into each test:
 
 ```run
 echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 ```
 
-**DNS (win-02).** In the **win-02** tab, replace `<PCE>` with your PCE name from above.
-
 > [!NOTE]
 > In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
 
-Break it: point the PCE name at an address that never answers.
+---
+
+### Test 1: DNS failure (win-02)
+
+*Customer: "The server can't reach the Illumio Console."* Here the cause is DNS: the PCE name resolves to the wrong address. Work in the **win-02** tab.
+
+**1) Set your PCE name** (replace `<PCE>`):
 
 ```
+$P = "<PCE>"
+```
+
+**2) Check the normal state.** The PCE's real address, and **TcpTestSucceeded True**:
+
+```run
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+**3) Break it.** Add a line to the hosts file that points the PCE name at `192.0.2.10`, an address reserved for documentation that never answers:
+
+```run
 $h = "$env:SystemRoot\System32\drivers\etc\hosts"
-Add-Content -Path $h -Value "`r`n192.0.2.10`t<PCE>" -Encoding ascii
+Add-Content -Path $h -Value "`r`n192.0.2.10`t$P" -Encoding ascii
 Clear-DnsClientCache
 ```
 
-What to look at:
+**4) Look at it.** Test the connection again (it takes about 20 seconds):
 
+```run
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
-Test-NetConnection <PCE> -Port 443 | Format-List ComputerName,RemoteAddress,TcpTestSucceeded
-```
+
+**RemoteAddress** is now **192.0.2.10**, the wrong address, and **TcpTestSucceeded** is **False**.
+
+Check the VEN itself:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
 ```
 
+Every service is still **Running**, and `Agent State: illuminated` (the VEN's name for Visibility Only). The VEN is healthy; it just can't reach the PCE.
+
+Read the VEN logs:
+
 ```run
 Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat|Timeout' | Select-Object -Last 10
 ```
 
-- `Test-NetConnection` takes about 20 seconds, then shows **RemoteAddress 192.0.2.10** (the wrong address) and **TcpTestSucceeded False**.
-- `status` still shows every VEN service **Running**, and `Agent State: illuminated` (the VEN's name for Visibility Only). The VEN is healthy; it just can't reach the PCE.
-- The logs show `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. The log doesn't say "DNS": a blocked port 443 gives the same lines. `Test-NetConnection` tells the two apart: a **wrong address** means DNS, the **right address** but no connection means a firewall.
-- You may also see older, unrelated errors (for example an HTTP 400). Check the timestamps: only the lines from after you broke DNS matter.
-- In the Console, win-02 goes **Offline** about 5 minutes after it lost contact. That is only because this lab's offline timer is set to 5 minutes; with the default (1 hour) it would stay **Online** for up to an hour.
+You'll see `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. Only look at lines from after you broke DNS: older, unrelated errors (such as an HTTP 400) may be there too.
 
-Undo it:
+**5) Watch the Console.** About 5 minutes later, win-02 shows **Offline** in **Workloads**. That's only because this lab sets the offline timer to 5 minutes; with the default (1 hour), it would stay **Online** for up to an hour.
 
-```
-(Get-Content $h) | Where-Object { $_ -notmatch '<PCE>' } | Set-Content $h -Encoding ascii
+**6) Fix it and prove it.** Remove the line, then test again. You should see the real address and **True**:
+
+```run
+(Get-Content $h) | Where-Object { $_ -notmatch '192.0.2.10' } | Set-Content $h -Encoding ascii
 Clear-DnsClientCache
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-Prove the fix: `Test-NetConnection` should now show the PCE's **real** address and **TcpTestSucceeded True**.
-
-```
-Test-NetConnection <PCE> -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
-```
-
-The Console stays **Offline** until the VEN next makes contact, which can be up to 5 minutes (the next heartbeat). To bring it back straight away, restart the VEN, then refresh **Workloads** after about a minute:
+The Console stays **Offline** until the VEN next makes contact, which can take up to 5 minutes. Restart the VEN to bring it back now, then refresh **Workloads** after about a minute:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
 ```
 
-"Fixed, but the Console still says Offline" is a common follow-up ticket. Check that the VEN can reach the PCE, restart it, and give it a minute.
+> [!IMPORTANT]
+> **Remember:** the logs only say *timed out*, never *DNS*. What proves DNS is the **wrong address** in `Test-NetConnection`. And *"fixed, but the Console still says Offline"* is a common follow-up ticket: check that the VEN can reach the PCE, restart it, and give it a minute.
 
-***
+---
 
-**Service (win-02).** In the **win-02** tab. This time the VEN is stopped on purpose, so it says goodbye to the PCE first.
+### Test 2: Stopped VEN (win-02)
 
-Break it:
+*Customer: "We stopped the VEN, but the Console still shows it Online."* Work in the **win-02** tab.
+
+**1) Break it.** Stop the VEN:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' stop
 ```
 
-What to look at:
+**2) Look at it on the workload:**
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
@@ -592,88 +615,90 @@ What to look at:
 Get-Service ven*
 ```
 
-- All four services show **Stopped**, but still **Enabled**, so they would start again after a reboot.
-- `Agent State: illuminated` is still shown. It is the last mode the VEN recorded, **not** a health check, so a customer pasting "Agent State: illuminated" doesn't prove the VEN is running. Read the service lines.
-- In the Console, open **Troubleshoot → Events**: an **`agent.goodbye`** event, *Workload shutdown*, generated by win-02 at the time you stopped it.
-- On **Workloads**, win-02 still shows **Online**, for about **15 minutes**. That is the **Decommission and IP Cleanup Timer** (default 15 minutes; this lab doesn't change it). A VEN that says goodbye is treated as shutting down or rebooting, so the PCE waits before marking it **Offline**.
+All four services show **Stopped**, but still **Enabled**, so they would start again after a reboot. `Agent State: illuminated` is still shown: it's the last mode the VEN recorded, **not** a health check. A customer who pastes "Agent State: illuminated" hasn't proved the VEN is running. Read the service lines.
 
-> [!NOTE]
-> Two different timers decide when the Console shows **Offline**:
->
-> | How the VEN goes quiet | Timer | Here |
-> |---|---|---|
-> | It can't reach the PCE (DNS, port 443): heartbeats just stop | Disconnect and Quarantine | about 5 min (lab setting; the default is 1 hour) |
-> | It is stopped or shut down: it sends `agent.goodbye` | Decommission and IP Cleanup | about 15 min (default) |
->
-> Events that **System** generates, such as *VEN missed a few heartbeats*, can list many VENs at once. Open the event and look for your hostname.
+**3) Look at it in the Console.** Open **Troubleshoot → Events**. There's an **`agent.goodbye`** event, *Workload shutdown*, generated by win-02 when you stopped it. A stopped VEN tells the PCE it's going.
 
-Carry on with the next exercise (**Network block** on lnx-02) while you wait, then come back and check that win-02 shows **Offline**. Undo it:
+**4) Wait for Offline.** On **Workloads**, win-02 still shows **Online**, and stays that way for about **15 minutes**. A VEN that says goodbye might just be rebooting, so the PCE waits for the **Decommission and IP Cleanup Timer** (15 minutes by default; this lab doesn't change it). **Do Test 3 while you wait**, then come back and check win-02 shows **Offline**.
+
+**5) Fix it.** Start the VEN. win-02 shows **Online** again within about a minute:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' start
 ```
 
-win-02 shows **Online** again within about a minute.
+> [!IMPORTANT]
+> **Remember:** two different timers decide when the Console shows **Offline**:
+>
+> | How the VEN goes quiet | Timer | In this lab |
+> |---|---|---|
+> | It can't reach the PCE (Tests 1 and 3): heartbeats just stop | Disconnect and Quarantine | about 5 min (lab setting; the default is 1 hour) |
+> | It's stopped or shut down (Test 2): it sends `agent.goodbye` | Decommission and IP Cleanup | about 15 min (default) |
+>
+> Events generated by **System**, such as *VEN missed a few heartbeats*, can list many VENs at once. Open the event and look for your hostname.
 
-***
+---
 
-**Network block (lnx-02).** In the **lnx-02** tab. This time DNS is fine, but something on the network path stops the VEN reaching the PCE, as an upstream firewall or proxy would at a customer.
+### Test 3: Network block (lnx-02)
+
+*Customer: "The server can't reach the Illumio Console, and we've checked DNS."* Here something on the network path, such as a firewall or proxy, stops the VEN reaching the PCE. Work in the **lnx-02** tab.
 
 > [!NOTE]
-> Why not just add a firewall rule on lnx-02? Because **the VEN owns the host firewall**. On Linux its nftables table is `ILO-FILTER` (watch the name flip to `ILO-FILTER-X` and back: the VEN builds a new copy and swaps it in), and every swap **removes any table the VEN didn't create**. A rule you add yourself is gone within seconds. If a customer says "my own iptables/nftables rules keep disappearing" on a VEN-managed host, this is why. So here you block the PCE with **routes** instead, which the VEN doesn't manage.
+> **Why not just add a firewall rule on lnx-02?** Because **the VEN owns the host firewall**. On Linux, its nftables table is `ILO-FILTER` (the name flips to `ILO-FILTER-X` and back as the VEN builds a new copy and swaps it in), and every swap **removes any table the VEN didn't create**. A rule you add yourself is gone within seconds. If a customer says "my own firewall rules keep disappearing" on a VEN-managed host, this is why. So this test blocks the PCE with **routes**, which the VEN doesn't manage.
 
-Set your PCE name (replace `<PCE>`):
+**1) Set your PCE name** (replace `<PCE>`):
 
 ```
 P=<PCE>
 ```
 
-The VEN talks to two names: the PCE and its event server, `event-<PCE>`. List their addresses:
+**2) Check the normal state.** The VEN talks to two names, the PCE and its event server `event-<PCE>`. List their addresses, then test the connection. It should say **OPEN**:
 
-```
+```run
 getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u
 ```
 
-Break it: send every one of those addresses to a blackhole.
+```run
+timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
+```
 
-```
-for ip in $(getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u); do ip route add blackhole $ip; done
-```
+**3) Break it.** Send every one of those addresses to a blackhole, then list the new routes:
 
 ```run
+for ip in $(getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u); do ip route add blackhole $ip; done
 ip route show type blackhole
 ```
 
-What to look at:
+**4) Look at it:**
 
-```
+```run
 getent hosts $P
 ```
 
-```
+DNS still gives the PCE's **real** addresses: DNS is fine.
+
+```run
 timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 ```
+
+It fails straight away (`connect: Invalid argument`) and says **BLOCKED**.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
+It says **Failed connectivity test with PCE**.
+
 ```run
 grep -E "connect|heartbeat|Timeout|error" /opt/illumio_ven_data/log/agentmgr.log | tail -5
 ```
 
-- `getent hosts` shows the PCE's **real** addresses, so DNS is fine.
-- The TCP test fails straight away (`connect: Invalid argument`, then **BLOCKED**), and `connectivity-test` says **Failed connectivity test with PCE**.
-- **Right address, no connection = network or firewall**, not DNS. Compare with the DNS exercise, where the address itself was wrong.
-- In the Console, lnx-02 goes **Offline** about 5 minutes later (lab timer; the default is 1 hour). No goodbye is sent, so it's the Disconnect and Quarantine timer, as with DNS.
+**5) Watch the Console.** About 5 minutes later, lnx-02 shows **Offline**. No goodbye was sent, so it's the Disconnect and Quarantine timer, as in Test 1.
 
-Undo it, prove the fix, and bring it back Online straight away:
+**6) Fix it and prove it.** Remove the routes, test again (**OPEN**), then restart the VEN to bring it back Online now:
 
 ```run
 ip route flush type blackhole
-```
-
-```
 timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 ```
 
@@ -681,47 +706,47 @@ timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-***
+> [!IMPORTANT]
+> **Remember:** **right address, no connection = network or firewall.** **Wrong address = DNS** (Test 1). The VEN logs look much the same for both, so always check the address.
 
-**Clock (lnx-02).** In the **lnx-02** tab. The network is fine and DNS is fine, but lnx-02's clock is wrong, so the PCE's certificate looks invalid.
+---
 
-Set your PCE name (replace `<PCE>`), and check the normal state first:
+### Test 4: Wrong clock (lnx-02)
 
-```
-P=<PCE>
-```
+*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab (if you opened a new terminal, set `P=<PCE>` again).
+
+**1) Check the normal state.** Today's date, and `Verify return code: 0 (ok)`:
 
 ```run
 date
 ```
 
-```
+```run
 openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
 ```
 
-You should see today's date and `Verify return code: 0 (ok)`.
-
-Break it: stop time sync, then move the clock 3 years ahead.
+**2) Break it.** Stop time sync, then move the clock 3 years ahead:
 
 ```run
 systemctl stop chronyd
-```
-
-```run
 date -s "+3 years"
 ```
 
-What to look at:
+**3) Look at it:**
 
-```
+```run
 openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
 ```
+
+It now says **`Verify return code: 10 (certificate has expired)`**. The certificate hasn't changed; lnx-02 just thinks it's 3 years later.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
-Restart the VEN so it connects again now, then read its log:
+**Failed connectivity test with PCE**: the same as Test 3. The test tells you *that* it's broken, not *why*.
+
+Restart the VEN so it connects now, then read its log:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
@@ -731,22 +756,13 @@ Restart the VEN so it connects again now, then read its log:
 grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
 ```
 
-- `openssl` now says **`Verify return code: 10 (certificate has expired)`**. The certificate hasn't changed; lnx-02 just thinks it's 3 years later.
-- `connectivity-test` says **Failed connectivity test with PCE**, the same as the network block. The test alone doesn't tell you why.
-- `platform.log` does: `SSL handshake did not complete successfully; error = certificate has expired (10)`. Note that the log's timestamps are in the **wrong year** too, a clue in itself.
-- **Always check `date`** when you see certificate errors. A wrong clock is far more common than a really expired PCE certificate.
+The log says why: `SSL handshake did not complete successfully; error = certificate has expired (10)`. The log's timestamps are in the **wrong year** too, a clue in itself.
 
-Undo it:
+**4) Fix it and prove it.** Start time sync, correct the clock, and check the date is back to today:
 
 ```run
 systemctl start chronyd
-```
-
-```run
 chronyc makestep
-```
-
-```run
 date
 ```
 
@@ -755,6 +771,20 @@ If the date isn't back to today, wait 10 seconds and run `chronyc makestep` agai
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
+
+> [!IMPORTANT]
+> **Remember:** **always check `date`** when you see certificate errors. A wrong clock is far more common than a really expired PCE certificate.
+
+---
+
+**Summary: telling the four apart**
+
+| Test | Address from DNS | Connection to 443 | VEN services | Key evidence |
+|---|---|---|---|---|
+| 1 DNS failure | **Wrong** | Times out | Running | `Test-NetConnection` address |
+| 2 Stopped VEN | Right | Not tried | **Stopped** | `agent.goodbye` in Events |
+| 3 Network block | Right | **Fails** | Running | connection test fails, DNS fine |
+| 4 Wrong clock | Right | Connects, but the certificate check fails | Running | `certificate has expired`, wrong `date` |
 
 ---
 
