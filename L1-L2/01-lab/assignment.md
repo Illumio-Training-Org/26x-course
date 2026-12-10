@@ -796,7 +796,15 @@ Day 2 is a fresh lab.
 
 **1) Rebuild the baseline**
 
-Repeat **L1 Part 1** steps 1-4 quickly (skip the Map check), then also pair **lnx-02** with `Support-Web` and **win-02** with `Support-DB`.
+Rebuild what L1 Part 1 made, quickly (skip the Map check). Both pairing profiles use **Visibility Only**, so every workload starts in Visibility Only:
+
+1. Pair **lnx-01** (`Support-Web`) and **win-01** (`Support-DB`), as in L1 Part 1 steps 1-2.
+2. Create `Support-Lab-Policy` with the **Deny Rule**, then **Provision** (L1 Part 1 step 3).
+3. Set **lnx-01** and **win-01** to **Selective** (L1 Part 1 step 4).
+4. Pair **lnx-02** (`Support-Web`) and **win-02** (`Support-DB`), and **leave them in Visibility Only**.
+
+> [!NOTE]
+> lnx-02 and win-02 are the break/fix workloads for today's tickets. Keeping them in Visibility Only means policy can't block anything on them, so the fault each ticket adds is the only thing wrong.
 
 ```run
 check-baseline
