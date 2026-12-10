@@ -427,7 +427,7 @@ Package installation failed
 
 **3) Capture**
 
-Discuss with your instructor the specific information you would add to the support case. For example:
+The support ticket **INC-1001** needs to be updated. Discuss with your instructor: what information would you add to the case? Think about:
 
 - What exactly failed? Which error text from the install log would you include?
 - Is this a new install or a reinstall? What changed on the server?
