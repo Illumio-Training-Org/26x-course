@@ -58,7 +58,7 @@ started with `scenario start <name>` and worked through CASE.
 
 | Name | Host | Fault | Used in |
 |---|---|---|---|
-| install | lnx-02 | VEN dependency removed (`DEP=ipset`, to be confirmed) | L1 Part 4 |
+| install | lnx-02 | `libnfnetlink` removed + `exclude=libnfnetlink*` in dnf.conf (VEN 25.2 on EL9 needs libnfnetlink.so.0, NOT ipset - it uses nftables; the pairing script uses `dnf localinstall`, so a plain removal gets re-fetched) | L1 Part 4 |
 | T1 | lnx-02 | PCE name → 192.0.2.10 in /etc/hosts | L2 Part 2 |
 | T2 | win-02 | outbound TCP 443 blocked (Windows Firewall) | L2 Part 2 |
 | T3 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |

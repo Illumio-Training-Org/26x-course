@@ -418,9 +418,9 @@ What kind of case is this: VEN installation, pairing or activation? Is it a brea
 **5) Support**
 
 - Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
-- Find what's missing on lnx-02 and install it with `dnf install <package>`.
-- Re-run the pairing script, then confirm the VEN is Online.
-- Generate a support report on lnx-02 and copy it to `/root/cases/`.
+- Find which package provides the missing file (`dnf provides '<missing file>'`), then try to install it with `dnf install <package>`. If dnf refuses, read its message carefully: what is stopping it? (Hint: `/etc/dnf/dnf.conf`.)
+- Fix the cause, install the package, re-run the pairing script, then confirm the VEN is **Online**.
+- Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
 
 ---
 

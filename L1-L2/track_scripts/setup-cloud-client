@@ -364,20 +364,25 @@ cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
 HOST=lnx-02
 TICKET="INC-1001 (lnx-02): \"We tried to install the VEN on lnx-02 with the pairing script from the Console and it fails. Please help.\""
 NEEDS="lnx-02 NOT paired yet"
-DEP=ipset
+# Fault: the VEN rpm needs libnfnetlink.so.0 (rpm -qR illumio-ven, VEN 25.2 on
+# Rocky 9). Remove it, and exclude it in dnf.conf so the pairing script's
+# 'dnf localinstall' can't fetch it again.
+DEP=libnfnetlink
 do_start() {
   on_lnx $HOST << EOF
 if [ -d /opt/illumio_ven ]; then echo "lnx-02 already has a VEN - unpair it from the Console first"; exit 1; fi
 rpm -q $DEP >/dev/null 2>&1 && rpm -e --nodeps $DEP
+grep -q '^exclude=$DEP' /etc/dnf/dnf.conf || echo 'exclude=$DEP*' >> /etc/dnf/dnf.conf
 echo started
 EOF
 }
 do_check() {
   on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-02 is still missing a package the VEN needs"
+  on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "lnx-02 still has something stopping dnf from installing that package"
   online $HOST || fail "the VEN on lnx-02 is not paired and online yet"
   pass "lnx-02 has its dependencies and the VEN is online"
 }
-do_reset() { on_lnx $HOST <<< "dnf -y -q install $DEP >/dev/null && echo reset"; }
+do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }
 SCEOF
 
 # L2 tickets. T1 DNS (lnx-02)
