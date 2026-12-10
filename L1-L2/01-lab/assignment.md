@@ -292,7 +292,7 @@ cd /opt/illumio_ven/
 
 In the **win-01** tab, run the same:
 
-```
+```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
 ```
 
@@ -608,7 +608,7 @@ vm-ssh-test
 
 If `vm-ssh-test` says a Windows VM failed, check the boot log `C:\l1l2-setup.log` in that VM's tab, then reset the key file's permissions by hand (Windows' SSH server ignores the file if more than SYSTEM and Administrators can read it):
 
-```
+```run
 icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F
 ```
 
