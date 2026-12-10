@@ -270,7 +270,10 @@ Which mode would you choose for a customer's first week? For a PCI database?
 
 On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
 
-**Settings → Servers and Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). The default for server VENs is **Wait 1 hour**. If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**. The VEN sends a heartbeat every 5 minutes, so with this setting a VEN that stops talking to the PCE shows **Offline** about 5 minutes later. With the default you would wait an hour.
+**Settings → Servers and Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**.
+
+> [!IMPORTANT]
+> **5 minutes is NOT the default. This lab sets it artificially, only to speed things up.** The real default for server VENs is **Wait 1 hour**, and that is what customers will normally have. The VEN sends a heartbeat every 5 minutes. With the lab's 5-minute setting, a VEN that stops talking to the PCE shows **Offline** about 5 minutes later. In a customer's org with the default, the same VEN can stay **Online** in the Console for up to an hour after it lost contact. Always check the customer's Offline Timers before you trust the Console's Online/Offline state.
 
 ---
 
@@ -506,7 +509,7 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 |---|---|---|---|---|
 | DNS | lnx-02 | add `192.0.2.10 <your PCE name>` to `/etc/hosts` | `getent hosts <PCE>`, `illumio-ven-ctl connectivity-test` | remove the line |
 | Port 443 | win-02 | `New-NetFirewallRule -DisplayName Test443 -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block` | `Test-NetConnection <PCE> -Port 443`, Console state | `Remove-NetFirewallRule -DisplayName Test443` |
-| Service | lnx-02 | `illumio-ven-ctl stop` | `illumio-ven-ctl status`, Offline after ~5 min | `illumio-ven-ctl start` |
+| Service | lnx-02 | `illumio-ven-ctl stop` | `illumio-ven-ctl status`, Offline after ~5 min (lab timer; default 1 h) | `illumio-ven-ctl start` |
 | Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
 
 Your PCE name is in **CloudCLI**:
@@ -546,7 +549,7 @@ Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat
 - `status` still shows every VEN service **Running**, and `Agent State: illuminated` (the VEN's name for Visibility Only). The VEN is healthy; it just can't reach the PCE.
 - The logs show `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. The log doesn't say "DNS": a blocked port 443 gives the same lines. `Test-NetConnection` tells the two apart: a **wrong address** means DNS, the **right address** but no connection means a firewall.
 - You may also see older, unrelated errors (for example an HTTP 400). Check the timestamps: only the lines from after you broke DNS matter.
-- In the Console, win-02 goes **Offline** after a missed heartbeat and the offline timer.
+- In the Console, win-02 goes **Offline** about 5 minutes after it lost contact. That is only because this lab's offline timer is set to 5 minutes; with the default (1 hour) it would stay **Online** for up to an hour.
 
 Undo it:
 
