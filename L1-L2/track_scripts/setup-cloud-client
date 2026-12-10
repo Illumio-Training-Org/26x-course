@@ -548,7 +548,11 @@ do_check() {
   L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
   echo "$L" | grep -qx 'role=web' || fail "lnx-01 does not have the right Role label"
   echo "$L" | grep -qx 'env=production' || fail "lnx-01 does not have the right Environment label"
-  pass "lnx-01 is labelled Web / Production again"
+  # Capture: the learner's INC-2005 notes in Support Pages (/root/cases/T5.json)
+  python3 -c "import json,sys; n=json.load(open('/root/cases/T5.json')).get('notes','')
+sys.exit(0 if 'label' in n.lower() and len(n.strip()) >= 80 else 1)" 2>/dev/null \
+    || fail "lnx-01's labels are right, but INC-2005's notes in Support Pages don't have your findings yet: add the impact, what changed (which labels, and when) and how you fixed it"
+  pass "lnx-01 is labelled Web / Production again and INC-2005 is documented"
 }
 do_reset() { [ -f $STATE/T5.json ] && l1l2-api restore-labels $HOST $STATE/T5.json && echo reset; }
 SCEOF
