@@ -191,7 +191,7 @@ check-baseline
   > timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
   > ```
   >
-  > Before step 4 it says **OPEN**. After step 4 (Selective) it says **BLOCKED**, straight away, long before the Map catches up.
+  > Before step 4 it says **OPEN**. After step 4 (Selective) it changes to **BLOCKED** within a couple of minutes, once win-01 has applied the new policy (**Policy Sync** back to **Active** on the Workloads page). That's long before the Map catches up. If it still says OPEN, wait a minute and try again.
   >
   > ***
   >
