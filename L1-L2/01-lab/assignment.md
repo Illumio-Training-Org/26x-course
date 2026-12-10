@@ -853,12 +853,12 @@ scenario start T5
 
 Work it with CASE:
 
-- **Impact:** **Explore → Traffic**, Source `lnx-01`, Destination `win-01`, Service TCP 22. When did the database check start being **Blocked**?
+- **Impact:** on **lnx-01**, `tail -5 /var/log/app-check.log`: when did the database check start to **FAIL**? Then confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Blocked**, and so is lnx-02 → lnx-01 on TCP 8080 (the web page). Two things broke, and nobody touched the policy.
 - **What changed:** open lnx-01 under **Servers and Endpoints → Workloads** and compare its **labels** with the scope of `Support-Lab-Policy`. Check its **Policy Last Applied** time against the first failure.
 - **Fix** it in the Console. A label change is applied straight away: there is nothing to provision.
 
 > [!IMPORTANT]
-> Don't use the Map's **groups** to check labels: they can take a long time to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
+> Don't use the Map's **groups** to check labels: they can take **about 15 minutes** to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
 >
 > With its new labels, no rule in `Support-Lab-Policy` covers lnx-01, and it's in Full, so all its traffic is blocked. Your **lnx-01** tab keeps working only because of the lab's `Instruqt Lab Access` ruleset. On a real system, the customer would have lost their management access too.
 
