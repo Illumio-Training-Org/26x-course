@@ -194,3 +194,7 @@ iframe (View all notes is the fallback).
   clean values) and every tool loads it first (pce-auth, l1l2-api, common.sh/scenario, check-baseline, check-pce-api,
   check-api-keys, disable-all-rulesets). Check my fix also saves notes before it runs. T5's lab text now ends with
   Check my fix (no separate `scenario check T5` block); T5 check = Role Web + Env Production + notes not empty + Resolved.
+- **All L2 tickets documented (2026-12-10 EOD, Nathan):** `documented <scenario> <INC>` in common.sh = Support Pages
+  notes not empty + status Resolved; called last in T1-T6 checks (PASS line ends "...and INC-200x is documented").
+  L2 Parts 2-4 text: each ticket ends with "Finish: in Support Pages ... Resolved ... Check my fix" (no `scenario check`
+  run blocks). INC-1001 (`check install`) unchanged: still libnfnetlink + >= 80 chars, no status check.

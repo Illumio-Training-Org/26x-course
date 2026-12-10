@@ -444,6 +444,13 @@ online() {  # online <host> -> 0 if the PCE shows the VEN online
 }
 pass() { echo "PASS - $*"; exit 0; }
 fail() { echo "FAIL - $*"; exit 1; }
+# documented <scenario> <INC>: the ticket in Support Pages (/root/cases/<scenario>.json)
+# has some notes and its status is Resolved. Used last in each L2 check.
+documented() {
+  python3 -c "import json,sys; d=json.load(open('/root/cases/$1.json'))
+sys.exit(0 if d.get('notes','').strip() and d.get('status') == 'Resolved' else 1)" 2>/dev/null \
+    || fail "the fix works - now in Support Pages add your notes to $2 and set its status to Resolved"
+}
 COMMONEOF
 
 # Each scenario is one file: <name>.sh with HOST, TICKET and the
@@ -496,7 +503,8 @@ do_start() {
 do_check() {
   on_lnx $HOST <<< "getent hosts $PCE_HOST | grep -q 192.0.2.10" && fail "lnx-02 still resolves the PCE to the wrong address"
   online $HOST || fail "name resolution looks right, but the VEN is not online yet - give it a heartbeat or restart the VEN"
-  pass "lnx-02 resolves the PCE correctly and is online"
+  documented T1 INC-2001
+  pass "lnx-02 resolves the PCE correctly and is online, and INC-2001 is documented"
 }
 do_reset() { on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo reset"; }
 SCEOF
@@ -514,7 +522,8 @@ do_check() {
   on_win $HOST <<< "if (Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue) { exit 1 }" \
     || fail "win-02 still cannot reach the PCE on TCP 443"
   online $HOST || fail "TCP 443 looks open, but the VEN is not online yet - give it a heartbeat"
-  pass "win-02 reaches the PCE on 443 and is online"
+  documented T2 INC-2002
+  pass "win-02 reaches the PCE on 443 and is online, and INC-2002 is documented"
 }
 do_reset() { on_win $HOST <<< "Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue; 'reset'"; }
 SCEOF
@@ -532,7 +541,8 @@ do_check() {
   now=$(date +%s); vm=$(on_lnx $HOST <<< "date +%s")
   [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "lnx-02's clock is still wrong, so the PCE certificate fails validation"
   online $HOST || fail "the clock is right, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
-  pass "lnx-02's clock is correct and the VEN is online"
+  documented T3 INC-2003
+  pass "lnx-02's clock is correct and the VEN is online, and INC-2003 is documented"
 }
 do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
 SCEOF
@@ -550,7 +560,8 @@ do_check() {
   on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on lnx-02 is not running"
   on_lnx $HOST <<< "systemctl is-enabled illumio-ven >/dev/null 2>&1" || fail "the VEN runs now, but won't start again after a reboot"
   online $HOST || fail "the VEN is running, but not online in the Console yet"
-  pass "the VEN on lnx-02 is running, starts at boot and is online"
+  documented T4 INC-2004
+  pass "the VEN on lnx-02 is running, starts at boot and is online, and INC-2004 is documented"
 }
 do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
 SCEOF
@@ -568,10 +579,7 @@ do_check() {
   L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
   echo "$L" | grep -qx 'role=web' || fail "lnx-01 does not have the right Role label"
   echo "$L" | grep -qx 'env=production' || fail "lnx-01 does not have the right Environment label"
-  # Capture: the learner's INC-2005 notes in Support Pages (/root/cases/T5.json)
-  python3 -c "import json,sys; d=json.load(open('/root/cases/T5.json'))
-sys.exit(0 if d.get('notes','').strip() and d.get('status') == 'Resolved' else 1)" 2>/dev/null \
-    || fail "lnx-01's labels are right - now in Support Pages add your notes to INC-2005 and set its status to Resolved"
+  documented T5 INC-2005
   pass "lnx-01 is labelled Web / Production again and INC-2005 is documented"
 }
 do_reset() { [ -f $STATE/T5.json ] && l1l2-api restore-labels $HOST $STATE/T5.json && echo reset; }
@@ -591,8 +599,9 @@ do_start() {
 }
 do_check() {
   m=$(mode)
-  case "$m" in selective|full) pass "win-01 is in $m, so the Deny Rule is enforced again" ;; esac
-  fail "win-01 is in a mode that does not enforce the Deny Rule ($m)"
+  case "$m" in selective|full) ;; *) fail "win-01 is in a mode that does not enforce the Deny Rule ($m)" ;; esac
+  documented T6 INC-2006
+  pass "win-01 is in $m, so the Deny Rule is enforced again, and INC-2006 is documented"
 }
 do_reset() { l1l2-api set-mode $HOST "$(cat $STATE/T6.mode 2>/dev/null || echo selective)" && echo reset; }
 SCEOF

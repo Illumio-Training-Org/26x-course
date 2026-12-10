@@ -880,18 +880,24 @@ Work it with CASE:
 
 Two tickets. Use `connectivity-test`, name resolution (`getent hosts` / `nslookup`) and TCP tests (`nc -zv <PCE> 443` / `Test-NetConnection <PCE> -Port 443`) to find where the path breaks.
 
+> [!NOTE]
+> Every L2 ticket ends the same way, as T5 did: fix the fault, then document it in **Support Pages** (notes + status **Resolved**) and click **Check my fix**. The check confirms the fix on the workload **and** that the ticket is documented.
+
+**Ticket INC-2001 (lnx-02)**
+
 ```run
 scenario start T1
 ```
-```run
-scenario check T1
-```
+
+**Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+**Ticket INC-2002 (win-02)**
+
 ```run
 scenario start T2
 ```
-```run
-scenario check T2
-```
+
+**Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 ---
 
@@ -920,18 +926,15 @@ On Windows the logs are in `C:\ProgramData\Illumio\log`.
 - Generate a support report, as in L1 Part 3, and check it was created.
 - Add the important log lines to the ticket's notes in **Support Pages**.
 
-```run
-scenario check T3
-```
+**Finish:** in **Support Pages**, open **INC-2003**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
-Then the next ticket:
+**Then the next ticket, INC-2004 (lnx-02):**
 
 ```run
 scenario start T4
 ```
-```run
-scenario check T4
-```
+
+**Finish:** in **Support Pages**, open **INC-2004**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 ---
 
@@ -949,9 +952,7 @@ scenario start T6
 - **Policy Check:** check lnx-02 → win-01 on TCP 3389. Which rule should apply?
 - **Decision:** is this a configuration problem the partner fixes, or a product issue for Illumio Support?
 
-```run
-scenario check T6
-```
+**Finish:** in **Support Pages**, open **INC-2006**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 ---
 
