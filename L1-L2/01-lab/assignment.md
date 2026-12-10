@@ -319,25 +319,30 @@ In the Console, lnx-01 shows **Suspended**: its rules are removed and an event i
 
 **1) Generate a support report**
 
-**a) Generate it** on **lnx-01** (`-y` skips the confirmation prompt):
+A support report is the VEN's logs, settings and system details in one file. It's the first thing Illumio Support asks for.
+
+**a) Make the report.** Click into the **lnx-01** tab, then click **Run**:
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+touch /tmp/.report-start; /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y; echo "Building the report, please wait..."; for i in $(seq 60); do [ /opt/illumio_ven_data/reports/illumio-agent-report.tgz -nt /tmp/.report-start ] && break; sleep 3; done; tail -n 3 /opt/illumio_ven_data/log/report.log; ls -l /opt/illumio_ven_data/reports/
 ```
 
-The report is built **in the background**, so the command returns straight away. Watch the log until it says **Successfully created report** and **successfully sent report**, then press **Ctrl+C**:
+Wait for the prompt to come back (under a minute). You should see:
 
-```run
-tail -n 10 -f /opt/illumio_ven_data/log/report.log
-```
+- `Successfully created report`
+- `successfully sent report`: the report has **also been sent to the PCE**
+- the file `illumio-agent-report.tgz` in `/opt/illumio_ven_data/reports/`
 
-The report is saved on the workload as `/opt/illumio_ven_data/reports/illumio-agent-report.tgz` (each new report overwrites the last one), **and** it is sent to the PCE.
+> [!NOTE]
+> The VEN builds the report in the background, and each new report replaces the last one. The progress log is `/opt/illumio_ven_data/log/report.log`.
 
-**b) Copy it off the workload.** A partner usually attaches the report to the support ticket. Here, `/root/cases/` in **CloudCLI** stands in for the ticket:
+**b) Copy it off the workload.** A partner attaches the report to the support ticket. Here, the folder `/root/cases/` stands in for the ticket. Click into the **CloudCLI** tab, then click **Run**:
 
 ```run
 scp lnx-01:/opt/illumio_ven_data/reports/illumio-agent-report.tgz /root/cases/ && ls -l /root/cases/
 ```
+
+You should see `illumio-agent-report.tgz` listed in `/root/cases/`.
 
 ---
 
