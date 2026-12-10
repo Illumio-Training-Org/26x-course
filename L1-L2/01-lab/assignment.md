@@ -319,16 +319,24 @@ In the Console, lnx-01 shows **Suspended**: its rules are removed and an event i
 
 **1) Generate a support report**
 
-On **lnx-01**:
+**a) Generate it** on **lnx-01** (`-y` skips the confirmation prompt):
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-Note where the report was written. It is **not** uploaded to the PCE: support must copy it off the workload. From **CloudCLI**:
+The report is built **in the background**, so the command returns straight away. Watch the log until it says **Successfully created report** and **successfully sent report**, then press **Ctrl+C**:
 
+```run
+tail -n 10 -f /opt/illumio_ven_data/log/report.log
 ```
-scp lnx-01:<path-of-the-report> /root/cases/
+
+The report is saved on the workload as `/opt/illumio_ven_data/reports/illumio-agent-report.tgz` (each new report overwrites the last one), **and** it is sent to the PCE.
+
+**b) Copy it off the workload.** A partner usually attaches the report to the support ticket. Here, `/root/cases/` in **CloudCLI** stands in for the ticket:
+
+```run
+scp lnx-01:/opt/illumio_ven_data/reports/illumio-agent-report.tgz /root/cases/ && ls -l /root/cases/
 ```
 
 ---

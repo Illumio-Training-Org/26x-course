@@ -95,6 +95,14 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    and ipset is installed on the Rocky image (whether the VEN needs it shows at L1 Part 4).
 7. Clock skew on lnx-02 (T3): make sure it doesn't break the Instruqt agent or the terminal.
 
+## Verified facts (live, 2026-12-10)
+- VEN support report (Linux, CLI): `gen-supportreport -y` runs in the background; log
+  `/opt/illumio_ven_data/log/report.log`; file **`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`**
+  (overwritten each time) - NOT `/tmp` as Admin Guide 26.x p.353 says. It IS sent to the PCE
+  ("successfully sent report agent-<org>-<agent>-<ts>").
+- Policy reaches win-01 ~2 min after Selective (sync syncing -> applied). Reported Denied on the Map:
+  +17 min (12-09) and +26 min (12-10) after pairing.
+
 ## Later
 - Review the sources one at a time, asking first: 26501 L1.pptx → 26502 L2.pptx →
   working deck → CASE Partner Support Quickstart → `VC-VEN-CLI` repo.
