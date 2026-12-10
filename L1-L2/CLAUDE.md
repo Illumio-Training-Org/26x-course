@@ -120,6 +120,11 @@ iframe (View all notes is the fallback).
 - Windows DNS recovery (10:42): hosts line removed + Clear-DnsClientCache -> Test-NetConnection RemoteAddress
   162.159.142.39 (partner100), TcpTestSucceeded True -> `illumio-ven-ctl.exe restart` (stops the 4 services, starts
   the `ilowfp` driver + services) -> win-02 back **Online** in the Console within about a minute.
+- Windows VEN stopped (win-02, `illumio-ven-ctl.exe stop`): each service "Stopping ...: Success"; `status` then shows
+  every service **Stopped** but still **Enabled**, and STILL `Agent State: illuminated` (the state is the last known
+  mode, not a health check). `Get-Service ven*` shows Stopped for venAgentMgrSvc, venAgentMonitorSvc,
+  venPlatformHandlerSvc (display "Illumio VEN Platform Handler Service"), venVtapServerSvc. T4's check
+  (`grep -qi 'not running\|stopped'`, Linux) would match this wording too.
 - Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`
