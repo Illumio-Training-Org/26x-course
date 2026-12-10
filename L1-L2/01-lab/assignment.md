@@ -507,8 +507,8 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 
 | Break it | On | How | What to look at | Undo |
 |---|---|---|---|---|
-| DNS | lnx-02 | add `192.0.2.10 <your PCE name>` to `/etc/hosts` | `getent hosts <PCE>`, `illumio-ven-ctl connectivity-test` | remove the line |
-| Port 443 | win-02 | `New-NetFirewallRule -DisplayName Test443 -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block` | `Test-NetConnection <PCE> -Port 443`, Console state | `Remove-NetFirewallRule -DisplayName Test443` |
+| DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
+| Port 443 | lnx-02 | block outbound TCP 443 with nftables (**step by step below**) | `getent hosts <PCE>`, a TCP test to 443, `illumio-ven-ctl connectivity-test`, Console state | delete the nftables table |
 | Service | lnx-02 | `illumio-ven-ctl stop` | `illumio-ven-ctl status`, Offline after ~5 min (lab timer; default 1 h) | `illumio-ven-ctl start` |
 | Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
 
@@ -518,7 +518,7 @@ Your PCE name is in **CloudCLI**:
 echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 ```
 
-**DNS on Windows (win-02).** The same DNS fault as on lnx-02, on a Windows workload. In the **win-02** tab, replace `<PCE>` with your PCE name from above.
+**DNS (win-02).** In the **win-02** tab, replace `<PCE>` with your PCE name from above.
 
 > [!NOTE]
 > In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
@@ -571,6 +571,52 @@ The Console stays **Offline** until the VEN next makes contact, which can be up 
 ```
 
 "Fixed, but the Console still says Offline" is a common follow-up ticket. Check that the VEN can reach the PCE, restart it, and give it a minute.
+
+***
+
+**Port 443 (lnx-02).** In the **lnx-02** tab, replace `<PCE>` with your PCE name. This time DNS is fine, but the firewall drops the connection.
+
+Break it: add a separate nftables table that drops all outbound TCP 443.
+
+```
+nft add table inet lab443
+nft add chain inet lab443 out '{ type filter hook output priority 0; }'
+nft add rule inet lab443 out tcp dport 443 drop
+```
+
+What to look at:
+
+```
+getent hosts <PCE>
+timeout 5 bash -c '</dev/tcp/<PCE>/443' && echo OPEN || echo BLOCKED
+```
+
+```run
+illumio-ven-ctl connectivity-test
+```
+
+```run
+grep -E "connect|heartbeat|Timeout" /opt/illumio_ven_data/log/agentmgr.log | tail -5
+```
+
+- `getent hosts` shows the PCE's **real** address, so DNS is fine.
+- The TCP test says **BLOCKED**, and `connectivity-test` fails.
+- The logs show the same timeouts as the DNS fault (`internal error 28`). The logs alone can't tell DNS and firewall apart; the address check can: **right address, no connection = firewall**.
+- In the Console, lnx-02 goes **Offline** about 5 minutes later (lab timer; the default is 1 hour).
+
+Undo it, prove the fix, and bring it back Online straight away:
+
+```run
+nft delete table inet lab443
+```
+
+```
+timeout 5 bash -c '</dev/tcp/<PCE>/443' && echo OPEN || echo BLOCKED
+```
+
+```run
+illumio-ven-ctl restart
+```
 
 ---
 
