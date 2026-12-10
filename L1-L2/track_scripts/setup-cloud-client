@@ -269,11 +269,23 @@ elif cmd == "save-labels":
 elif cmd == "restore-labels":
     put(workload(args[0]), {"labels": json.load(open(args[1]))})
 elif cmd == "offline-timer":
+    # The setting is per VEN type (seen live 2026-12-10): one entry with
+    # "ven_type": "server" and one with "endpoint". Without ven_type the PUT
+    # returned 204 but the server timer stayed at 1 hour. Send both entries
+    # (endpoint kept at its 24 h default) and read the value back.
     s = int(args[0])
     code, out = call("PUT", BASE + "/settings/workloads",
-                     {"workload_disconnected_timeout_seconds": [{"scope": [], "value": s}]})
-    print("HTTP %s" % code)
-    sys.exit(0 if code < 300 else 1)
+                     {"workload_disconnected_timeout_seconds": [
+                         {"scope": [], "value": s, "ven_type": "server"},
+                         {"scope": [], "value": 86400, "ven_type": "endpoint"}]})
+    print("PUT HTTP %s" % code)
+    if code >= 300:
+        sys.exit(1)
+    code, out = call("GET", BASE + "/settings/workloads")
+    got = [e.get("value") for e in (out if isinstance(out, dict) else {}).get("workload_disconnected_timeout_seconds", [])
+           if e.get("ven_type") == "server" and not e.get("scope")]
+    print("server timer now: %s" % got)
+    sys.exit(0 if got == [s] else 1)
 else:
     sys.exit(__doc__)
 APIEOF
@@ -869,7 +881,9 @@ pgrep -f /usr/local/bin/disable-all-rulesets >/dev/null && echo "CHECK-OK: rules
 # end of setup and retried: on the first boot (2026-12-09) it returned 401
 # three times ~10 s after the service-account key was made, then 204 when
 # run by hand later - the new key just wasn't accepted yet. Not fatal:
-# L1 Part 2 has the learner check it under Settings > Offline Timers.
+# L1 Part 2 has the learner check it under Settings > Servers and
+# Endpoints > Offline Timers. Success now means the value READ BACK is 300
+# (2026-12-10: a 204 without ven_type changed nothing).
 for i in $(seq 1 12); do
   if l1l2-api offline-timer 300; then echo "CHECK-OK: offline-timer-300s (attempt $i)"; break; fi
   [ "$i" = "12" ] && echo "CHECK-FAIL: offline-timer-300s (learner sets it in the Console)"

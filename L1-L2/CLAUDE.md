@@ -85,10 +85,13 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    by hand: the pairing script FAILS -> `/var/log/illumio_install.log` names the library, the package and
    "filtered out by exclude filtering" -> remove the exclude, `dnf install libnfnetlink`, re-pair -> SUCCESS.
    Still to do: `scenario start/check install` end to end on a fresh lab (the scenario code is installed at boot).
-3. Offline timer: the payload works (`PUT /settings/workloads` → 204, tested by hand 2026-12-09).
-   At boot it got 401 because the new SA key wasn't accepted yet, so it now runs at the end of
-   setup with 12 retries, 20 s apart. Confirm `CHECK-OK: offline-timer-300s` on the next boot
-   (`instruqt track logs illumio-training/26x-l1-l2 --since 1h`).
+3. Offline timer: **ROOT CAUSE FOUND 2026-12-10** (org 5704087). The Console still showed "Wait 1 hour" although
+   the old PUT got 204. The setting is per VEN type: `workload_disconnected_timeout_seconds` =
+   `[{scope:[], value:300, ven_type:"server"}, {scope:[], value:86400, ven_type:"endpoint"}]` (read back after Nathan
+   set Custom 5 min by hand). `l1l2-api offline-timer` now sends both entries and READS BACK the server value. Confirm
+   `CHECK-OK: offline-timer-300s` on the next boot AND the Console showing 5 min. Live proof: with DNS broken on win-02
+   (heartbeats failing from 10:30), win-02 stayed Online under the 1 h default, and went **Offline** within ~1 min of
+   saving 5 min (10:38).
 4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.
 5. Windows VEN CLI path: **confirmed** from Admin Guide 26.1: `C:\Program Files\Illumio\illumio-ven-ctl.exe`
    (a `.ps1` sits next to it); logs are in `C:\ProgramData\Illumio\log`. Still to confirm in a

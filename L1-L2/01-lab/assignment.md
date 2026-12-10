@@ -270,7 +270,7 @@ Which mode would you choose for a customer's first week? For a PCI database?
 
 On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
 
-**Settings → Servers and Endpoints → Offline Timers**: confirm **Disconnect and Quarantine** is **300 seconds** (custom). The default for server VENs is 60 minutes. The VEN sends a heartbeat every 5 minutes, so this lab marks a silent VEN offline in 5. Set it if it isn't already.
+**Settings → Servers and Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). The default for server VENs is **Wait 1 hour**. If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**. The VEN sends a heartbeat every 5 minutes, so with this setting a VEN that stops talking to the PCE shows **Offline** about 5 minutes later. With the default you would wait an hour.
 
 ---
 
