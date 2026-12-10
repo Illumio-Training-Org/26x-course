@@ -834,9 +834,17 @@ tail -5 /var/log/app-check.log
 Then run on **lnx-01**:
 
 ```run
+/opt/illumio_ven/illumio-ven-ctl status
+```
+
+The last line shows the mode from the workload's side: **`Agent state: enforced`** in Selective or Full, **`illuminated`** in Visibility Only.
+
+```run
 /opt/illumio_ven/illumio-ven-ctl --help
 /opt/illumio_ven/illumio-ven-ctl check-env
 ```
+
+In the `check-env` output, note the **PCE fully qualified domain name**, the **PCE port** (443) and the **Trusted root CA bundle file**. The VEN needs all three to reach the PCE, and the tickets in Part 2 and Part 3 break exactly these: the name, the port, and the certificate check.
 
 ---
 
