@@ -818,12 +818,12 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Al
 
 - Role `Web` → Role `db`, TCP 22 (the app's database check)
 - Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
-- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, **TCP 22** and **TCP 15778-15779** (management access: CloudCLI connects with SSH on 22, and your **lnx-01** terminal tab is served by Instruqt's `sandbox-agent` on 15778-15779)
+- **Any (0.0.0.0/0 and ::/0)** → Role `Web`, **TCP 15778-15779** (management access: your **lnx-01** terminal tab is served by Instruqt's `sandbox-agent` on these ports, not by SSH)
 
 > [!IMPORTANT]
 > Always allow the management path **before** you move a workload to Full. Without the third rule, the lnx-01 tab stops working the next time policy is applied and can't reconnect: you have locked yourself out, the same way a customer can lose SSH, RDP or their monitoring tools on their own server.
 >
-> Don't guess the ports: on the workload, `ss -tlnp` lists what it listens on and `ss -tnp state established` shows what is connected right now. That's how the 15778-15779 ports were found.
+> Don't guess the ports: on the workload, `ss -tlnp` lists what it listens on and `ss -tnp state established` shows what is connected right now. That's how the 15778-15779 ports were found. They are **listening** ports, fixed by the service, not random client (ephemeral) ports, which Linux picks from 32768-60999.
 
 **Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
 
@@ -968,7 +968,7 @@ echo "Service-account key:  $SA_KEY_USER (role $SA_ROLE)"
 echo "Service-account secret: $SA_KEY_SECRET"
 ```
 
-To test SSH from CloudCLI to all four workloads (the `scenario` tool needs it):
+To test SSH from CloudCLI to all four workloads (the `scenario` tool needs it). While lnx-01 is in **Full**, `lnx-01: SSH FAILED` is expected: no rule allows SSH to it.
 
 ```run
 vm-ssh-test

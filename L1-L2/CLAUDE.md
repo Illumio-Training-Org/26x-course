@@ -178,5 +178,5 @@ iframe (View all notes is the fallback).
 - **Full enforcement on lnx-01 (L2 Part 1, tested 2026-12-10, org 5704128):** the Instruqt terminal tab is served by
   `sandbox-agent` on **TCP 15778-15779**, NOT SSH. Under Full, an open tab survives (existing connection) until the
   next policy apply, then can't reconnect ("Please wait... trying to connect to the service"). An Any -> Web TCP 22
-  rule did NOT bring it back (CloudCLI `ssh lnx-01` worked). Management rule = Any -> Web, TCP 22 + 15778-15779.
+  rule did NOT bring it back (CloudCLI `ssh lnx-01` worked). Management rule = Any -> Web, TCP 15778-15779 only (Nathan 12-10: nothing in L2 SSHes to lnx-01; only vm-ssh-test, which fails for lnx-01 under Full - noted in Advanced).
   Nathan had found the same before via `ss -tnp`. Lesson: test, don't infer from one before/after.
