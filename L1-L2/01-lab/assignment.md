@@ -485,7 +485,7 @@ cat /etc/dnf/dnf.conf
 - Remove the `exclude=` line for `libnfnetlink`, then install the package with `dnf install libnfnetlink`.
 - Re-run the pairing script, then confirm the VEN is **Online**.
 - Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
-- Update **INC-1001's notes** in **Support Pages**: the key error line from the install log, the cause, and the fix you applied. Set its status to **Resolved**.
+- In **Support Pages**, open **INC-1001**, add your notes and set its status to **Resolved**.
 
 ---
 
@@ -493,11 +493,7 @@ cat /etc/dnf/dnf.conf
 
 Would this case need Illumio Support? What would the escalation package have contained if the fix hadn't worked?
 
-**Check your work** (CloudCLI):
-
-```run
-scenario check install
-```
+**Finish:** in **Support Pages**, open **INC-1001** and click **Check my fix**. It checks that lnx-02 has the library, the VEN is online, a support report exists, and the ticket has notes and is **Resolved**.
 
 ---
 

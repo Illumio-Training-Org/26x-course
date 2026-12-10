@@ -481,11 +481,7 @@ do_check() {
   # Step 5 asks for a support report once the VEN is back. lnx-02 had no
   # VEN before this ticket, so any report file was made after the fix.
   on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on lnx-02 yet (step 5)"
-  # Capture: the learner's INC-1001 notes in the Support Pages tab
-  # (/root/cases/install.json on cloud-client) must quote the install log.
-  python3 -c "import json,sys; n=json.load(open('/root/cases/install.json')).get('notes','')
-sys.exit(0 if 'libnfnetlink' in n.lower() and len(n.strip()) >= 80 else 1)" 2>/dev/null \
-    || fail "the fix works, but INC-1001's notes in Support Pages don't have your findings yet: add the key error from the install log, what you found and how you fixed it"
+  documented install INC-1001
   pass "lnx-02 has its dependencies, the VEN is online, a support report has been generated and INC-1001 is documented"
 }
 do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }

@@ -88,8 +88,8 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    by hand: the pairing script FAILS -> `/var/log/illumio_install.log` names the library, the package and
    "filtered out by exclude filtering" -> remove the exclude, `dnf install libnfnetlink`, re-pair -> SUCCESS.
    `check install` = libnfnetlink installed -> no dnf exclude -> lnx-02 online -> support report file exists
-   (`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`, added 2026-12-10). Then Support Pages notes for INC-1001
-   (`/root/cases/install.json` on cloud-client) must mention `libnfnetlink` and be >= 80 characters.
+   (`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`, added 2026-12-10). Then INC-1001 in Support Pages
+   (`/root/cases/install.json`) must have notes and status Resolved (`documented`, same as every L2 ticket, 12-10 EOD).
    Still to do: `scenario start/check install` end to end on a fresh lab (the scenario code is installed at boot).
 3. Offline timer: **ROOT CAUSE FOUND 2026-12-10** (org 5704087). The Console still showed "Wait 1 hour" although
    the old PUT got 204. The setting is per VEN type: `workload_disconnected_timeout_seconds` =
@@ -197,4 +197,5 @@ iframe (View all notes is the fallback).
 - **All L2 tickets documented (2026-12-10 EOD, Nathan):** `documented <scenario> <INC>` in common.sh = Support Pages
   notes not empty + status Resolved; called last in T1-T6 checks (PASS line ends "...and INC-200x is documented").
   L2 Parts 2-4 text: each ticket ends with "Finish: in Support Pages ... Resolved ... Check my fix" (no `scenario check`
-  run blocks). INC-1001 (`check install`) unchanged: still libnfnetlink + >= 80 chars, no status check.
+  run blocks). INC-1001 (`check install`) now the same (Nathan: "they should all be the same"): `documented install INC-1001`;
+  L1 Part 4 ends with Check my fix (no `scenario check install` block).
