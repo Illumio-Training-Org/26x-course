@@ -99,9 +99,9 @@ If the link doesn't open, copy this into a new browser tab:
 
 | Workload | OS | Role in the lab |
 |---|---|---|
-| **lnx-01** | Linux | **Web** server, checks the database on win-01 (TCP 22) every 30 s |
+| **lnx-01** | Linux | **Web** server, checks the database on win-01 on 22 every 30 s |
 | **win-01** | Windows | **DB** server |
-| **lnx-02** | Linux | Break/fix. Web client: browses lnx-01 on 8080 and tries RDP to win-01 every minute |
+| **lnx-02** | Linux | Break/fix. Web client: browses lnx-01 on 8080 and tries RDP to win-01 every 60 s |
 | **win-02** | Windows | Break/fix |
 
 - **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
