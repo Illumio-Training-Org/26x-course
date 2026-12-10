@@ -856,14 +856,14 @@ scenario start T5
 
 Work it with CASE:
 
-- **Impact:** on **lnx-01**, `tail -5 /var/log/app-check.log`. When did the database check start failing?
+- **Impact:** **Explore → Traffic**, Source `lnx-01`, Destination `win-01`, Service TCP 22. When did the database check start being **Blocked**? (The **lnx-01** tab is frozen as well: see below.)
 - **What changed:** open lnx-01 under **Servers and Endpoints → Workloads** and compare its **labels** with the scope of `Support-Lab-Policy`. Check its **Policy Last Applied** time against the first failure.
 - **Fix** it in the Console. A label change is applied straight away: there is nothing to provision.
 
 > [!IMPORTANT]
 > Don't use the Map's **groups** to check labels: they can take a long time to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
 >
-> If the lnx-01 tab freezes, that's part of the impact: lnx-01 is in Full, and no rule covers it any more.
+> The **lnx-01** tab freezes during this ticket, and that's part of the impact. lnx-01 is in Full, and the management rule (Any → Web, 15778-15779) only covers Role `Web` workloads in the policy's scope. With its new labels, no rule covers lnx-01 at all. After you fix the labels, reload the page to get the tab back.
 
 ```run
 scenario check T5
