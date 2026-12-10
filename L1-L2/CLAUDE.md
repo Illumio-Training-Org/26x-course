@@ -99,7 +99,7 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
    (`not running|stopped`; on Linux the running form is "venAgentMgr ... is running...").
 6. RDP (3389) listening on win-01: **confirmed** 2026-12-09. Also confirmed: app-check OK lnx-01 → win-01:22,
    and ipset is installed on the Rocky image (whether the VEN needs it shows at L1 Part 4).
-7. Clock skew on lnx-02 (T3): make sure it doesn't break the Instruqt agent or the terminal.
+7. Clock skew on lnx-02 (T3): **CONFIRMED OK 2026-12-10** - the terminal kept working after +3 years.
 
 ## Support Pages tab (built 2026-12-10, Nathan's idea)
 Service tab "Support Pages" on cloud-client:8090: `/usr/local/bin/support-pages` (python stdlib, embedded in
@@ -143,6 +143,12 @@ iframe (View all notes is the fallback).
   `ip route flush type blackhole` + restart fixes it; the terminal stays connected. The Console Offline time was not
   watched (expected ~5 min, as for DNS).
 - `illumio-ven-ctl` is NOT on root's PATH on lnx-02 (the pairing-script install): use `/opt/illumio_ven/illumio-ven-ctl`.
+- Clock fault (lnx-02, `systemctl stop chronyd; date -s "+3 years"`): the terminal STAYS usable (open item 7 closed);
+  `openssl s_client ... | grep -i verify` -> `Verify return code: 10 (certificate has expired)` (0 (ok) before);
+  `connectivity-test` -> "Failed connectivity test with PCE"; after a VEN restart platform.log shows
+  `[tls] SSL_connect error: ... certificate verify failed`, `SSL handshake did not complete successfully; error =
+  certificate has expired (10)`, `SSL certificate problem: certificate has expired`, with 2029 timestamps. Undo:
+  `systemctl start chronyd; chronyc makestep` (200 OK, date back at once) + VEN restart.
 - Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`

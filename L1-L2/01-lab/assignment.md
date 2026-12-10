@@ -510,7 +510,7 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 | DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
 | Service | win-02 | stop the VEN (**step by step below**) | `status`, `Get-Service ven*`, **Events**, Console state | start the VEN |
 | Network block | lnx-02 | blackhole routes to the PCE's addresses (**step by step below**) | `getent hosts`, a TCP test to 443, `connectivity-test`, Console state | flush the blackhole routes, restart the VEN |
-| Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
+| Clock | lnx-02 | stop time sync and move the clock 3 years ahead (**step by step below**) | `openssl s_client`, `connectivity-test`, `platform.log` | restart time sync, restart the VEN |
 
 Your PCE name is in **CloudCLI**:
 
@@ -676,6 +676,81 @@ ip route flush type blackhole
 ```
 timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 ```
+
+```run
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+***
+
+**Clock (lnx-02).** In the **lnx-02** tab. The network is fine and DNS is fine, but lnx-02's clock is wrong, so the PCE's certificate looks invalid.
+
+Set your PCE name (replace `<PCE>`), and check the normal state first:
+
+```
+P=<PCE>
+```
+
+```run
+date
+```
+
+```
+openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+```
+
+You should see today's date and `Verify return code: 0 (ok)`.
+
+Break it: stop time sync, then move the clock 3 years ahead.
+
+```run
+systemctl stop chronyd
+```
+
+```run
+date -s "+3 years"
+```
+
+What to look at:
+
+```
+openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+```
+
+```run
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
+```
+
+Restart the VEN so it connects again now, then read its log:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+```run
+grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
+```
+
+- `openssl` now says **`Verify return code: 10 (certificate has expired)`**. The certificate hasn't changed; lnx-02 just thinks it's 3 years later.
+- `connectivity-test` says **Failed connectivity test with PCE**, the same as the network block. The test alone doesn't tell you why.
+- `platform.log` does: `SSL handshake did not complete successfully; error = certificate has expired (10)`. Note that the log's timestamps are in the **wrong year** too, a clue in itself.
+- **Always check `date`** when you see certificate errors. A wrong clock is far more common than a really expired PCE certificate.
+
+Undo it:
+
+```run
+systemctl start chronyd
+```
+
+```run
+chronyc makestep
+```
+
+```run
+date
+```
+
+If the date isn't back to today, wait 10 seconds and run `chronyc makestep` again. Then restart the VEN:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
