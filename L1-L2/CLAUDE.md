@@ -109,6 +109,12 @@ template file is still written at boot). Not tested live yet: the download from 
 iframe (View all notes is the fallback).
 
 ## Verified facts (live, 2026-12-10)
+- Windows DNS break (win-02, hosts file -> 192.0.2.10): `Test-NetConnection` shows the wrong RemoteAddress;
+  `status` stays Running/illuminated; agentmgr.log `ConnMgr: DIRECT connection failed` + `Failed to PUT
+  .../heartbeat (internal error 28)`; platform.log `Timeout was reached ... 60001 milliseconds`, `Failed to GET
+  .../policy?force=true (internal error 28)`. The same log lines appear for a 443 block (T2), so Test-NetConnection
+  is what tells DNS from firewall. Unrelated noise: `map_security_principal_users (HTTP code 400)`.
+- Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`
   (= Visibility Only) and `Agent Type: server`.

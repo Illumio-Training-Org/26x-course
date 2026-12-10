@@ -515,6 +515,46 @@ Your PCE name is in **CloudCLI**:
 echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 ```
 
+**DNS on Windows (win-02).** The same DNS fault as on lnx-02, on a Windows workload. In the **win-02** tab, replace `<PCE>` with your PCE name from above.
+
+> [!NOTE]
+> In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
+
+Break it: point the PCE name at an address that never answers.
+
+```
+$h = "$env:SystemRoot\System32\drivers\etc\hosts"
+Add-Content -Path $h -Value "`r`n192.0.2.10`t<PCE>" -Encoding ascii
+Clear-DnsClientCache
+```
+
+What to look at:
+
+```
+Test-NetConnection <PCE> -Port 443 | Format-List ComputerName,RemoteAddress,TcpTestSucceeded
+```
+
+```run
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
+```
+
+```run
+Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat|Timeout' | Select-Object -Last 10
+```
+
+- `Test-NetConnection` takes about 20 seconds, then shows **RemoteAddress 192.0.2.10** (the wrong address) and **TcpTestSucceeded False**.
+- `status` still shows every VEN service **Running**, and `Agent State: illuminated` (the VEN's name for Visibility Only). The VEN is healthy; it just can't reach the PCE.
+- The logs show `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. The log doesn't say "DNS": a blocked port 443 gives the same lines. `Test-NetConnection` tells the two apart: a **wrong address** means DNS, the **right address** but no connection means a firewall.
+- You may also see older, unrelated errors (for example an HTTP 400). Check the timestamps: only the lines from after you broke DNS matter.
+- In the Console, win-02 goes **Offline** after a missed heartbeat and the offline timer.
+
+Undo it:
+
+```
+(Get-Content $h) | Where-Object { $_ -notmatch '<PCE>' } | Set-Content $h -Encoding ascii
+Clear-DnsClientCache
+```
+
 ---
 
 📗 L2 - Part 1: PLAN Sprint, Full enforcement and labels
