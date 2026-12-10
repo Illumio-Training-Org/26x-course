@@ -43,7 +43,7 @@ A copy of `../Course Lab` (`! 26.x Lab`), with:
   tries RDP to win-01 every minute. Crystal adds the datacenter noise.
 - **Offline timer:** setup tries to set Disconnect & Quarantine to 300 s through the API
   (`l1l2-api offline-timer`). L1 Part 2 has the learner confirm it under
-  Settings → Offline Timers. The default is 60 min for server VENs; the minimum is 300 s.
+  Settings → Servers and Endpoints → Offline Timers. The default is 60 min for server VENs; the minimum is 300 s.
 
 ## Exercise design
 L1 Part 1 decisions (Nathan, 2026-12-09):

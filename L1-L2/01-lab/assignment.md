@@ -270,7 +270,7 @@ Which mode would you choose for a customer's first week? For a PCI database?
 
 On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
 
-**Settings → Offline Timers**: confirm **Disconnect and Quarantine** is **300 seconds** (custom). The default for server VENs is 60 minutes. The VEN sends a heartbeat every 5 minutes, so this lab marks a silent VEN offline in 5. Set it if it isn't already.
+**Settings → Servers and Endpoints → Offline Timers**: confirm **Disconnect and Quarantine** is **300 seconds** (custom). The default for server VENs is 60 minutes. The VEN sends a heartbeat every 5 minutes, so this lab marks a silent VEN offline in 5. Set it if it isn't already.
 
 ---
 
