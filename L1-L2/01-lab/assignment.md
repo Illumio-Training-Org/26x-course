@@ -99,10 +99,10 @@ If the link doesn't open, copy this into a new browser tab:
 
 | Workload | OS | Role in the lab |
 |---|---|---|
-| **lnx-01** | Rocky Linux 9 | Clean **Web** server. Its app checks the database every 30 s (`/var/log/app-check.log`). |
-| **win-01** | Windows Server | Clean **DB** server. |
-| **lnx-02** | Rocky Linux 9 | Break/fix target, **not paired** until L1 Part 4. Every minute it browses lnx-01 (TCP 8080) and attempts **RDP to win-01** (TCP 3389). This is the RDP traffic your Deny Rule blocks. |
-| **win-02** | Windows Server | Break/fix target. |
+| **lnx-01** | Linux | **Web** server, checks the database every 30 s |
+| **win-01** | Windows | **DB** server |
+| **lnx-02** | Linux | Break/fix. Web client: browses lnx-01 on 8080 and tries RDP to win-01 every minute |
+| **win-02** | Windows | Break/fix |
 
 - **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
 - **CASE.** Every ticket is worked through **C**apture, **A**ssign, **S**upport, **E**scalate.
