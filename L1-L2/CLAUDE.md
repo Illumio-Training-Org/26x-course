@@ -109,6 +109,9 @@ template file is still written at boot). Not tested live yet: the download from 
 iframe (View all notes is the fallback).
 
 ## Verified facts (live, 2026-12-10)
+- Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
+  venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`
+  (= Visibility Only) and `Agent Type: server`.
 - VEN support report (Linux, CLI): `gen-supportreport -y` runs in the background; log
   `/opt/illumio_ven_data/log/report.log`; file **`/opt/illumio_ven_data/reports/illumio-agent-report.tgz`**
   (overwritten each time) - NOT `/tmp` as Admin Guide 26.x p.353 says. It IS sent to the PCE
