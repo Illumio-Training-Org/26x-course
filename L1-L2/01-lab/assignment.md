@@ -509,7 +509,7 @@ Pair **win-02** with `Support-DB` first. Then make each fault yourself, watch wh
 |---|---|---|---|---|
 | DNS | win-02 | point the PCE name at `192.0.2.10` in the hosts file (**step by step below**) | `Test-NetConnection <PCE> -Port 443`, `ven-ctl status`, VEN logs, Console state | remove the line, restart the VEN |
 | Service | win-02 | stop the VEN (**step by step below**) | `status`, `Get-Service ven*`, **Events**, Console state | start the VEN |
-| Port 443 | lnx-02 | block outbound TCP 443 with nftables (**step by step below**) | `getent hosts <PCE>`, a TCP test to 443, `illumio-ven-ctl connectivity-test`, Console state | delete the nftables table |
+| Network block | lnx-02 | blackhole routes to the PCE's addresses (**step by step below**) | `getent hosts`, a TCP test to 443, `connectivity-test`, Console state | flush the blackhole routes, restart the VEN |
 | Clock | lnx-02 | `systemctl stop chronyd; date -s "+3 years"` | `openssl s_client -connect <PCE>:443`, `platform.log` | `systemctl start chronyd; chronyc makestep` |
 
 Your PCE name is in **CloudCLI**:
@@ -607,7 +607,7 @@ Get-Service ven*
 >
 > Events that **System** generates, such as *VEN missed a few heartbeats*, can list many VENs at once. Open the event and look for your hostname.
 
-Carry on with the next exercise (**Port 443** on lnx-02) while you wait, then come back and check that win-02 shows **Offline**. Undo it:
+Carry on with the next exercise (**Network block** on lnx-02) while you wait, then come back and check that win-02 shows **Offline**. Undo it:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' start
@@ -617,48 +617,68 @@ win-02 shows **Online** again within about a minute.
 
 ***
 
-**Port 443 (lnx-02).** In the **lnx-02** tab, replace `<PCE>` with your PCE name. This time DNS is fine, but the firewall drops the connection.
+**Network block (lnx-02).** In the **lnx-02** tab. This time DNS is fine, but something on the network path stops the VEN reaching the PCE, as an upstream firewall or proxy would at a customer.
 
-Break it: add a separate nftables table that drops all outbound TCP 443.
+> [!NOTE]
+> Why not just add a firewall rule on lnx-02? Because **the VEN owns the host firewall**. On Linux its nftables table is `ILO-FILTER` (watch the name flip to `ILO-FILTER-X` and back: the VEN builds a new copy and swaps it in), and every swap **removes any table the VEN didn't create**. A rule you add yourself is gone within seconds. If a customer says "my own iptables/nftables rules keep disappearing" on a VEN-managed host, this is why. So here you block the PCE with **routes** instead, which the VEN doesn't manage.
+
+Set your PCE name (replace `<PCE>`):
 
 ```
-nft add table inet lab443
-nft add chain inet lab443 out '{ type filter hook output priority 0; }'
-nft add rule inet lab443 out tcp dport 443 drop
+P=<PCE>
+```
+
+The VEN talks to two names: the PCE and its event server, `event-<PCE>`. List their addresses:
+
+```
+getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u
+```
+
+Break it: send every one of those addresses to a blackhole.
+
+```
+for ip in $(getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u); do ip route add blackhole $ip; done
+```
+
+```run
+ip route show type blackhole
 ```
 
 What to look at:
 
 ```
-getent hosts <PCE>
-timeout 5 bash -c '</dev/tcp/<PCE>/443' && echo OPEN || echo BLOCKED
+getent hosts $P
+```
+
+```
+timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 ```
 
 ```run
-illumio-ven-ctl connectivity-test
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
 ```run
-grep -E "connect|heartbeat|Timeout" /opt/illumio_ven_data/log/agentmgr.log | tail -5
+grep -E "connect|heartbeat|Timeout|error" /opt/illumio_ven_data/log/agentmgr.log | tail -5
 ```
 
-- `getent hosts` shows the PCE's **real** address, so DNS is fine.
-- The TCP test says **BLOCKED**, and `connectivity-test` fails.
-- The logs show the same timeouts as the DNS fault (`internal error 28`). The logs alone can't tell DNS and firewall apart; the address check can: **right address, no connection = firewall**.
-- In the Console, lnx-02 goes **Offline** about 5 minutes later (lab timer; the default is 1 hour).
+- `getent hosts` shows the PCE's **real** addresses, so DNS is fine.
+- The TCP test fails straight away (`connect: Invalid argument`, then **BLOCKED**), and `connectivity-test` says **Failed connectivity test with PCE**.
+- **Right address, no connection = network or firewall**, not DNS. Compare with the DNS exercise, where the address itself was wrong.
+- In the Console, lnx-02 goes **Offline** about 5 minutes later (lab timer; the default is 1 hour). No goodbye is sent, so it's the Disconnect and Quarantine timer, as with DNS.
 
 Undo it, prove the fix, and bring it back Online straight away:
 
 ```run
-nft delete table inet lab443
+ip route flush type blackhole
 ```
 
 ```
-timeout 5 bash -c '</dev/tcp/<PCE>/443' && echo OPEN || echo BLOCKED
+timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 ```
 
 ```run
-illumio-ven-ctl restart
+/opt/illumio_ven/illumio-ven-ctl restart
 ```
 
 ---

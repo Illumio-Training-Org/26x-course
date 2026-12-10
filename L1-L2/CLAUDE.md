@@ -135,6 +135,14 @@ iframe (View all notes is the fallback).
 - API poll for a workload's state: GET /workloads?hostname=X -> `online`, `agent.status.status`
   (stopped/active), `agent.status.last_heartbeat_on`. Long one-liners break when pasted into the Instruqt terminal
   (line wrap); give short lines or a heredoc script.
+- **The Linux VEN removes nftables tables it didn't create** (lnx-02, 2026-12-10): a `lab443` table was gone in <20 s;
+  `nft list tables` showed only the VEN's table, flipping between `ILO-FILTER` and `ILO-FILTER-X` (rebuild + swap).
+  So L1 Part 5's Linux "Port 443" became a **Network block** with `ip route add blackhole` for every address of `<PCE>`
+  and `event-<PCE>` (partner100: 162.159.142.39 + 172.66.2.35 Cloudflare; event-partner100: 20.46.225.85). Tested:
+  TCP test -> `connect: Invalid argument` / BLOCKED, `connectivity-test` -> "Failed connectivity test with PCE";
+  `ip route flush type blackhole` + restart fixes it; the terminal stays connected. The Console Offline time was not
+  watched (expected ~5 min, as for DNS).
+- `illumio-ven-ctl` is NOT on root's PATH on lnx-02 (the pairing-script install): use `/opt/illumio_ven/illumio-ven-ctl`.
 - Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`
