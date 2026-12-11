@@ -953,14 +953,14 @@ scenario start T2
 
 **Clues** (use as few as you can):
 1. Is the VEN itself running? If it is, the problem is the path to the PCE.
-2. Ask the system what address it uses for the PCE, then ask the DNS server directly. Do the answers match?
-3. If they don't match, something **on the workload** overrides DNS. On Linux, where do local name overrides live?
+2. Ask the DNS server which address it gives for the PCE. Then look at lnx-02's own **hosts file**: does it list the PCE too?
+3. Linux checks the hosts file **before** DNS. If the hosts file gives the PCE a different address, that's the one the VEN uses.
 
 **Useful** (in the **lnx-02** tab). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
 - `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
 - `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: can the VEN reach the PCE? (can take about 2 minutes)
-- `getent hosts <PCE name>`: the address the **system** (and the VEN) uses
-- `dig +short <PCE name>`: the addresses the **DNS server** gives
+- `nslookup <PCE name>`: the addresses the **DNS server** gives
+- `cat /etc/hosts`: names lnx-02 looks up locally, **before** asking DNS
 - `nc -zv -w 5 <PCE name> 443`: does TCP 443 connect?
 - `ls /opt/illumio_ven_data/log/`: the VEN's log files
 
@@ -988,27 +988,21 @@ P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {pri
 
 You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=<PCE name>`.
 
-Ask the **system** which address it uses:
+Ask the **DNS server**:
 
 ```run
-getent hosts ${P:?set P first}
+nslookup ${P:?set P first}
 ```
 
-Then ask the **DNS server**:
+DNS is fine: the PCE name is an alias for a Cloudflare name (`...cdn.cloudflare.net`), with the PCE's **real** addresses under it.
+
+**c) The hosts file.** Linux checks this file **before** DNS:
 
 ```run
-dig +short ${P:?set P first}
+cat /etc/hosts
 ```
 
-`getent` (what the system and the VEN use) says **192.0.2.10**. `dig` asks the DNS server directly, skipping local overrides: it shows the PCE's name is an alias for a Cloudflare name (`...cdn.cloudflare.net.`), then the **real** addresses. They disagree, so something on lnx-02 overrides DNS.
-
-**c) Find the override:**
-
-```run
-grep -n "$P" /etc/hosts
-```
-
-A line points the PCE name at `192.0.2.10`, with the comment `# legacy-proxy`: added in "last night's change window".
+The last line points the PCE name at **`192.0.2.10`**, with the comment `# legacy-proxy`: added in "last night's change window". Because the hosts file wins, the VEN uses that address, and nothing answers there.
 
 **d) Evidence.** The port test times out, because it tries the wrong address, and the logs show the failed connections:
 
@@ -1017,13 +1011,13 @@ nc -zv -w 5 $P 443
 grep -hiE 'connect|heartbeat|timeout' /opt/illumio_ven_data/log/*.log | tail -10
 ```
 
-The logs say *failed* or *timed out*, never *DNS*. The wrong address from `getent` is what proves the cause. Copy one log line and the `getent` result into your notes.
+The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. Copy it and one log line into your notes.
 
-**e) Fix it.** Remove the line, then check the name gives a real PCE address:
+**e) Fix it.** Remove the line, then check it's gone:
 
 ```run
 sed -i '/legacy-proxy/d' /etc/hosts
-getent hosts $P
+cat /etc/hosts
 ```
 
 **f) Prove it.** The port connects and the VEN's test passes. Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
@@ -1035,7 +1029,7 @@ nc -zv -w 5 $P 443
 ```
 
 > [!IMPORTANT]
-> **Remember:** "DNS gives the right address, the system gives the wrong one" means a **local override**: the hosts file (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
+> **Remember:** DNS gives the right address but the workload still connects to the wrong one? Check the **hosts file**, which is read before DNS (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
 
 </details>
 
