@@ -213,3 +213,7 @@ iframe (View all notes is the fallback).
 - **T1/T2 restart the VEN on start (2026-12-11):** lnx-02 stayed Online after T1 - the running VEN keeps its open PCE connection,
   so /etc/hosts (T1) and a new outbound firewall block (T2) only bite on a NEW connection. scenario start now restarts the VEN.
   Same lab, no restart: lnx-02 DID go Offline on its own a bit later (VEN reconnected) - restart kept only to make timing predictable.
+  REVISED same day: a restart is a clean stop -> agent.goodbye -> PCE may use the 15-min Decommission timer instead of 5 min.
+  T1 now cuts the VEN's open 443 connections with `ss -K` (no goodbye) and only restarts if they survive (prints "started (VEN restarted)").
+  T2 still restarts the Windows VEN - TIME IT on the next fresh lab; if ~15 min, drop the restart and say "allow up to 15 minutes".
+  Both untested on a fresh lab.

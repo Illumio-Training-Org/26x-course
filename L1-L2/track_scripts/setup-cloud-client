@@ -494,8 +494,17 @@ TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
-  # restart the VEN so it drops its open PCE connection and looks the name up again (as after a change-window reboot)
-  on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo '192.0.2.10 $PCE_HOST # legacy-proxy' >> /etc/hosts; /opt/illumio_ven/illumio-ven-ctl restart >/dev/null 2>&1; echo started"
+  # The running VEN keeps its open PCE connection, so a hosts change alone only bites when it next reconnects.
+  # Cut its open connections with ss -K (no VEN stop, so no agent.goodbye and the 5-min offline timer applies).
+  # Only if that isn't possible (or it is still connected) fall back to a VEN restart.
+  on_lnx $HOST <<< "P=$PCE_HOST"'
+IPS=$(getent ahostsv4 $P | cut -d" " -f1 | sort -u)
+sed -i "/# legacy-proxy/d" /etc/hosts; echo "192.0.2.10 $P # legacy-proxy" >> /etc/hosts
+vencon() { ss -tnpH state established "( dport = :443 )" | grep -iE "ven|illumio"; }
+IPS="$IPS $(vencon | tr -s " " | cut -d" " -f4 | sed "s/:443\$//; s/^\[::ffff://; s/\]\$//")"
+for ip in $(echo $IPS | tr " " "\n" | sort -u); do ss -K dst $ip dport = 443 >/dev/null 2>&1; done
+sleep 3
+if vencon >/dev/null; then /opt/illumio_ven/illumio-ven-ctl restart >/dev/null 2>&1; echo "started (VEN restarted)"; else echo started; fi'
 }
 do_check() {
   on_lnx $HOST <<< "getent hosts $PCE_HOST | grep -q 192.0.2.10" && fail "lnx-02 still resolves the PCE to the wrong address"
