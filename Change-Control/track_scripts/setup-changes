@@ -283,7 +283,9 @@ let data={entries:[],tracks:[],status:{}},view='log',filt='open',q='';
 const $=s=>document.querySelector(s);
 function el(t,a,...k){const e=document.createElement(t);for(const x in a||{}){if(x==='class')e.className=a[x];else if(x.startsWith('on'))e[x]=a[x];else e.setAttribute(x,a[x]);}for(const c of k)if(c!=null)e.append(c);return e;}
 const me=()=>localStorage.getItem('cc-name')||'';
-async function load(){data=await (await fetch('api/entries')).json();const dl=$('#tracks');dl.replaceChildren(...data.tracks.map(t=>el('option',{value:t})));drawSync();if(view==='log')draw();}
+async function load(auto){data=await (await fetch('api/entries')).json();const dl=$('#tracks');dl.replaceChildren(...data.tracks.map(t=>el('option',{value:t})));drawSync();
+ // the 30-second refresh only redraws the list, and never while someone is writing a Mark as done note
+ if(view==='log'){if(!$('#list'))draw();else if(!auto||!document.querySelector('#list .editing'))drawList();}}
 function drawSync(){const s=data.status,b=$('#sync');
  if(s.pending){b.className='warn';b.textContent='Not synced yet: '+s.pending+' entr'+(s.pending>1?'ies':'y')+' waiting - retrying every 30 s'+(s.error?' ('+s.error+')':'');}
  else if(s.error){b.className='bad';b.textContent='GitHub not reachable: '+s.error;}
@@ -322,7 +324,7 @@ function card(e){const d=e.done;const c=el('div',{class:'card'},
     try{localStorage.setItem('cc-name',nm.value.trim());const r=await post('api/done/'+e.id,{name:nm.value,what:what.value});data.status=r.status;await load();}
     catch(err){msg.className='msg err';msg.textContent=err.message;save.disabled=false;}}},'Save as done');
   box.append(el('label',{},'Your name'),nm,el('label',{},'What was done'),what,save,msg);
-  c.append(el('button',{class:'primary',onclick:ev=>{ev.target.style.display='none';box.style.display='block';}},'Mark as done'),box);}
+  c.append(el('button',{class:'primary',onclick:ev=>{ev.target.style.display='none';box.style.display='block';box.classList.add('editing');}},'Mark as done'),box);}
  return c;}
 function draw(){if(view!=='log')return form(view);const M=$('#main');M.replaceChildren();
  const fb=(k,t)=>el('button',{class:filt===k?'on':'',onclick:()=>{filt=k;draw();}},t);
@@ -345,7 +347,7 @@ function drawList(){const L=$('#list');if(!L)return;const ql=q.toLowerCase();
  L.replaceChildren(...groups.map((g,i)=>{const d=el('details',{class:'month'},el('summary',{},g.label+' ('+g.xs.length+')'),...g.xs.map(card));
   d.open=ql?true:(g.k in monthOpen?monthOpen[g.k]:i<2);d.ontoggle=()=>{if(!ql)monthOpen[g.k]=d.open;};return d;}));}
 const monthOpen={};
-load();setInterval(load,30000);
+load();setInterval(()=>load(true),30000);
 </script></body></html>'''
 
 
