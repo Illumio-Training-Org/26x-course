@@ -962,7 +962,7 @@ scenario start T2
 
 Work in the **lnx-02** tab.
 
-**a) Ask the VEN.** The services are all **running**, but the connectivity test **fails**: the VEN is healthy, the path is broken.
+**a) Ask the VEN.** The services are all **running**, but the connectivity test **fails**: the VEN is healthy, the path is broken. (`check-env` passes too: it only checks the VEN's own configuration, such as the PCE **name** and port, and never connects to the PCE. Only `connectivity-test` tests the path.)
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl status
