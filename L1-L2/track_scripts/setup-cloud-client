@@ -447,9 +447,16 @@ fail() { echo "FAIL - $*"; exit 1; }
 # documented <scenario> <INC>: the ticket in Support Pages (/root/cases/<scenario>.json)
 # has some notes and its status is Resolved. Used last in each L2 check.
 documented() {
-  python3 -c "import json,sys; d=json.load(open('/root/cases/$1.json'))
-sys.exit(0 if d.get('notes','').strip() and d.get('status') == 'Resolved' else 1)" 2>/dev/null \
-    || fail "the fix works - now in Support Pages add your notes to $2 and set its status to Resolved"
+  # say exactly what is missing: notes, the Resolved status, or both
+  local miss
+  miss=$(python3 -c "import json
+try: d=json.load(open('/root/cases/$1.json'))
+except Exception: d={}
+m=[]
+if not d.get('notes','').strip(): m.append('your case notes are empty - write what you found and how you fixed it')
+if d.get('status') != 'Resolved': m.append('set its status to Resolved')
+print(' and '.join(m))" 2>/dev/null)
+  [ -z "$miss" ] || fail "the fix works - now finish $2 in Support Pages: $miss"
 }
 COMMONEOF
 
