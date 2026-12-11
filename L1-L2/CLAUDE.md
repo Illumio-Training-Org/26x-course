@@ -208,3 +208,5 @@ iframe (View all notes is the fallback).
   Established flows survive Full; after idling it drops and can't reconnect (no outbound rule), tab dies though inbound 15778 is OPEN.
   Nathan REJECTED Any->443 outbound (too permissive). Chosen fix: lab text tells learners to set the workload to Selective until
   the tab returns, then back to Full. Possible later: FQDN-based IP list for the agent's hostname (unknown, untested).
+- **Offline timer CONFIRMED 2026-12-11:** fresh lab set 300 s on attempt 1 (08:18) - the 12-10 boot 401s were most likely the raw
+  `["..."]` AUTOACCOUNT values, fixed by /root/.l1l2-env. Retry job kept as a safety net.
