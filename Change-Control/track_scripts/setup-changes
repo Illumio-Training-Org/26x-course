@@ -298,10 +298,10 @@ function form(kind){const M=$('#main');M.replaceChildren();
      title.value='';det.value='';await load();}
    catch(e){msg.className='msg err';msg.textContent=e.message;}btn.disabled=false;}},kind==='request'?'Save request':'Save change made');
  M.append(el('h2',{},kind==='request'?'Request a change':'Record a change made'),
-  kind==='made'?el('p',{class:'meta'},'Finishing an existing request? Use Mark as done on it in the Log instead, so the two are linked.'):null,
+  kind==='made'?el('p',{class:'meta'},'Finishing an existing request? Use Mark as done on it in the Log instead, so the two are linked.'):'',
   el('div',{class:'row'},el('div',{},...nameField()),el('div',{},el('label',{for:'track'},'Track'),track)),
   el('label',{for:'title'},'Change'),title,el('label',{for:'det'},kind==='request'?'Details and reason':'What was done'),det,
-  kind==='request'?el('div',{},el('label',{for:'pri'},'Priority'),pri):null,btn,msg);}
+  kind==='request'?el('div',{},el('label',{for:'pri'},'Priority'),pri):'',btn,msg);}
 function card(e){const d=e.done;const c=el('div',{class:'card'},
   el('div',{class:'top'},el('span',{class:'title'},e.title),el('span',{class:'badge '+(e.status==='done'?'b-done':'b-open')},e.type==='made'?'Made':e.status==='done'?'Done':'Open request'),
    e.type==='request'&&e.status!=='done'&&e.priority?el('span',{class:'badge b-'+e.priority},e.priority):null),
