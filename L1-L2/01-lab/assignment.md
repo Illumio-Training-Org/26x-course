@@ -874,28 +874,221 @@ Work it with CASE:
 📗 L2 - Part 2: VEN-to-PCE communication
 ==========
 
-Two tickets. Use `connectivity-test`, name resolution (`getent hosts` / `nslookup`) and TCP tests (`nc -zv <PCE> 443` / `Test-NetConnection <PCE> -Port 443`) to find where the path breaks.
+To talk to the PCE, a VEN needs three things, **in this order**:
+
+| Step | What the VEN needs | How you check it |
+|---|---|---|
+| 1 | **Name:** the PCE name resolves to the PCE's real address | Linux `getent hosts` / Windows `Resolve-DnsName` |
+| 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
+| 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` (Part 3) |
+
+Each of the two tickets below breaks one of these steps. Work through them **one at a time**, in the order shown. Check the steps in order, and the first one that fails is your cause.
+
+**Before you start**
+
+- lnx-02 and win-02 must be paired and **Online** (Part 1, step 1).
+- **Find your PCE name** in **CloudCLI**. You'll type it into both tickets:
+
+```run
+echo ${AUTOACCOUNT_PCE_FQDN%%:*}
+```
 
 > [!NOTE]
-> Every L2 ticket ends the same way, as T5 did: fix the fault, then document it in **Support Pages** (notes + status **Resolved**) and click **Check my fix**. The check confirms the fix on the workload **and** that the ticket is documented.
+> In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
 
-**Ticket INC-2001 (lnx-02)**
+---
+
+### Ticket INC-2001 (lnx-02): name resolution
+
+*Customer: "lnx-02 stopped talking to the Illumio Console after last night's change window."*
+
+**1) Start the ticket** (CloudCLI):
 
 ```run
 scenario start T1
 ```
 
-**Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+Now work in the **lnx-02** tab.
 
-**Ticket INC-2002 (win-02)**
+**2) Ask the VEN.** First, is the VEN itself running?
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status
+```
+
+All the services are **running**. So the VEN is healthy, and the problem is the path to the PCE. Ask the VEN to test that path:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
+```
+
+It **fails** to reach the PCE.
+
+> [!TIP]
+> **Clue:** a running VEN that can't reach the PCE means one of the three steps above is broken. Start with step 1, the name.
+
+**3) Step 1: the name.** Set your PCE name (replace `<PCE>`), then ask the system what address it uses:
+
+```
+P=<PCE>
+```
+
+```run
+getent hosts $P
+```
+
+Note the address. Now ask the DNS server directly:
+
+```run
+nslookup $P
+```
+
+> [!TIP]
+> **Clue:** compare the two answers. `getent` shows what the system and the VEN really use. `nslookup` asks the DNS server and **skips** local overrides. DNS gives the PCE's real addresses, but the system uses **192.0.2.10**. When they disagree, something **on this workload** is overriding DNS. On Linux, the first place to look is `/etc/hosts`.
+
+**4) Find the override:**
+
+```run
+grep -n "$P" /etc/hosts
+```
+
+There's a line pointing the PCE name at `192.0.2.10`, with the comment `# legacy-proxy`. That matches the ticket: someone added it in "last night's change window".
+
+**5) Confirm the effect.** Step 2 (the port) fails too, because the VEN is knocking on the wrong address:
+
+```run
+nc -zv -w 5 $P 443
+```
+
+It tries `192.0.2.10` and **times out**. Now look at what the VEN logged:
+
+```run
+grep -hiE 'connect|heartbeat|timeout' /opt/illumio_ven_data/log/*.log | tail -10
+```
+
+> [!TIP]
+> **Clue:** the logs say the connection **failed** or **timed out**. They never say *DNS*. The wrong address from `getent` is what proves the cause. Copy one log line and the `getent` result into your notes as evidence.
+
+**6) Fix it.** Remove the bad line, then check the name again. You should now see a real PCE address, not 192.0.2.10:
+
+```run
+sed -i '/legacy-proxy/d' /etc/hosts
+getent hosts $P
+```
+
+**7) Prove it.** The port now connects, and the VEN's own test passes:
+
+```run
+nc -zv -w 5 $P 443
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
+```
+
+The Console may still show lnx-02 **Offline**: the VEN only reconnects on its next try. Restart it to reconnect now, then refresh **Servers and Endpoints → Workloads** after about a minute:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+**8) Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+> [!IMPORTANT]
+> **Remember:** "DNS gives the right address, `getent` gives the wrong one" means a **local override**: the hosts file (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
+
+---
+
+### Ticket INC-2002 (win-02): TCP 443 blocked
+
+*Customer: "Our Windows server win-02 shows offline in the Console. Nothing changed on our side."*
+
+**1) Start the ticket** (CloudCLI):
 
 ```run
 scenario start T2
 ```
 
-**Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+Now work in the **win-02** tab. Watch **Workloads**: win-02 goes **Offline** after about 5 minutes (this lab's offline timer).
+
+**2) Ask the VEN:**
+
+```run
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
+```
+
+All the services are **Running**, so this isn't a stopped VEN (L1 Part 5, Test 2). The problem is the path to the PCE.
+
+**3) Step 1: the name.** Set your PCE name (replace `<PCE>`), then resolve it:
+
+```
+$P = "<PCE>"
+```
+
+```run
+Resolve-DnsName $P -Type A | Format-Table Name,IPAddress
+```
+
+You get the PCE's **real** addresses. Check the hosts file too:
+
+```run
+Select-String -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Pattern $P
+```
+
+Nothing. So the name is fine: **not** the INC-2001 fault. Move on to step 2.
+
+**4) Step 2: the port:**
+
+```run
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+**RemoteAddress** is the **right** address, but **TcpTestSucceeded** is **False**.
+
+> [!TIP]
+> **Clue:** right address, but the port is blocked. Something is filtering the traffic: a network firewall, or a firewall **on the workload itself**. Check the workload first, because that's the part you can see.
+
+**5) Look for a blocking rule.** List the enabled outbound rules that **block** traffic:
+
+```run
+Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Format-Table DisplayName,Enabled,Action
+```
+
+There's one: **Corp Egress Policy 0421**. See what it blocks:
+
+```run
+Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' | Get-NetFirewallPortFilter | Format-Table Protocol,RemotePort
+```
+
+**TCP 443**: every outbound HTTPS connection, including to the PCE.
+
+> [!TIP]
+> **Clue:** "Nothing changed on our side" is very common. The rule's name suggests a **corporate policy**, so another team (security or a GPO) probably pushed it. On a real ticket, don't just delete it: tell the customer which rule blocks the VEN, and ask them to allow TCP 443 to the PCE. That's the **Assign** step of CASE: the fix belongs to the customer.
+
+**6) Fix it.** In this lab you can remove the rule yourself, then test again. You should see **TcpTestSucceeded True**:
+
+```run
+Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421'
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+**7) Prove it.** Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
+
+```run
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
+```
+
+**8) Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+> [!IMPORTANT]
+> **Remember:** **right** address but port 443 **blocked** means a firewall, not DNS. Check the workload's own firewall first, then ask the customer about network firewalls and proxies between it and the PCE.
+
+**Telling the two apart**
+
+| Ticket | Step 1: name | Step 2: port 443 | Cause | Who fixes it |
+|---|---|---|---|---|
+| INC-2001 | **Wrong** address (192.0.2.10) | Times out | Hosts file override | Customer (their change) |
+| INC-2002 | Right address | **Blocked** | Outbound firewall rule | Customer (their policy) |
 
 ---
+
 
 📗 L2 - Part 3: Logs and support reports
 ==========

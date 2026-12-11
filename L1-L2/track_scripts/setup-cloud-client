@@ -515,7 +515,8 @@ do_start() {
   on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; 'started'"
 }
 do_check() {
-  on_win $HOST <<< "if (Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue) { exit 1 }" \
+  # Removed OR disabled both count: on a real ticket the customer may only disable it.
+  on_win $HOST <<< "if (Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue | Where-Object { \$_.Enabled -eq 'True' }) { exit 1 }" \
     || fail "win-02 still cannot reach the PCE on TCP 443"
   online $HOST || fail "TCP 443 looks open, but the VEN is not online yet - give it a heartbeat"
   documented T2 INC-2002
