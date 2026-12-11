@@ -862,7 +862,10 @@ scenario start T5
 2. Rules select workloads by their **labels**. Compare lnx-01's labels with the **scope** of `Support-Lab-Policy`.
 3. Don't trust the Map's **groups**: they can take **15 minutes or more** to redraw after a label change. Click **lnx-01** on the Map and check **Summary → Label Assignment**, or open it under **Servers and Endpoints → Workloads**: both show its **current** labels.
 
-**Useful:** `tail -5 /var/log/app-check.log` (lnx-01) · **Explore → Traffic** · **Servers and Endpoints → Workloads → lnx-01**
+**Useful:**
+- `tail -5 /var/log/app-check.log` (in the **lnx-01** tab): the app's own check, every 30 seconds
+- **Explore → Traffic**: which flows are Allowed or Blocked
+- **Servers and Endpoints → Workloads → lnx-01**: its labels, enforcement and Policy Last Applied
 
 **Finish:** in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -953,7 +956,13 @@ scenario start T2
 2. Ask the system what address it uses for the PCE, then ask the DNS server directly. Do the answers match?
 3. If they don't match, something **on the workload** overrides DNS. On Linux, where do local name overrides live?
 
-**Useful (lnx-02):** `P=<PCE>` · `/opt/illumio_ven/illumio-ven-ctl status` · `... connectivity-test` · `getent hosts $P` · `nslookup $P` · `nc -zv -w 5 $P 443` · logs in `/opt/illumio_ven_data/log/`
+**Useful** (in the **lnx-02** tab). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
+- `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
+- `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: can the VEN reach the PCE? (can take about 2 minutes)
+- `getent hosts <PCE name>`: the address the **system** (and the VEN) uses
+- `nslookup <PCE name>`: the address the **DNS server** gives
+- `nc -zv -w 5 <PCE name> 443`: does TCP 443 connect?
+- `ls /opt/illumio_ven_data/log/`: the VEN's log files
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1040,7 +1049,11 @@ nc -zv -w 5 $P 443
 2. If the name gives the **right** address but the port test fails, something is filtering the traffic. Start with the firewall you can see: the one **on the workload**.
 3. Look for **outbound** rules that **block**. "Nothing changed on our side" often means another team changed something.
 
-**Useful (win-02, PowerShell):** `$P = "<PCE>"` · `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status` · `Resolve-DnsName $P` · `Test-NetConnection $P -Port 443` · `Get-NetFirewallRule`
+**Useful** (in the **win-02** tab, PowerShell). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
+- `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status`: are the VEN's services running?
+- `Resolve-DnsName <PCE name>`: the address DNS gives
+- `Test-NetConnection <PCE name> -Port 443`: does TCP 443 connect?
+- `Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True`: Windows Firewall rules that block outgoing traffic
 
 **Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1132,7 +1145,12 @@ scenario start T3
 2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
 3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
-**Useful (lnx-02):** `P=<PCE>` · `getent hosts $P` · `nc -zv -w 5 $P 443` · `openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify` · `date` · `timedatectl`
+**Useful** (in the **lnx-02** tab). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
+- `getent hosts <PCE name>`: step 1, the name
+- `nc -zv -w 5 <PCE name> 443`: step 2, the port
+- `openssl s_client -connect <PCE name>:443 -servername <PCE name> </dev/null 2>&1 | grep -i verify`: step 3, the certificate
+- `grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5`: certificate errors in the VEN log
+- `date` and `timedatectl`: the clock, and whether time sync is on
 
 **Finish:** in **Support Pages**, open **INC-2003**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1223,7 +1241,11 @@ scenario start T4
 2. In **Troubleshoot → Events**, look for an event from lnx-02 saying it was shutting down.
 3. The VEN runs as a system service. Starting it fixes it **now**, but will it start again after the next reboot?
 
-**Useful (lnx-02):** `/opt/illumio_ven/illumio-ven-ctl status` · `systemctl status illumio-ven` · `systemctl is-enabled illumio-ven` · `tail -20 /opt/illumio_ven_data/log/agentmgr.log`
+**Useful** (in the **lnx-02** tab):
+- `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
+- `systemctl is-enabled illumio-ven`: will the VEN start after a reboot?
+- `tail -20 /opt/illumio_ven_data/log/agentmgr.log`: the VEN's most recent log lines
+- **Troubleshoot → Events** in the Console
 
 **Finish:** in **Support Pages**, open **INC-2004**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1296,7 +1318,11 @@ scenario start T6
 2. Is the rule still there and provisioned? If so, the rule isn't the problem. What decides whether a workload **enforces** its rules?
 3. In **Explore → Traffic**, look at the **Policy Decision** for RDP to win-01. How did it change?
 
-**Useful:** `timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"` (lnx-02) · **Segmentation → Policies** · **Explore → Traffic** · **Servers and Endpoints → Workloads → win-01**
+**Useful:**
+- `timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"` (in the **lnx-02** tab): tests RDP to win-01
+- **Segmentation → Policies → Support-Lab-Policy**: is the Deny Rule there and provisioned?
+- **Servers and Endpoints → Workloads → win-01**: its enforcement mode
+- **Explore → Traffic**: the **Policy Decision** for RDP to win-01
 
 **Finish:** in **Support Pages**, open **INC-2006**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
