@@ -90,15 +90,20 @@ def changelog(entries):
                                                cell(e.get('details')), cell(e.get('priority')), cell(e['name']))
           for e in sorted([r for r in reqs if r.get('status') != 'done'],
                           key=lambda r: ({'High': 0, 'Medium': 1, 'Low': 2}.get(r.get('priority'), 1), r['created']))] or ['| | | _none_ | | | |']
-    L += ['', '## Changes made', '',
-          '| Done | Track | Change | What was done | By | Requested |', '|---|---|---|---|---|---|']
+    L += ['', '## Changes made']
+    month = None
     for e in sorted(made, key=lambda x: (x.get('done') or {}).get('at', x.get('created', '')), reverse=True):
         d = e.get('done') or {}
+        m = d.get('at', e['created'])[:7]
+        if m != month:
+            month = m
+            L += ['', '### ' + time.strftime('%B %Y', time.strptime(m, '%Y-%m')), '',
+                  '| Done | Track | Change | What was done | By | Requested |', '|---|---|---|---|---|---|']
         req = '%s by %s' % (e['created'], e['name']) if e['type'] == 'request' else '-'
         L.append('| %s | %s | %s | %s | %s | %s |' % (cell(d.get('at', e['created'])), cell(e['track']), cell(e['title']),
                                                      cell(d.get('what', e.get('details'))), cell(d.get('name', e['name'])), cell(req)))
     if not made:
-        L.append('| | | _none_ | | | |')
+        L += ['', '_None yet._']
     return '\n'.join(L) + '\n'
 
 
@@ -214,6 +219,8 @@ button.primary:disabled{opacity:.6}.msg{margin-top:10px;font-size:14px}.msg.err{
 .b-open{background:#fff4d6;border-color:#f0d58c}.b-done{background:#e3f6ea;border-color:#9fd9b3}.b-High{background:#fde8e8;border-color:#f3b2ad;font-weight:600}.b-Medium{background:#fff4d6;border-color:#f0d58c}.b-Low{background:#eef1f5;border-color:#cfd6e0}
 .details{white-space:pre-wrap;margin-top:6px}.done{margin-top:8px;padding:8px 10px;background:#f2f8f4;border-radius:6px;white-space:pre-wrap}
 .empty{color:#5b6576;padding:20px 0}
+.month{margin-bottom:8px}.month>summary{cursor:pointer;font-weight:600;font-size:15px;padding:8px 0;border-bottom:2px solid #dde3ea;margin-bottom:10px}
+.sep{font-size:15px;margin:14px 0 10px;padding-bottom:6px;border-bottom:2px solid #dde3ea}
 </style></head><body>
 <header><h1>26.x Change Control</h1><span class="sub">changes requested and changes made &middot; saved to GitHub</span><span class="sp"></span><span id="sync">Checking...</span></header>
 <nav class="tabs"><button data-v="log" class="on">Log</button><button data-v="request">Request a change</button><button data-v="made">Record a change made</button></nav>
@@ -272,8 +279,20 @@ function draw(){if(view!=='log')return form(view);const M=$('#main');M.replaceCh
 function drawList(){const L=$('#list');if(!L)return;const ql=q.toLowerCase();
  const xs=data.entries.filter(e=>filt==='all'||(filt==='open'?(e.type==='request'&&e.status!=='done'):(e.status==='done')))
   .filter(e=>!ql||(e.track+' '+e.title+' '+e.details+' '+e.name+' '+((e.done||{}).what||'')).toLowerCase().includes(ql));
- const rank={High:0,Medium:1,Low:2};if(filt==='open')xs.sort((a,b)=>((rank[a.priority]??1)-(rank[b.priority]??1))||(b.created>a.created?1:-1));
- L.replaceChildren(...(xs.length?xs.map(card):[el('div',{class:'empty'},filt==='open'?'No open requests.':'Nothing here yet.')]));}
+ if(!xs.length){L.replaceChildren(el('div',{class:'empty'},filt==='open'?'No open requests.':'Nothing here yet.'));return;}
+ const groups=[];const add=(k,label,e)=>{let g=groups.find(g=>g.k===k);if(!g){g={k,label,xs:[]};groups.push(g);}g.xs.push(e);};
+ if(filt==='open'){const rank={High:0,Medium:1,Low:2};
+  xs.sort((a,b)=>((rank[a.priority]??1)-(rank[b.priority]??1))||(b.created>a.created?1:-1));
+  xs.forEach(e=>{const p=rank[e.priority]!==undefined?e.priority:'Medium';add(p,p+' priority',e);});
+  L.replaceChildren(...groups.map(g=>el('div',{},el('h3',{class:'sep'},g.label+' ('+g.xs.length+')'),...g.xs.map(card))));return;}
+ // newest first, one collapsible section per month; the newest two months start open
+ const when=e=>(e.status==='done'&&e.done&&e.done.at)||e.created;
+ xs.sort((a,b)=>when(b)>when(a)?1:-1);
+ const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+ xs.forEach(e=>{const w=when(e);add(w.slice(0,7),MON[+w.slice(5,7)-1]+' '+w.slice(0,4),e);});
+ L.replaceChildren(...groups.map((g,i)=>{const d=el('details',{class:'month'},el('summary',{},g.label+' ('+g.xs.length+')'),...g.xs.map(card));
+  d.open=ql?true:(g.k in monthOpen?monthOpen[g.k]:i<2);d.ontoggle=()=>{if(!ql)monthOpen[g.k]=d.open;};return d;}));}
+const monthOpen={};
 load();setInterval(load,30000);
 </script></body></html>'''
 
