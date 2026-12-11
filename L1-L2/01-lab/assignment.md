@@ -841,35 +841,64 @@ In the `check-env` output, note the **PCE fully qualified domain name**, the **P
 
 ---
 
-**3) Ticket: a mislabelled workload**
+**3) Ticket INC-2005 (lnx-01): the app has stopped working**
+
+*Customer: "Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned."*
 
 ```run
 scenario start T5
 ```
 
-Work it with CASE:
+**What you know:** lnx-01 is in **Full**. It was working a minute ago. Nobody provisioned a policy change.
 
-- **Impact:** on **lnx-01**, `tail -5 /var/log/app-check.log`: when did the database check start to **FAIL**? Then confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Blocked**, and so is lnx-02 → lnx-01 on TCP 8080 (the web page). Two things broke, and nobody touched the policy.
-- **What changed:** open lnx-01 under **Servers and Endpoints → Workloads** and compare its **labels** with the scope of `Support-Lab-Policy`. Check its **Policy Last Applied** time against the first failure.
-- **Fix** it in the Console: open **lnx-01** under **Servers and Endpoints → Workloads**, click **Edit**, and set its labels back to exactly these (the same as its `Support-Web` pairing profile):
+**Your task:** find what changed, put it right, prove the app works again, then finish the ticket.
 
-  | Label | Value |
-  |---|---|
-  | Role | **Web** |
-  | Application | **support** |
-  | Environment | **Production** |
-  | Location | **lab** |
+**Clues** (use as few as you can):
+1. In Full, traffic is only allowed if an Allow Rule covers it. What decides which rules cover a workload?
+2. Rules select workloads by their **labels**. Compare lnx-01's labels with the **scope** of `Support-Lab-Policy`.
+3. Don't trust the Map's **groups**: they can take about 15 minutes to redraw. Open lnx-01's own page, or its **Summary** on the Map.
 
-  Pick the existing labels from the list: don't create new ones. **Save**. A label change is applied straight away: there is nothing to provision.
-- **Document** it: in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Useful:** `tail -5 /var/log/app-check.log` (lnx-01) · **Explore → Traffic** · **Servers and Endpoints → Workloads → lnx-01**
+
+**Finish:** in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+**a) Impact.** On **lnx-01**, see when the database check started to fail:
+
+```run
+tail -5 /var/log/app-check.log
+```
+
+Confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Blocked**, and so is lnx-02 → lnx-01 on TCP 8080 (the web page). Two things broke, and nobody touched the policy.
+
+**b) What changed.** Open **Servers and Endpoints → Workloads → lnx-01**. Its labels are now Role **db** and Environment **Development**. `Support-Lab-Policy` is scoped to support / **Production** / lab, so none of its rules cover lnx-01 any more, and in Full everything without a rule is blocked. Its **Policy Last Applied** time matches the first FAIL in the log.
+
+**c) Fix.** On lnx-01's page click **Edit**, and set its labels back to exactly these (the same as its `Support-Web` pairing profile):
+
+| Label | Value |
+|---|---|
+| Role | **Web** |
+| Application | **support** |
+| Environment | **Production** |
+| Location | **lab** |
+
+Pick the existing labels from the list: don't create new ones. **Save**. A label change is applied straight away: there is nothing to provision.
+
+**d) Prove it.** Within a minute, the log shows **OK** again:
+
+```run
+tail -3 /var/log/app-check.log
+```
 
 > [!IMPORTANT]
-> Don't use the Map's **groups** to check labels: they can take **about 15 minutes** to redraw, so lnx-01 may still sit in its old group. The workload's own page (or its **Summary** when you click it on the Map) always shows its **current** labels.
->
-> With its new labels, no rule in `Support-Lab-Policy` covers lnx-01, and it's in Full, so all its traffic is blocked. Your **lnx-01** tab keeps working only because of the lab's `Instruqt Lab Access` ruleset. On a real system, the customer would have lost their management access too.
+> **Remember:** labels are part of the policy. Changing a workload's labels can remove every rule that applied to it, without anyone touching the policy. Your **lnx-01** tab kept working only because of the lab's `Instruqt Lab Access` ruleset: on a real system, the customer would have lost their management access too.
 
+</details>
 
 ---
+
 
 📗 L2 - Part 2: VEN-to-PCE communication
 ==========
@@ -882,12 +911,12 @@ To talk to the PCE, a VEN needs three things, **in this order**:
 | 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
 | 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` (Part 3) |
 
-Each of the two tickets below breaks one of these steps. Work through them **one at a time**, in the order shown. Check the steps in order, and the first one that fails is your cause.
+Each ticket below breaks one of these. Work them **one at a time**. Check the steps in order: the first one that fails is your cause.
 
 **Before you start**
 
 - lnx-02 and win-02 must be paired and **Online** (Part 1, step 1).
-- **Find your PCE name** in **CloudCLI**. You'll type it into both tickets:
+- **Find your PCE name** in **CloudCLI**. You'll type it into each ticket:
 
 ```run
 echo ${AUTOACCOUNT_PCE_FQDN%%:*}
@@ -898,125 +927,126 @@ echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 
 ---
 
-### Ticket INC-2001 (lnx-02): name resolution
+### Ticket INC-2001 (lnx-02)
 
 *Customer: "lnx-02 stopped talking to the Illumio Console after last night's change window."*
-
-**1) Start the ticket** (CloudCLI):
 
 ```run
 scenario start T1
 ```
 
-Now work in the **lnx-02** tab.
+**What you know:** lnx-02 was Online before the change window. Within about 5 minutes the Console shows it **Offline** (this lab's offline timer).
 
-**2) Ask the VEN.** First, is the VEN itself running?
+**Your task:** find which of the three steps is broken and why, fix it, prove the VEN reconnects, then finish the ticket.
+
+**Clues** (use as few as you can):
+1. Is the VEN itself running? If it is, the problem is the path to the PCE.
+2. Ask the system what address it uses for the PCE, then ask the DNS server directly. Do the answers match?
+3. If they don't match, something **on the workload** overrides DNS. On Linux, where do local name overrides live?
+
+**Useful (lnx-02):** `P=<PCE>` · `/opt/illumio_ven/illumio-ven-ctl status` · `... connectivity-test` · `getent hosts $P` · `nslookup $P` · `nc -zv -w 5 $P 443` · logs in `/opt/illumio_ven_data/log/`
+
+**Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+Work in the **lnx-02** tab.
+
+**a) Ask the VEN.** The services are all **running**, but the connectivity test **fails**: the VEN is healthy, the path is broken.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl status
-```
-
-All the services are **running**. So the VEN is healthy, and the problem is the path to the PCE. Ask the VEN to test that path:
-
-```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
-It **fails** to reach the PCE.
-
-> [!TIP]
-> **Clue:** a running VEN that can't reach the PCE means one of the three steps above is broken. Start with step 1, the name.
-
-**3) Step 1: the name.** Set your PCE name (replace `<PCE>`), then ask the system what address it uses:
+**b) Step 1, the name.** Set your PCE name (replace `<PCE>`):
 
 ```
 P=<PCE>
 ```
 
+Ask the system, then the DNS server:
+
 ```run
 getent hosts $P
-```
-
-Note the address. Now ask the DNS server directly:
-
-```run
 nslookup $P
 ```
 
-> [!TIP]
-> **Clue:** compare the two answers. `getent` shows what the system and the VEN really use. `nslookup` asks the DNS server and **skips** local overrides. DNS gives the PCE's real addresses, but the system uses **192.0.2.10**. When they disagree, something **on this workload** is overriding DNS. On Linux, the first place to look is `/etc/hosts`.
+`getent` (what the system and the VEN use) says **192.0.2.10**. `nslookup` (the DNS server, which skips local overrides) gives the PCE's real addresses. They disagree, so something on lnx-02 overrides DNS.
 
-**4) Find the override:**
+**c) Find the override:**
 
 ```run
 grep -n "$P" /etc/hosts
 ```
 
-There's a line pointing the PCE name at `192.0.2.10`, with the comment `# legacy-proxy`. That matches the ticket: someone added it in "last night's change window".
+A line points the PCE name at `192.0.2.10`, with the comment `# legacy-proxy`: added in "last night's change window".
 
-**5) Confirm the effect.** Step 2 (the port) fails too, because the VEN is knocking on the wrong address:
+**d) Evidence.** The port test times out, because it tries the wrong address, and the logs show the failed connections:
 
 ```run
 nc -zv -w 5 $P 443
-```
-
-It tries `192.0.2.10` and **times out**. Now look at what the VEN logged:
-
-```run
 grep -hiE 'connect|heartbeat|timeout' /opt/illumio_ven_data/log/*.log | tail -10
 ```
 
-> [!TIP]
-> **Clue:** the logs say the connection **failed** or **timed out**. They never say *DNS*. The wrong address from `getent` is what proves the cause. Copy one log line and the `getent` result into your notes as evidence.
+The logs say *failed* or *timed out*, never *DNS*. The wrong address from `getent` is what proves the cause. Copy one log line and the `getent` result into your notes.
 
-**6) Fix it.** Remove the bad line, then check the name again. You should now see a real PCE address, not 192.0.2.10:
+**e) Fix it.** Remove the line, then check the name gives a real PCE address:
 
 ```run
 sed -i '/legacy-proxy/d' /etc/hosts
 getent hosts $P
 ```
 
-**7) Prove it.** The port now connects, and the VEN's own test passes:
+**f) Prove it.** The port connects and the VEN's test passes. Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
 
 ```run
 nc -zv -w 5 $P 443
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
-```
-
-The Console may still show lnx-02 **Offline**: the VEN only reconnects on its next try. Restart it to reconnect now, then refresh **Servers and Endpoints → Workloads** after about a minute:
-
-```run
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-**8) Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
-
 > [!IMPORTANT]
-> **Remember:** "DNS gives the right address, `getent` gives the wrong one" means a **local override**: the hosts file (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
+> **Remember:** "DNS gives the right address, the system gives the wrong one" means a **local override**: the hosts file (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
+
+</details>
 
 ---
 
-### Ticket INC-2002 (win-02): TCP 443 blocked
+### Ticket INC-2002 (win-02)
 
 *Customer: "Our Windows server win-02 shows offline in the Console. Nothing changed on our side."*
-
-**1) Start the ticket** (CloudCLI):
 
 ```run
 scenario start T2
 ```
 
-Now work in the **win-02** tab. Watch **Workloads**: win-02 goes **Offline** after about 5 minutes (this lab's offline timer).
+**What you know:** win-02 goes **Offline** in the Console within about 5 minutes. The customer says nothing changed.
 
-**2) Ask the VEN:**
+**Your task:** find which of the three steps is broken and why, fix it, prove the VEN reconnects, then finish the ticket.
+
+**Clues** (use as few as you can):
+1. Check the steps in order. Is the name right this time?
+2. If the name gives the **right** address but the port test fails, something is filtering the traffic. Start with the firewall you can see: the one **on the workload**.
+3. Look for **outbound** rules that **block**. "Nothing changed on our side" often means another team changed something.
+
+**Useful (win-02, PowerShell):** `$P = "<PCE>"` · `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status` · `Resolve-DnsName $P` · `Test-NetConnection $P -Port 443` · `Get-NetFirewallRule`
+
+**Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+Work in the **win-02** tab.
+
+**a) Ask the VEN.** All the services are **Running**, so this isn't a stopped VEN. The path is the problem.
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
 ```
 
-All the services are **Running**, so this isn't a stopped VEN (L1 Part 5, Test 2). The problem is the path to the PCE.
-
-**3) Step 1: the name.** Set your PCE name (replace `<PCE>`), then resolve it:
+**b) Step 1, the name.** Set your PCE name (replace `<PCE>`):
 
 ```
 $P = "<PCE>"
@@ -1024,68 +1054,45 @@ $P = "<PCE>"
 
 ```run
 Resolve-DnsName $P -Type A | Format-Table Name,IPAddress
-```
-
-You get the PCE's **real** addresses. Check the hosts file too:
-
-```run
 Select-String -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Pattern $P
 ```
 
-Nothing. So the name is fine: **not** the INC-2001 fault. Move on to step 2.
+The real addresses, and nothing in the hosts file. The name is fine: not the INC-2001 fault.
 
-**4) Step 2: the port:**
+**c) Step 2, the port:**
 
 ```run
 Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-**RemoteAddress** is the **right** address, but **TcpTestSucceeded** is **False**.
+The **right** address, but **TcpTestSucceeded: False**. Something is filtering the traffic.
 
-> [!TIP]
-> **Clue:** right address, but the port is blocked. Something is filtering the traffic: a network firewall, or a firewall **on the workload itself**. Check the workload first, because that's the part you can see.
-
-**5) Look for a blocking rule.** List the enabled outbound rules that **block** traffic:
+**d) Find the blocking rule.** List the enabled outbound rules that block, then see what this one blocks:
 
 ```run
 Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Format-Table DisplayName,Enabled,Action
-```
-
-There's one: **Corp Egress Policy 0421**. See what it blocks:
-
-```run
 Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' | Get-NetFirewallPortFilter | Format-Table Protocol,RemotePort
 ```
 
-**TCP 443**: every outbound HTTPS connection, including to the PCE.
+**Corp Egress Policy 0421** blocks outbound **TCP 443**: every HTTPS connection, including to the PCE. The name suggests a corporate policy pushed by another team. On a real ticket, don't just delete it: tell the customer which rule blocks the VEN and ask them to allow TCP 443 to the PCE. That's the **Assign** step of CASE.
 
-> [!TIP]
-> **Clue:** "Nothing changed on our side" is very common. The rule's name suggests a **corporate policy**, so another team (security or a GPO) probably pushed it. On a real ticket, don't just delete it: tell the customer which rule blocks the VEN, and ask them to allow TCP 443 to the PCE. That's the **Assign** step of CASE: the fix belongs to the customer.
-
-**6) Fix it.** In this lab you can remove the rule yourself, then test again. You should see **TcpTestSucceeded True**:
+**e) Fix it.** In this lab, remove the rule yourself (disabling it works too), then test again. You should see **TcpTestSucceeded: True**:
 
 ```run
 Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421'
 Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-**7) Prove it.** Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
+**f) Prove it.** Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
 ```
 
-**8) Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
-
 > [!IMPORTANT]
 > **Remember:** **right** address but port 443 **blocked** means a firewall, not DNS. Check the workload's own firewall first, then ask the customer about network firewalls and proxies between it and the PCE.
 
-**Telling the two apart**
-
-| Ticket | Step 1: name | Step 2: port 443 | Cause | Who fixes it |
-|---|---|---|---|---|
-| INC-2001 | **Wrong** address (192.0.2.10) | Times out | Hosts file override | Customer (their change) |
-| INC-2002 | Right address | **Blocked** | Outbound firewall rule | Customer (their policy) |
+</details>
 
 ---
 
@@ -1093,37 +1100,168 @@ Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 📗 L2 - Part 3: Logs and support reports
 ==========
 
-Two more tickets. This time the logs lead you there.
+Two more tickets. This time the **logs** lead you to the cause. On Linux the VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`); on Windows, in `C:\ProgramData\Illumio\log`.
+
+For each ticket, correlate the log timestamps with the ticket: what's the **first** error after things broke? Generate a support report (as in L1 Part 3) and put the important log lines in your notes.
+
+---
+
+### Ticket INC-2003 (lnx-02)
+
+*Customer: "lnx-02 was restored from an old snapshot this morning and now the VEN can't connect."*
 
 ```run
 scenario start T3
 ```
 
-On the affected workload:
+**What you know:** the VEN is installed and was working. Since the restore, it can't connect, and the Console shows lnx-02 **Offline** within about 5 minutes.
 
-```run
-ls -la /opt/illumio_ven_data/log/
-```
-```run
-grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -20
-grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -20
-```
+**Your task:** find the cause in the logs, fix it, prove the VEN reconnects, then finish the ticket.
 
-On Windows the logs are in `C:\ProgramData\Illumio\log`.
+**Clues** (use as few as you can):
+1. Work the three steps from Part 2: name, port, certificate. Which is the first to fail?
+2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
+3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
-- Correlate the log timestamps with the ticket. What's the first error after things broke?
-- Generate a support report, as in L1 Part 3, and check it was created.
-- Add the important log lines to the ticket's notes in **Support Pages**.
+**Useful (lnx-02):** `P=<PCE>` · `getent hosts $P` · `nc -zv -w 5 $P 443` · `openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify` · `date` · `timedatectl`
 
 **Finish:** in **Support Pages**, open **INC-2003**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
-**Then the next ticket, INC-2004 (lnx-02):**
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+Work in the **lnx-02** tab. Set your PCE name (replace `<PCE>`):
+
+```
+P=<PCE>
+```
+
+**a) Steps 1 and 2 are fine.** The name gives a real PCE address, and the port connects:
+
+```run
+getent hosts $P
+nc -zv -w 5 $P 443
+```
+
+**b) Step 3, the certificate:**
+
+```run
+openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+```
+
+`Verify return code: 10 (certificate has expired)`. The PCE's certificate is valid, so look at the other side of the check: the workload's clock.
+
+**c) The logs.** The first certificate error after the restore, and the timestamps on the lines:
+
+```run
+grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
+```
+
+`SSL handshake did not complete successfully; error = certificate has expired (10)`, and the log lines are dated **years in the future**.
+
+**d) The clock:**
+
+```run
+date
+timedatectl
+```
+
+The date is about **3 years ahead**, `System clock synchronized: no`, and `NTP service: inactive`. Time sync was switched off, so the wrong clock was never corrected. To this workload, the PCE's certificate looks expired.
+
+**e) Fix it.** Turn time sync back on, step the clock, and check the date is today. If it isn't yet, wait 10 seconds and run `chronyc makestep` again:
+
+```run
+systemctl enable --now chronyd
+timedatectl set-ntp true
+chronyc makestep
+date
+```
+
+**f) Prove it.** The certificate check now passes (`Verify return code: 0 (ok)`). Restart the VEN so it reconnects, then refresh **Workloads** after about a minute:
+
+```run
+openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+**g) Evidence.** Generate a support report for the ticket:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport
+```
+
+> [!IMPORTANT]
+> **Remember:** "certificate has expired" when the certificate is fine means **check the clock first**. Restored snapshots, paused VMs and broken NTP are the usual causes. Log timestamps in the future are the giveaway.
+
+</details>
+
+---
+
+### Ticket INC-2004 (lnx-02)
+
+*Customer: "Policy changes aren't reaching lnx-02 any more, and the Console says it's offline."*
 
 ```run
 scenario start T4
 ```
 
+**What you know:** this one is slower to show in the Console. lnx-02 stays **Online** for about **15 minutes** before it shows **Offline** (you saw why in L1 Part 5, Test 2). You don't have to wait: start on the workload.
+
+**Your task:** find the cause, fix it so it **stays** fixed after a reboot, prove the VEN is back, then finish the ticket.
+
+**Clues** (use as few as you can):
+1. Before checking the path to the PCE, check the VEN itself. Is it running?
+2. In **Troubleshoot → Events**, look for an event from lnx-02 saying it was shutting down.
+3. The VEN runs as a system service. Starting it fixes it **now**, but will it start again after the next reboot?
+
+**Useful (lnx-02):** `/opt/illumio_ven/illumio-ven-ctl status` · `systemctl status illumio-ven` · `systemctl is-enabled illumio-ven` · `tail -20 /opt/illumio_ven_data/log/agentmgr.log`
+
 **Finish:** in **Support Pages**, open **INC-2004**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+Work in the **lnx-02** tab.
+
+**a) Is the VEN running?**
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status
+```
+
+The services are **stopped**. That's why policy can't reach it: there's nothing running to receive it.
+
+**b) The Console.** **Troubleshoot → Events** shows an **`agent.goodbye`** event from lnx-02 (*Workload shutdown*). A stopped VEN tells the PCE it's going, so the PCE waits about 15 minutes before showing it **Offline**.
+
+**c) Will it come back by itself?**
+
+```run
+systemctl is-enabled illumio-ven
+```
+
+**disabled**: someone stopped the VEN **and** turned off its start at boot. Starting it alone would only fix it until the next reboot.
+
+**d) When did it stop?** The last lines of the log show the shutdown time, for your notes:
+
+```run
+tail -20 /opt/illumio_ven_data/log/agentmgr.log
+```
+
+**e) Fix it.** Enable it at boot, start it, and check:
+
+```run
+systemctl enable illumio-ven
+/opt/illumio_ven/illumio-ven-ctl start
+/opt/illumio_ven/illumio-ven-ctl status
+systemctl is-enabled illumio-ven
+```
+
+All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **Online** within about a minute.
+
+> [!IMPORTANT]
+> **Remember:** always check the VEN is running **before** testing the network. And check it's **enabled** at boot: a VEN that's running but disabled is a ticket waiting for the next reboot.
+
+</details>
 
 ---
 
@@ -1132,18 +1270,61 @@ scenario start T4
 
 Is it policy, or is it the product?
 
+### Ticket INC-2006 (win-01)
+
+*Customer: "Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through."*
+
 ```run
 scenario start T6
 ```
 
-- **Explore → Traffic**: Destination `win-01`, Service RDP. What's the Policy Decision, and how did it change?
-- **Workload status:** check win-01's enforcement mode and policy sync state.
-- **Policy Check:** check lnx-02 → win-01 on TCP 3389. Which rule should apply?
-- **Decision:** is this a configuration problem the partner fixes, or a product issue for Illumio Support?
+**What you know:** the Deny Rule for RDP to `db` is in `Support-Lab-Policy` and was working in Part 1: lnx-02's RDP test said **BLOCKED**.
+
+**Your task:** prove whether RDP really gets through, find out why the rule isn't working, decide whether it's a configuration problem or a product issue for Illumio Support, fix it, then finish the ticket.
+
+**Clues** (use as few as you can):
+1. Reproduce it first: test RDP to win-01 from **lnx-02**.
+2. Is the rule still there and provisioned? If so, the rule isn't the problem. What decides whether a workload **enforces** its rules?
+3. In **Explore → Traffic**, look at the **Policy Decision** for RDP to win-01. How did it change?
+
+**Useful:** `timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"` (lnx-02) · **Segmentation → Policies** · **Explore → Traffic** · **Servers and Endpoints → Workloads → win-01**
 
 **Finish:** in **Support Pages**, open **INC-2006**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+**a) Reproduce it.** In the **lnx-02** tab:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+**OPEN**: the customer is right.
+
+**b) The rule.** **Segmentation → Policies → Support-Lab-Policy**: the Deny Rule (Any → db, TCP 3389) is still there, enabled and provisioned. The rule is fine.
+
+**c) The workload.** **Servers and Endpoints → Workloads → win-01**: its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
+
+**d) The evidence.** **Explore → Traffic**, Destination `win-01`, Service RDP: the newest flows show **Unenforced Deny**. The rule matches, but nothing enforces it.
+
+**e) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
+
+**f) Fix it.** Set **win-01** back to **Selective**. Wait for its **Policy Sync** to show **Active**, then test again from **lnx-02**:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+**BLOCKED** again.
+
+> [!IMPORTANT]
+> **Remember:** "the rule is there but traffic gets through" usually means the **destination isn't enforcing**. Check its enforcement mode and Policy Sync before you suspect the product.
+
+</details>
+
 ---
+
 
 📗 L2 - Part 5: Build and escalate a complete case
 ==========

@@ -199,3 +199,8 @@ iframe (View all notes is the fallback).
   L2 Parts 2-4 text: each ticket ends with "Finish: in Support Pages ... Resolved ... Check my fix" (no `scenario check`
   run blocks). INC-1001 (`check install`) now the same (Nathan: "they should all be the same"): `documented install INC-1001`;
   L1 Part 4 ends with Check my fix (no `scenario check install` block).
+- **L2 ticket format (Nathan 2026-12-11):** every L2 ticket (T5, T1, T2, T3, T4, T6) = customer quote, `scenario start`,
+  **What you know**, **Your task**, 3 graded **Clues**, **Useful** commands, **Finish** (Support Pages + Check my fix),
+  then a collapsed `<details>` "🔓 Walkthrough: step-by-step fix" with the full guided fix and a Remember box.
+  Untested: whether Instruqt renders ```run blocks inside <details> (tables inside <details> work: SIEM labs, L1 Part 4).
+  T4 walkthrough assumes the systemd unit is `illumio-ven` (as the T4 script does) - unverified on Rocky 9 VEN 25.2.
