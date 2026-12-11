@@ -1,10 +1,12 @@
 ---
 slug: change-control
+id: 6kkrknxidrox
 type: challenge
 title: Change Control
 teaser: Record a change you want, or a change you made, to the 26.x content
 tabs:
-- title: Change Control
+- id: pua8pmy2u6vi
+  title: Change Control
   type: service
   hostname: changes
   path: /
