@@ -1004,14 +1004,19 @@ cat /etc/hosts
 
 The last line points the PCE name at **`192.0.2.10`**, with the comment `# legacy-proxy`: added in "last night's change window". Because the hosts file wins, the VEN uses that address, and nothing answers there.
 
-**d) Evidence.** The port test times out, because it tries the wrong address, and the logs show the failed connections:
+**d) Evidence.** The port test times out (`Ncat: TIMEOUT.`), because it tries the wrong address:
 
 ```run
 nc -zv -w 5 $P 443
-grep -hiE 'connect|heartbeat|timeout' /opt/illumio_ven_data/log/*.log | tail -10
 ```
 
-The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. Copy it and one log line into your notes.
+The VEN's most recent errors and warnings, from all its logs, in time order:
+
+```run
+grep -hE 'ERROR|WARNING' /opt/illumio_ven_data/log/*.log | sort | tail -5
+```
+
+Look for `Connection timed out after 60002 milliseconds` and `ConnMgr: DIRECT connection failed`: the VEN keeps trying to reach the PCE and getting no answer. The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. Copy it and one log line into your notes.
 
 **e) Fix it.** Remove the line, then check it's gone:
 
