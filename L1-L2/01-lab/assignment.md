@@ -1026,7 +1026,7 @@ The VEN's most recent errors and warnings, from all its logs, in time order:
 grep -hE 'ERROR|WARNING' /opt/illumio_ven_data/log/*.log | sort | tail -5
 ```
 
-Look for `Connection timed out after 60002 milliseconds` and `ConnMgr: DIRECT connection failed`: the VEN keeps trying to reach the PCE and getting no answer. The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. Copy it and one log line into your notes.
+Look for `Connection timed out after 60002 milliseconds` and `ConnMgr: DIRECT connection failed`: the VEN keeps trying to reach the PCE and getting no answer. The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. The hosts file line, the side-by-side comparison and one log line would be useful information to add to the support ticket.
 
 **e) Fix it.** Remove the line, then check it's gone:
 
