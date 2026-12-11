@@ -964,6 +964,8 @@ Work in the **lnx-02** tab.
 
 **a) Ask the VEN.** The services are all **running**, but the connectivity test **fails**: the VEN is healthy, the path is broken. (`check-env` passes too: it only checks the VEN's own configuration, such as the PCE **name** and port, and never connects to the PCE. Only `connectivity-test` tests the path.)
 
+`connectivity-test` can take **about 2 minutes** before it prints `Failed connectivity test with PCE.` That's a clue too: it's waiting for answers that never come (**time-outs**). A fast failure, such as *connection refused*, would mean something answered and said no.
+
 ```run
 /opt/illumio_ven/illumio-ven-ctl status
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
