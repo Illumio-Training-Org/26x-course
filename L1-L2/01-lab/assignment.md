@@ -1035,13 +1035,15 @@ sed -i '/legacy-proxy/d' /etc/hosts
 cat /etc/hosts
 ```
 
-**f) Prove it.** The port connects and the VEN's test passes. Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
+**f) Prove it.** The port connects and the VEN's test passes. Then restart the VEN so it reconnects now:
 
 ```run
 nc -zv -w 5 $P 443
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
+
+**g) Check the Console.** Open **Servers and Endpoints → Workloads → lnx-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
 
 > [!IMPORTANT]
 > **Remember:** DNS gives the right address but the workload still connects to the wrong one? Check the **hosts file**, which is read before DNS (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
@@ -1121,11 +1123,13 @@ Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421'
 Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-**f) Prove it.** Restart the VEN so it reconnects now, then refresh **Workloads** after about a minute:
+**f) Prove it.** Restart the VEN so it reconnects now:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
 ```
+
+**g) Check the Console.** Open **Servers and Endpoints → Workloads → win-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
 
 > [!IMPORTANT]
 > **Remember:** **right** address but port 443 **blocked** means a firewall, not DNS. Check the workload's own firewall first, then ask the customer about network firewalls and proxies between it and the PCE.
@@ -1222,14 +1226,16 @@ chronyc makestep
 date
 ```
 
-**f) Prove it.** The certificate check now passes (`Verify return code: 0 (ok)`). Restart the VEN so it reconnects, then refresh **Workloads** after about a minute:
+**f) Prove it.** The certificate check now passes (`Verify return code: 0 (ok)`). Restart the VEN so it reconnects:
 
 ```run
 openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-**g) Evidence.** Generate a support report for the ticket:
+**g) Check the Console.** Open **Servers and Endpoints → Workloads → lnx-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
+
+**h) Evidence.** Generate a support report for the ticket:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport
