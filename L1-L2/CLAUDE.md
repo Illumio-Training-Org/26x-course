@@ -210,3 +210,5 @@ iframe (View all notes is the fallback).
   the tab returns, then back to Full. Possible later: FQDN-based IP list for the agent's hostname (unknown, untested).
 - **Offline timer CONFIRMED 2026-12-11:** fresh lab set 300 s on attempt 1 (08:18) - the 12-10 boot 401s were most likely the raw
   `["..."]` AUTOACCOUNT values, fixed by /root/.l1l2-env. Retry job kept as a safety net.
+- **T1/T2 restart the VEN on start (2026-12-11):** lnx-02 stayed Online after T1 - the running VEN keeps its open PCE connection,
+  so /etc/hosts (T1) and a new outbound firewall block (T2) only bite on a NEW connection. scenario start now restarts the VEN.

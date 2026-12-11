@@ -494,7 +494,8 @@ TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
-  on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo '192.0.2.10 $PCE_HOST # legacy-proxy' >> /etc/hosts; echo started"
+  # restart the VEN so it drops its open PCE connection and looks the name up again (as after a change-window reboot)
+  on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo '192.0.2.10 $PCE_HOST # legacy-proxy' >> /etc/hosts; /opt/illumio_ven/illumio-ven-ctl restart >/dev/null 2>&1; echo started"
 }
 do_check() {
   on_lnx $HOST <<< "getent hosts $PCE_HOST | grep -q 192.0.2.10" && fail "lnx-02 still resolves the PCE to the wrong address"
@@ -512,7 +513,8 @@ TICKET="INC-2002 (win-02): \"Our Windows server win-02 shows offline in the Cons
 NEEDS="win-02 paired"
 do_start() {
   online $HOST || fail "pair win-02 first"
-  on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; 'started'"
+  # firewall rules only block NEW connections: restart the VEN so its open PCE connection is dropped
+  on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; & 'C:\\Program Files\\Illumio\\illumio-ven-ctl.exe' restart | Out-Null; 'started'"
 }
 do_check() {
   # Removed OR disabled both count: on a real ticket the customer may only disable it.
