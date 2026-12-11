@@ -860,7 +860,7 @@ scenario start T5
 **Clues** (use as few as you can):
 1. In Full, traffic is only allowed if an Allow Rule covers it. What decides which rules cover a workload?
 2. Rules select workloads by their **labels**. Compare lnx-01's labels with the **scope** of `Support-Lab-Policy`.
-3. Don't trust the Map's **groups**: they can take about 15 minutes to redraw. Open lnx-01's own page, or its **Summary** on the Map.
+3. Don't use the **Map** for this: it can take **15 minutes or more** to show a label change. Open lnx-01 under **Servers and Endpoints → Workloads**: its own page always shows its **current** labels.
 
 **Useful:** `tail -5 /var/log/app-check.log` (lnx-01) · **Explore → Traffic** · **Servers and Endpoints → Workloads → lnx-01**
 
@@ -877,7 +877,7 @@ tail -5 /var/log/app-check.log
 
 Confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Blocked**, and so is lnx-02 → lnx-01 on TCP 8080 (the web page). Two things broke, and nobody touched the policy.
 
-**b) What changed.** Open **Servers and Endpoints → Workloads → lnx-01**. Its labels are now Role **db** and Environment **Development**. `Support-Lab-Policy` is scoped to support / **Production** / lab, so none of its rules cover lnx-01 any more, and in Full everything without a rule is blocked. Its **Policy Last Applied** time matches the first FAIL in the log.
+**b) What changed.** Open **Servers and Endpoints → Workloads → lnx-01**. Its labels are now Role **DB** and Environment **Development**. (The Map may still show lnx-01 in its old Web / Production group for 15 minutes or more: the workload's page is the one to trust.) `Support-Lab-Policy` is scoped to support / **Production** / lab, so none of its rules cover lnx-01 any more, and in Full everything without a rule is blocked. Its **Policy Last Applied** time matches the first FAIL in the log.
 
 **c) Fix.** On lnx-01's page click **Edit**, and set its labels back to exactly these (the same as its `Support-Web` pairing profile):
 
