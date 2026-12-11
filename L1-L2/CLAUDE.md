@@ -203,4 +203,4 @@ iframe (View all notes is the fallback).
   **What you know**, **Your task**, 3 graded **Clues**, **Useful** commands, **Finish** (Support Pages + Check my fix),
   then a collapsed `<details>` "🔓 Walkthrough: step-by-step fix" with the full guided fix and a Remember box.
   CONFIRMED 2026-12-11 (Nathan screenshot): ```run blocks inside <details> render with copy + run buttons.
-  T4 walkthrough assumes the systemd unit is `illumio-ven` (as the T4 script does) - unverified on Rocky 9 VEN 25.2.
+  CONFIRMED 2026-12-11: the systemd unit is `illumio-ven` (`systemctl is-enabled illumio-ven` -> enabled on lnx-01).
