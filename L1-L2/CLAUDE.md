@@ -202,5 +202,5 @@ iframe (View all notes is the fallback).
 - **L2 ticket format (Nathan 2026-12-11):** every L2 ticket (T5, T1, T2, T3, T4, T6) = customer quote, `scenario start`,
   **What you know**, **Your task**, 3 graded **Clues**, **Useful** commands, **Finish** (Support Pages + Check my fix),
   then a collapsed `<details>` "🔓 Walkthrough: step-by-step fix" with the full guided fix and a Remember box.
-  Untested: whether Instruqt renders ```run blocks inside <details> (tables inside <details> work: SIEM labs, L1 Part 4).
+  CONFIRMED 2026-12-11 (Nathan screenshot): ```run blocks inside <details> render with copy + run buttons.
   T4 walkthrough assumes the systemd unit is `illumio-ven` (as the T4 script does) - unverified on Rocky 9 VEN 25.2.
