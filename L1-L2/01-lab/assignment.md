@@ -960,7 +960,7 @@ scenario start T2
 - `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
 - `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: can the VEN reach the PCE? (can take about 2 minutes)
 - `getent hosts <PCE name>`: the address the **system** (and the VEN) uses
-- `nslookup <PCE name>`: the address the **DNS server** gives
+- `dig +short <PCE name>`: the addresses the **DNS server** gives
 - `nc -zv -w 5 <PCE name> 443`: does TCP 443 connect?
 - `ls /opt/illumio_ven_data/log/`: the VEN's log files
 
@@ -980,20 +980,27 @@ Work in the **lnx-02** tab.
 /opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
-**b) Step 1, the name.** Set your PCE name (replace `<PCE>`):
-
-```
-P=<PCE>
-```
-
-Ask the system, then the DNS server:
+**b) Step 1, the name.** Put the PCE name in `P`, read from the VEN's own configuration (the same line `check-env` showed):
 
 ```run
-getent hosts $P
-nslookup $P
+P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
 ```
 
-`getent` (what the system and the VEN use) says **192.0.2.10**. `nslookup` (the DNS server, which skips local overrides) gives the PCE's real addresses. They disagree, so something on lnx-02 overrides DNS.
+You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=<PCE name>`.
+
+Ask the **system** which address it uses:
+
+```run
+getent hosts ${P:?set P first}
+```
+
+Then ask the **DNS server**:
+
+```run
+dig +short ${P:?set P first}
+```
+
+`getent` (what the system and the VEN use) says **192.0.2.10**. `dig` asks the DNS server directly, skipping local overrides: it shows the PCE's name is an alias for a Cloudflare name (`...cdn.cloudflare.net.`), then the **real** addresses. They disagree, so something on lnx-02 overrides DNS.
 
 **c) Find the override:**
 
@@ -1068,10 +1075,10 @@ Work in the **win-02** tab.
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
 ```
 
-**b) Step 1, the name.** Set your PCE name (replace `<PCE>`):
+**b) Step 1, the name.** Set your PCE name: replace `<PCE name>` with yours, keeping the quotes (for example `$P = "partner100.illum.io"`):
 
 ```
-$P = "<PCE>"
+$P = "<PCE name>"
 ```
 
 ```run
@@ -1157,16 +1164,18 @@ scenario start T3
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
 
-Work in the **lnx-02** tab. Set your PCE name (replace `<PCE>`):
+Work in the **lnx-02** tab. Put the PCE name in `P`, read from the VEN's own configuration:
 
+```run
+P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
 ```
-P=<PCE>
-```
+
+You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=<PCE name>`.
 
 **a) Steps 1 and 2 are fine.** The name gives a real PCE address, and the port connects:
 
 ```run
-getent hosts $P
+getent hosts ${P:?set P first}
 nc -zv -w 5 $P 443
 ```
 
