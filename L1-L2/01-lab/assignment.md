@@ -994,7 +994,7 @@ Ask the **DNS server**:
 nslookup ${P:?set P first}
 ```
 
-DNS is fine: the PCE name is an alias for a Cloudflare name (`...cdn.cloudflare.net`), with the PCE's **real** addresses under it.
+Ignore the `Server:` / `Address: ...#53` lines at the top: that's the DNS server you asked. The answer is under **Non-authoritative answer**: the PCE name is an alias for a Cloudflare name, and the **`Address:`** lines under it are the PCE's **real** addresses. Note them.
 
 **c) The hosts file.** Linux checks this file **before** DNS:
 
@@ -1002,7 +1002,17 @@ DNS is fine: the PCE name is an alias for a Cloudflare name (`...cdn.cloudflare.
 cat /etc/hosts
 ```
 
-The last line points the PCE name at **`192.0.2.10`**, with the comment `# legacy-proxy`: added in "last night's change window". Because the hosts file wins, the VEN uses that address, and nothing answers there.
+Look for your PCE name: the last line points it at **`192.0.2.10`**, with the comment `# legacy-proxy` (added in "last night's change window"). That's **not** one of the addresses DNS gave.
+
+**Compare them side by side**, plus the address lnx-02 actually uses:
+
+```run
+echo "DNS server says:   $(nslookup $P | awk '/^Address/ && !/#/ {print $2}' | xargs)"
+echo "Hosts file says:   $(awk -v p="$P" '$2==p {print $1}' /etc/hosts)"
+echo "lnx-02 connects to: $(getent hosts $P | awk '{print $1}')"
+```
+
+DNS and the hosts file **disagree**, and lnx-02 connects to the **hosts file's** address, `192.0.2.10`, where nothing answers. That's the fault: DNS is working, but a local entry overrides it.
 
 **d) Evidence.** The port test times out (`Ncat: TIMEOUT.`), because it tries the wrong address:
 
