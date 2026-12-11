@@ -212,3 +212,4 @@ iframe (View all notes is the fallback).
   `["..."]` AUTOACCOUNT values, fixed by /root/.l1l2-env. Retry job kept as a safety net.
 - **T1/T2 restart the VEN on start (2026-12-11):** lnx-02 stayed Online after T1 - the running VEN keeps its open PCE connection,
   so /etc/hosts (T1) and a new outbound firewall block (T2) only bite on a NEW connection. scenario start now restarts the VEN.
+  Same lab, no restart: lnx-02 DID go Offline on its own a bit later (VEN reconnected) - restart kept only to make timing predictable.
