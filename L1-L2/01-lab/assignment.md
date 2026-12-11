@@ -816,7 +816,11 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Al
 - Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
 
 > [!NOTE]
-> **Management access.** In Full, anything without an Allow Rule is blocked, and that includes the tools you use to manage the workload. In this lab, a ruleset named **`Instruqt Lab Access - do not change`** is already in place: it allows Instruqt's `sandbox-agent` (TCP 15778-15779), which serves your terminal tabs, so you can't lock yourself out. On a customer's system there is no such rule: they must allow their own management path (SSH, RDP, monitoring agents) **before** moving a workload to Full. To find what a workload needs, run `ss -tlnp` and `ss -tnp state established` (Linux) or `netstat -ano` (Windows) on it, and check **Explore → Traffic** for its flows.
+> **Management access.** In Full, anything without an Allow Rule is blocked, and that includes the tools you use to manage the workload. In this lab, a ruleset named **`Instruqt Lab Access - do not change`** is already in place: it allows Instruqt's `sandbox-agent` (TCP 15778-15779), which serves your terminal tabs, into every workload.
+>
+> That ruleset covers only the tab's **incoming** connections. The agent also keeps an **outgoing** connection to Instruqt (TCP 443), which Full blocks if it ever has to reconnect. **If a tab stops responding while its workload is in Full** (for example after the lab is left idle), set that workload to **Selective** in the Console. The tab comes back within about a minute; then set it back to Full.
+>
+> On a customer's system there is no such rule: they must allow their own management path (SSH, RDP, monitoring agents) **before** moving a workload to Full. To find what a workload needs, run `ss -tlnp` and `ss -tnp state established` (Linux) or `netstat -ano` (Windows) on it, and check **Explore → Traffic** for its flows.
 
 **Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
 

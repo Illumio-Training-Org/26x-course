@@ -204,3 +204,7 @@ iframe (View all notes is the fallback).
   then a collapsed `<details>` "🔓 Walkthrough: step-by-step fix" with the full guided fix and a Remember box.
   CONFIRMED 2026-12-11 (Nathan screenshot): ```run blocks inside <details> render with copy + run buttons.
   CONFIRMED 2026-12-11: the systemd unit is `illumio-ven` (`systemctl is-enabled illumio-ven` -> enabled on lnx-01).
+- **Tab lockout in Full after idle (2026-12-11):** sandbox-agent also holds an OUTBOUND conn (seen: 172.217.118.4:443, Google).
+  Established flows survive Full; after idling it drops and can't reconnect (no outbound rule), tab dies though inbound 15778 is OPEN.
+  Nathan REJECTED Any->443 outbound (too permissive). Chosen fix: lab text tells learners to set the workload to Selective until
+  the tab returns, then back to Full. Possible later: FQDN-based IP list for the agent's hostname (unknown, untested).
