@@ -140,7 +140,8 @@ def changelog(entries):
          '| Requested | Track | Change wanted | Why | Priority | By |', '|---|---|---|---|---|---|']
     L += ['| %s | %s | %s | %s | %s | %s |' % (cell(e['created']), cell(e['track']), cell(e['title']),
                                                cell(e.get('details')), cell(e.get('priority')), cell(e['name']))
-          for e in reqs if e.get('status') != 'done'] or ['| | | _none_ | | | |']
+          for e in sorted([r for r in reqs if r.get('status') != 'done'],
+                          key=lambda r: ({'High': 0, 'Medium': 1, 'Low': 2}.get(r.get('priority'), 1), r['created']))] or ['| | | _none_ | | | |']
     L += ['', '## Changes made', '',
           '| Done | Track | Change | What was done | By | Requested |', '|---|---|---|---|---|---|']
     for e in sorted(made, key=lambda x: (x.get('done') or {}).get('at', x.get('created', '')), reverse=True):
@@ -262,7 +263,7 @@ button.primary:disabled{opacity:.6}.msg{margin-top:10px;font-size:14px}.msg.err{
 .filters button.on{background:#1d2433;color:#fff;border-color:#1d2433}.filters input{width:260px}
 .card{border:1px solid #dde3ea;border-radius:8px;padding:12px 14px;margin-bottom:10px}.top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .title{font-weight:600}.meta{color:#5b6576;font-size:13px}.badge{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid}
-.b-open{background:#fff4d6;border-color:#f0d58c}.b-done{background:#e3f6ea;border-color:#9fd9b3}.b-High{background:#fde8e8;border-color:#f3b2ad}
+.b-open{background:#fff4d6;border-color:#f0d58c}.b-done{background:#e3f6ea;border-color:#9fd9b3}.b-High{background:#fde8e8;border-color:#f3b2ad;font-weight:600}.b-Medium{background:#fff4d6;border-color:#f0d58c}.b-Low{background:#eef1f5;border-color:#cfd6e0}
 .details{white-space:pre-wrap;margin-top:6px}.done{margin-top:8px;padding:8px 10px;background:#f2f8f4;border-radius:6px;white-space:pre-wrap}
 .empty{color:#5b6576;padding:20px 0}
 </style></head><body>
@@ -288,7 +289,7 @@ function form(kind){const M=$('#main');M.replaceChildren();
  const track=el('input',{id:'track',list:'tracks',placeholder:'Pick a track or type one'});
  const title=el('input',{id:'title',placeholder:kind==='request'?'Short summary of the change you want':'Short summary of the change you made'});
  const det=el('textarea',{id:'det',placeholder:kind==='request'?'What exactly, where (part / step / file), and why':'What you changed, where, and the commit or version if you have it'});
- const pri=el('select',{id:'pri'},...['Medium','High','Low'].map(p=>el('option',{},p)));
+ const pri=el('select',{id:'pri'},...['High','Medium','Low'].map(p=>el('option',p==='Medium'?{selected:''}:{},p)));
  const msg=el('div',{class:'msg'});
  const btn=el('button',{class:'primary',onclick:async()=>{btn.disabled=true;msg.className='msg';msg.textContent='Saving to GitHub...';
    try{const name=$('#name').value.trim();localStorage.setItem('cc-name',name);
@@ -304,7 +305,7 @@ function form(kind){const M=$('#main');M.replaceChildren();
   kind==='request'?el('div',{},el('label',{for:'pri'},'Priority'),pri):'',btn,msg);}
 function card(e){const d=e.done;const c=el('div',{class:'card'},
   el('div',{class:'top'},el('span',{class:'title'},e.title),el('span',{class:'badge '+(e.status==='done'?'b-done':'b-open')},e.type==='made'?'Made':e.status==='done'?'Done':'Open request'),
-   e.type==='request'&&e.status!=='done'&&e.priority?el('span',{class:'badge b-'+e.priority},e.priority):null),
+   e.type==='request'&&e.status!=='done'&&e.priority?el('span',{class:'badge b-'+e.priority},e.priority+' priority'):null),
   el('div',{class:'meta'},e.track+' · '+(e.type==='request'?'requested by ':'made by ')+e.name+' · '+e.created),
   e.details&&!(e.type==='made')?el('div',{class:'details'},e.details):null,
   d?el('div',{class:'done'},(e.type==='request'?'Done '+d.at+' by '+d.name+':\n':'')+d.what):null);
@@ -323,6 +324,7 @@ function draw(){if(view!=='log')return form(view);const M=$('#main');M.replaceCh
 function drawList(){const L=$('#list');if(!L)return;const ql=q.toLowerCase();
  const xs=data.entries.filter(e=>filt==='all'||(filt==='open'?(e.type==='request'&&e.status!=='done'):(e.status==='done')))
   .filter(e=>!ql||(e.track+' '+e.title+' '+e.details+' '+e.name+' '+((e.done||{}).what||'')).toLowerCase().includes(ql));
+ const rank={High:0,Medium:1,Low:2};if(filt==='open')xs.sort((a,b)=>((rank[a.priority]??1)-(rank[b.priority]??1))||(b.created>a.created?1:-1));
  L.replaceChildren(...(xs.length?xs.map(card):[el('div',{class:'empty'},filt==='open'?'No open requests.':'Nothing here yet.')]));}
 load();setInterval(load,30000);
 </script></body></html>'''
