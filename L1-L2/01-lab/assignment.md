@@ -915,7 +915,7 @@ To talk to the PCE, a VEN needs three things, **in this order**:
 | 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
 | 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` (Part 3) |
 
-Each ticket below breaks one of these. Work them **one at a time**. Check the steps in order: the first one that fails is your cause.
+Each ticket below breaks one of these. Check the steps in order: the first one that fails is your cause.
 
 **Before you start**
 
@@ -924,6 +924,13 @@ Each ticket below breaks one of these. Work them **one at a time**. Check the st
 
 ```run
 echo ${AUTOACCOUNT_PCE_FQDN%%:*}
+```
+
+- **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere, and both show **Offline** in the Console after about 5 minutes. Then work them **one at a time**:
+
+```run
+scenario start T1
+scenario start T2
 ```
 
 > [!NOTE]
@@ -935,9 +942,7 @@ echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 
 *Customer: "lnx-02 stopped talking to the Illumio Console after last night's change window."*
 
-```run
-scenario start T1
-```
+*(Already started above with `scenario start T1`.)*
 
 **What you know:** lnx-02 was Online before the change window. Within about 5 minutes the Console shows it **Offline** (this lab's offline timer).
 
@@ -1022,9 +1027,7 @@ nc -zv -w 5 $P 443
 
 *Customer: "Our Windows server win-02 shows offline in the Console. Nothing changed on our side."*
 
-```run
-scenario start T2
-```
+*(Already started above with `scenario start T2`.)*
 
 **What you know:** win-02 goes **Offline** in the Console within about 5 minutes. The customer says nothing changed.
 
