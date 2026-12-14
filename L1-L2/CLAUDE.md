@@ -298,3 +298,7 @@ iframe (View all notes is the fallback).
   agentmon, backup, config, containers, dumps, firewall, ipsec, log, system. system/ has route, resolv.conf, os-release,
   hostname, netstat, illumio.conf, ip, sysctl, SELinux/... (88 KB, owner ilo-ven).
   `tar -xzOf <report> --wildcards '*/system/route'` CONFIRMED: prints `ip route` format (default via 10.192.0.1 ...).
+- **INC-2006 Traffic CONFIRMED (16:58, during T6):** Explore → Traffic, Dest win-01, 3389 TCP. Reported View: lnx-02 -> win-01
+  Reported **Denied** (Last Detected 16:39, before T6). **Draft View** (dropdown top right): Draft **Unenforced Deny** + Reported
+  Denied side by side. Also a 'Deleted Workload IP' row (old lnx-02 before T7's unpair), Draft 'Rules not calculated', Reported
+  Unknown. HAR: Nathan uses Firefox (Persist Logs, 'Save All As HAR'); text now covers Chrome and Firefox.

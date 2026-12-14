@@ -1412,7 +1412,14 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 **c) The workload.** **Servers and Endpoints → Workloads → win-01**: its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
 
-**d) The evidence.** **Explore → Traffic**, Destination `win-01`, Service RDP: the newest flows show **Unenforced Deny**. The rule matches, but nothing enforces it.
+**d) The evidence.** **Explore → Traffic**: Destination `win-01`, Service `3389 TCP`, **Run**. Then switch **Reported View** (top right of the table) to **Draft View** and **Run** again, so you see both decision columns side by side:
+
+| Column | lnx-02 → win-01, 3389 TCP | What it means |
+|---|---|---|
+| **Draft Policy Decision** | **Unenforced Deny** | Worked out **now**, from today's policy and win-01's **current** mode: the Deny Rule matches, but win-01 (Visibility Only) won't enforce it |
+| **Reported Policy Decision** | still **Denied** | What win-01's VEN **reported** for flows it has already seen. Check **Last Detected**: those flows are from before the change. New ones take 15-30 minutes to be reported |
+
+*Draft says Unenforced Deny* is the evidence: the rule matches, but nothing enforces it. You may also see a row from a **Deleted Workload IP** with *Rules not calculated*: that's lnx-02's traffic from before it was unpaired and paired again (a new workload record), so the PCE can't label it any more.
 
 **e) Policy Check.** Ask the Console what policy *says* about this connection: **Troubleshoot → Policy Check**.
 
@@ -1425,7 +1432,7 @@ The banner says **Result: Connection is blocked by deny rules**. Below it, **Mat
 
 So policy says **blocked**, but your test in step a said **OPEN**. When Policy Check and reality disagree, the rule is fine and the workload isn't **enforcing** it. Policy Check answers *"what should happen"*; Traffic and your own test answer *"what did happen"*: you need both.
 
-**f) A HAR file** (the evidence Illumio Support asks for when the Console itself seems wrong). In your browser, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network** tab, tick **Preserve log**, then repeat the Policy Check. Right-click in the list → **Save all as HAR**. A HAR records every request the Console page made and the answers it got. Here the Console is right, so you wouldn't send it, but you now know how. *(A HAR can contain session cookies: only share it with Illumio Support.)*
+**f) A HAR file** (the evidence Illumio Support asks for when the Console itself seems wrong). In your browser, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network** tab, tick **Preserve log** (Chrome; Firefox calls it **Persist Logs**, under the cog), then repeat the Policy Check. Right-click any request in the list → **Save all as HAR** (Chrome may offer *sanitized* or *with content*; Firefox: **Save All As HAR**). A HAR records every request the Console page made and the answers it got. Here the Console is right, so you wouldn't send it, but you now know how. *(A HAR can contain session cookies: only share it with Illumio Support.)*
 
 **g) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
 
