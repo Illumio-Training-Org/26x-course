@@ -130,13 +130,25 @@ Every ticket has a page with the customer's description, a **status**, a **notes
 
 **SSH: when a tab stops responding**
 
-Some faults cut a workload's tab (a wrong clock, a network outage). The workload is still there: reach the Linux ones from **CloudCLI** over SSH, which doesn't depend on the tab:
+Some faults cut a workload's tab (a wrong clock, a network outage). The workload is still there: reach it from **CloudCLI** over SSH, which doesn't depend on the tab. The first time, SSH asks whether to trust the host's key: type `yes`.
+
+**Linux** (you log in as root):
 
 ```
 ssh lnx-02
 ```
 
-You're now on lnx-02 as root, and the prompt changes to `root@lnx-02`. Run commands as normal, then type `exit` to go back to CloudCLI. The same works for `ssh lnx-01` (except while lnx-01 is in **Full**: no rule allows SSH to it). (Your instructor can test SSH to every workload with `vm-ssh-test`.)
+The prompt changes to `root@lnx-02`. Run commands as normal, then type `exit` to go back to CloudCLI.
+
+**Windows** (log in as `instruqt`; there's no root user on Windows, so plain `ssh win-02` asks for a password that doesn't exist):
+
+```
+ssh instruqt@win-02
+```
+
+No password is needed. If the prompt looks like `C:\Users\instruqt>`, you're in the old Command Prompt: type `powershell` to switch. Type `exit` (twice, if you switched) to go back to CloudCLI.
+
+The same works for `ssh lnx-01` and `ssh instruqt@win-01`, except while lnx-01 is in **Full** (no rule allows SSH to it). Your instructor can test SSH to every workload with `vm-ssh-test`.
 
 **The VEN command line**
 
