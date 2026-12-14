@@ -303,3 +303,4 @@ iframe (View all notes is the fallback).
   Denied side by side. Also a 'Deleted Workload IP' row (old lnx-02 before T7's unpair), Draft 'Rules not calculated', Reported
   Unknown. HAR: Nathan uses Firefox (Persist Logs, 'Save All As HAR'); text now covers Chrome and Firefox.
   Firefox HAR CONFIRMED (17:00): Network toolbar cog ⚙ menu = Persist Logs (ticked for Nathan), Import HAR File, Save All as HAR.
+  HAR import showed nothing until 'All' was clicked (HTML+XHR filters were on, sticky); import on about:blank, not about:newtab.
