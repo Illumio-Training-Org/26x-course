@@ -97,12 +97,12 @@ If the link doesn't open, copy this into a new browser tab:
 🧭 How this lab works
 ==========
 
-| Workload | OS | Role in the lab |
-|---|---|---|
-| **lnx-01** | Linux | **Web** server: initiates SSH to win-01 every 30 seconds |
-| **win-01** | Windows | **DB** server |
-| **lnx-02** | Linux | Break/fix: initiates TCP 8080 to lnx-01 and RDP to win-01 every 60 seconds |
-| **win-02** | Windows | Break/fix |
+| Workload | OS | Role | Actions |
+|---|---|---|---|
+| **lnx-01** | Linux | `Web` | Initiates SSH to win-01 every 30 seconds |
+| **win-01** | Windows | `db` | Receives SSH from lnx-01 and RDP from lnx-02 |
+| **lnx-02** | Linux | `Web` | Break/fix: initiates TCP 8080 to lnx-01 and RDP to win-01 every 60 seconds |
+| **win-02** | Windows | `db` | Break/fix |
 
 **Tabs.** Each workload has its own terminal tab. **CloudCLI** is the lab's control machine: you start and check tickets there. **Support Pages** holds your case notes.
 
