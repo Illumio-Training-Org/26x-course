@@ -317,3 +317,10 @@ iframe (View all notes is the fallback).
 - **4 VMs kept (Nathan, 2026-12-14):** 2 VMs can't work (no unpaired source for the L1 Map IP List lesson, no unpaired Linux
   for INC-1001, faults would break the clean baseline). If cost/boot time ever matters, the realistic cut is 3 VMs without
   win-02 (L1 Tests 1-2 + T2 onto win-01, after T6). Revisit only after the full end-to-end retest.
+- **Outcomes re-check (2026-12-14, Nathan "yes"):** added (text only) a **case type -> evidence table** (UI / VEN / Policy / Other;
+  UI row has HAR + browser and version) in L1 Part 4 step 4, referenced from L2 Part 5; INC-1001 step 5 adds screenshots + a
+  **pairing profile check** (labels, enforcement, key uses/lifespan); L2 Part 4 opens with a policy-concepts discussion (rule order
+  Override Deny > Allow > Deny, application vs organizational policy, scope, intra- vs extra-scope) with suggested answers.
+  TO VERIFY in the UI on the fresh lab: whether the Console labels policies 'application'/'organizational' and shows intra/extra-scope
+  rules separately - adjust the wording to match. Still open vs the sheet: L1 Console/policy CASE exercise (could reuse the PLAN
+  sprint's deny rule + Selective as the 'recent change'), L1 Part 2 'VEN deployment requirements', L2 Part 4 policy-sync fault.

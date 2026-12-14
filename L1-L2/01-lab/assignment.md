@@ -531,13 +531,30 @@ Copy **exact** error text and versions, not a summary like "the install broke". 
 
 **4) Assign**
 
-What kind of case is this: VEN installation, pairing or activation? Is it a break/fix issue or a configuration problem on the customer's side?
+Every case gets a **case type**. The type tells you which evidence to collect before anyone works on it:
+
+| Case type | Typical report | Evidence to collect |
+|---|---|---|
+| **UI** (the Console) | A page shows an error or wrong data, a setting won't save | Screenshot or screen recording, **HAR file**, **browser and version**, date and time, the Console page's address |
+| **VEN** (install, pairing, activation, connectivity) | Pairing fails, a workload goes Offline, the VEN won't start | OS and version, VEN version, exact error text, install log / `agentmgr.log` / `platform.log` lines, `status` and `connectivity-test -v` output, **VEN support report**, timestamps |
+| **Policy** | Traffic is blocked, or gets through, when it shouldn't | The policy and rule (screenshot), source, destination and port, the workload's **enforcement mode** and **Policy Sync** state, **Draft and Reported** decisions in Traffic, the **Policy Check** result |
+| **Other** | Licensing, user access, documentation questions | A clear description, screenshots, what has already been tried |
+
+A real case can change type as you learn more: "the Console says Offline" starts as UI and turns out to be VEN. You'll use this table again in L2 Part 5.
+
+What type is INC-1001? Within **VEN**: is it installation, pairing or activation? Is it a break/fix issue or a configuration problem on the customer's side?
 
 ---
 
 **5) Support**
 
 - Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
+- Take two **screenshots** for the case: the pairing script's FAILED output, and the pairing script itself (on the `Support-Web` page).
+- **Rule out the pairing profile.** Open **Servers and Endpoints → Pairing Profiles → Support-Web** and check what the script was made from:
+  - **Labels**: Role `Web`, Application `support`, Environment `Production`, Location `lab`. A wrong label here pairs the workload with the wrong labels, so the wrong rules apply.
+  - **Enforcement**: Visibility Only. A profile set to Selective or Full can block traffic the moment a workload pairs.
+  - **Key**: Uses Per Key and Key Lifespan. A key that has expired or been used up fails at **activation**, after the install has worked.
+  - Here the profile is fine and the install itself failed, so the profile isn't the cause.
 - Find what is stopping dnf. dnf's settings are in `/etc/dnf/dnf.conf`:
 
 ```run
@@ -1377,6 +1394,23 @@ All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **On
 
 Is it policy, or is it the product?
 
+**Before the ticket: how policy is built.** Open **Segmentation → Policies** and discuss these with your instructor, using this lab's own policies:
+
+1. **Rule types.** There are three: **Override Deny**, **Allow** and **Deny**. Which wins when two rules match the same connection?
+2. **Policy types.** `Support-Lab-Policy` covers one application. `Instruqt Lab Access - do not change` covers every workload. Which is an **application** policy and which is **organizational**?
+3. **Scope.** Which workloads does `Support-Lab-Policy` apply to? What would happen to its rules if a workload's labels changed (as in L2 Part 1's INC-2005)?
+4. **Intra-scope vs extra-scope.** Your Deny Rule's destination (Role `db`) is inside the scope, and its source (IP list **Any**) is not. What kind of rule is that?
+
+<details>
+<summary><b>Suggested answers</b> (open after your discussion)</summary>
+
+1. **Override Deny** first, then **Allow**, then **Deny**. Whatever matches no rule falls to the enforcement mode: allowed in Selective, blocked in Full. An Allow Rule beats a Deny Rule. Only an Override Deny blocks traffic that an Allow Rule permits. Policy Check (in the walkthrough below) counts matches in this order.
+2. `Support-Lab-Policy` is **application** policy: rules for one app, written for that app's needs. `Instruqt Lab Access` is **organizational** policy: one rule for every workload in the org, like "block risky ports everywhere" or "always allow the management tools".
+3. The scope is the label set Application `support`, Environment `Production`, Location `lab`. Rules only apply to workloads that have **all** of those labels. Change a label, and the workload falls out of scope and loses those rules, with nothing on the workload itself showing why.
+4. **Intra-scope:** source and destination are both inside the scope (Web → db within `support`). **Extra-scope:** one side is outside it, here any address in the world reaching `db`. Extra-scope rules are how you control traffic coming in from other apps, other environments or the internet.
+
+</details>
+
 ### Ticket INC-2006 (win-01)
 
 *Customer: "Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through."*
@@ -1464,7 +1498,7 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 One last ticket. Work it **on your own**, from Capture to Escalate. It has **more than one cause**: fixing one shows you the next.
 
 1. **Capture** the customer report, environment, scope, impact and timeline.
-2. **Assign** the case type and pick the matching evidence.
+2. **Assign** the case type and pick the matching evidence from the **case type table** in L1 Part 4 (step 4).
 3. **Support** it: commands, log lines and screenshots for **each** cause.
 4. **Escalate**: write the problem summary and decide on the escalation path.
 
