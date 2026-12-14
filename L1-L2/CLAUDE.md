@@ -308,7 +308,7 @@ iframe (View all notes is the fallback).
   started ~2 min later, NO `workload.online` (PCE never marked it offline). INC-2004 step e now uses `connectivity-test -v`
   (Last Successful HB after the goodbye) as the evidence instead. (`workload.online` only follows a real Offline, or a restart.)
 - **Windows VEN CLI CONFIRMED (win-01, 18:04):** `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status` works in the tab
-  (prompt `[WIN-01]: PS C:\>`); Selective shows `Agent State: selective` (Linux says `enforced`). `connectivity-test -v` on
+  (prompt `[WIN-01]: PS C:\>`); Selective shows `Agent State: selective`. `connectivity-test -v` on
   Windows lists per IP: `[0] 162.159.142.39 204 pass`, `[1] 172.66.2.35 204 pass`, then Last Successful HB (Linux: one line
   per host name).
 - **Idle reports no traffic (Nathan, 2026-12-14):** confirmed from his product knowledge, so the Idle-traffic live test is not
@@ -324,5 +324,6 @@ iframe (View all notes is the fallback).
   TO VERIFY in the UI on the fresh lab: whether the Console labels policies 'application'/'organizational' and shows intra/extra-scope
   rules separately - adjust the wording to match. Still open vs the sheet: L1 Console/policy CASE exercise (could reuse the PLAN
   sprint's deny rule + Selective as the 'recent change'), L1 Part 2 'VEN deployment requirements', L2 Part 4 policy-sync fault.
-- **Agent state table (L2 Part 1, 2026-12-14):** status wording per mode as a table. Windows Full is a dash (never seen):
-  on the fresh lab, set win-01 to Full once and fill it in (expected `full`, unconfirmed). Idle wording also unconfirmed.
+- **Agent state wording (Nathan, 2026-12-14):** `status` uses the Console's mode names (idle / selective / full) on Linux and
+  Windows; the ONLY difference is Visibility Only = `illuminated`. The old lab text ("enforced in Selective or Full") was wrong and
+  was never seen in real output. L2 Part 1 now says lnx-01 in Full shows `full`.
