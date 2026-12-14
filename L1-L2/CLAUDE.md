@@ -311,3 +311,6 @@ iframe (View all notes is the fallback).
   (prompt `[WIN-01]: PS C:\>`); Selective shows `Agent State: selective` (Linux says `enforced`). `connectivity-test -v` on
   Windows lists per IP: `[0] 162.159.142.39 204 pass`, `[1] 172.66.2.35 204 pass`, then Last Successful HB (Linux: one line
   per host name).
+- **Idle reports no traffic (Nathan, 2026-12-14):** confirmed from his product knowledge, so the Idle-traffic live test is not
+  needed. L1 Part 1's "set win-01 to Visibility Only now, an Idle VEN reports no traffic" stands. Still to see on a fresh lab:
+  how long the Map takes when win-01 goes Idle -> Visibility Only right after pairing.
