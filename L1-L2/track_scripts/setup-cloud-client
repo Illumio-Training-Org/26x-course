@@ -1282,7 +1282,7 @@ class H(BaseHTTPRequestHandler):
             out = ANSI.sub('', (r.stdout + r.stderr)).strip()
         except subprocess.TimeoutExpired:
             out = 'The check took too long. Try again, or run it in CloudCLI: scenario check ' + name
-        result = 'PASS' if 'PASS' in out else 'ALMOST' if out.startswith('FIXED') else 'FAIL' if 'FAIL' in out else ''
+        result = 'PASS' if 'PASS' in out else 'ALMOST' if 'FIXED - ' in out else 'FAIL' if 'FAIL' in out else ''
         return self.send(200, json.dumps({'output': out, 'result': result}))
 
 
