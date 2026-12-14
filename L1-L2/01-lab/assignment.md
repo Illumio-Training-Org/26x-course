@@ -99,9 +99,9 @@ If the link doesn't open, copy this into a new browser tab:
 
 | Workload | OS | Role in the lab |
 |---|---|---|
-| **lnx-01** | Linux | **Web** server, checks the database on win-01 using SSH every 30 s |
+| **lnx-01** | Linux | **Web** server: initiates SSH to win-01 every 30 seconds |
 | **win-01** | Windows | **DB** server |
-| **lnx-02** | Linux | Break/fix. Web client: browses lnx-01 on 8080 and tries RDP to win-01 every 60 s |
+| **lnx-02** | Linux | Break/fix: initiates TCP 8080 to lnx-01 and RDP to win-01 every 60 seconds |
 | **win-02** | Windows | Break/fix |
 
 **Tabs.** Each workload has its own terminal tab. **CloudCLI** is the lab's control machine: you start and check tickets there. **Support Pages** holds your case notes.
