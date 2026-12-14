@@ -636,6 +636,7 @@ do_check() {
   m=$(mode)
   case "$m" in selective|full) ;; *) fail "win-01 is in a mode that does not enforce the Deny Rule ($m)" ;; esac
   documented T6 INC-2006
+  case "$m" in selective) m=Selective ;; full) m=Full ;; esac
   pass "win-01 is in $m, so the Deny Rule is enforced again, and INC-2006 is documented"
 }
 do_reset() { l1l2-api set-mode $HOST "$(cat $STATE/T6.mode 2>/dev/null || echo selective)" && echo reset; }
