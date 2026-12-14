@@ -235,3 +235,9 @@ iframe (View all notes is the fallback).
   T1 now cuts the VEN's open 443 connections with `ss -K` (no goodbye) and only restarts if they survive (prints "started (VEN restarted)").
   T2 still restarts the Windows VEN - TIME IT on the next fresh lab; if ~15 min, drop the restart and say "allow up to 15 minutes".
   Both untested on a fresh lab.
+- **PCE name is written into the lab text as `partner100.illum.io` (Nathan 2026-12-14)**, not `<PCE>` placeholders: learners
+  copied `$P = "<PCE name>"` literally (PowerShell: "'<' operator is reserved" / "DNS name contains an invalid character").
+  "Set the PCE name" steps are now `run` blocks; "Before you start" just states the PCE. If a lab ever lands on another
+  PCE, search-replace `partner100.illum.io` in 01-lab/assignment.md. (Scripts still use AUTOACCOUNT_PCE_FQDN.)
+- **on_win sets `$ProgressPreference = 'SilentlyContinue'` (12-14):** without it every Windows scenario printed a
+  `#< CLIXML <Objs ...>` progress block ("Preparing modules for first use") after its output.

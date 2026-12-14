@@ -436,7 +436,9 @@ SSHO="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=y
 on_lnx() { ssh $SSHO "$1" "bash -s"; }
 # on_win <host>  (PowerShell on stdin)
 on_win() {
-  local enc; enc="$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+  # ProgressPreference off: otherwise PowerShell sends its progress bar back over SSH as a
+  # '#< CLIXML <Objs ...>' block ("Preparing modules for first use") after the output
+  local enc; enc="$({ echo "\$ProgressPreference = 'SilentlyContinue'"; cat; } | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
   ssh $SSHO "instruqt@$1" "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand $enc"
 }
 online() {  # online <host> -> 0 if the PCE shows the VEN online

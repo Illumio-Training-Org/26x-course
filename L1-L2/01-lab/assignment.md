@@ -512,11 +512,7 @@ Make four common faults yourself, see exactly what each one looks like, then fix
 **Before you start**
 
 - **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. (lnx-02 was paired in Part 4.)
-- **Find your PCE name** in **CloudCLI**. You'll type it into each test:
-
-```run
-echo ${AUTOACCOUNT_PCE_FQDN%%:*}
-```
+- **Your PCE** is `partner100.illum.io`. The tests below already use it.
 
 > [!NOTE]
 > In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
@@ -527,10 +523,10 @@ echo ${AUTOACCOUNT_PCE_FQDN%%:*}
 
 *Customer: "The server can't reach the Illumio Console."* Here the cause is DNS: the PCE name resolves to the wrong address. Work in the **win-02** tab.
 
-**1) Set your PCE name** (replace `<PCE>`):
+**1) Set the PCE name:**
 
-```
-$P = "<PCE>"
+```run
+$P = "partner100.illum.io"
 ```
 
 **2) Check the normal state.** The PCE's real address, and **TcpTestSucceeded True**:
@@ -643,13 +639,13 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 > [!NOTE]
 > **Why not just add a firewall rule on lnx-02?** Because **the VEN owns the host firewall**. On Linux, its nftables table is `ILO-FILTER` (the name flips to `ILO-FILTER-X` and back as the VEN builds a new copy and swaps it in), and every swap **removes any table the VEN didn't create**. A rule you add yourself is gone within seconds. If a customer says "my own firewall rules keep disappearing" on a VEN-managed host, this is why. So this test blocks the PCE with **routes**, which the VEN doesn't manage.
 
-**1) Set your PCE name** (replace `<PCE>`):
+**1) Set the PCE name:**
 
-```
-P=<PCE>
+```run
+P=partner100.illum.io
 ```
 
-**2) Check the normal state.** The VEN talks to two names, the PCE and its event server `event-<PCE>`. List their addresses, then test the connection. It should say **OPEN**:
+**2) Check the normal state.** The VEN talks to two names, the PCE and its event server `event-partner100.illum.io`. List their addresses, then test the connection. It should say **OPEN**:
 
 ```run
 getent ahostsv4 $P event-$P | awk '{print $1}' | sort -u
@@ -710,7 +706,7 @@ timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 
 ### Test 4: Wrong clock (lnx-02)
 
-*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab (if you opened a new terminal, set `P=<PCE>` again).
+*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab (if you opened a new terminal, set `P=partner100.illum.io` again).
 
 **1) Check the normal state.** Today's date, and `Verify return code: 0 (ok)`:
 
@@ -923,11 +919,7 @@ Each ticket below breaks one of these. Check the steps in order: the first one t
 **Before you start**
 
 - lnx-02 and win-02 must be paired and **Online** (Part 1, step 1).
-- **Find your PCE name** in **CloudCLI**. You'll type it into each ticket:
-
-```run
-echo ${AUTOACCOUNT_PCE_FQDN%%:*}
-```
+- **Your PCE** is `partner100.illum.io`. The commands below already use it.
 
 - **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere, and both show **Offline** in the Console after about 5 minutes. Then work them **one at a time**:
 
@@ -956,12 +948,12 @@ scenario start T2
 2. Ask the DNS server which address it gives for the PCE. Then look at lnx-02's own **hosts file**: does it list the PCE too?
 3. Linux checks the hosts file **before** DNS. If the hosts file gives the PCE a different address, that's the one the VEN uses.
 
-**Useful** (in the **lnx-02** tab). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
+**Useful** (in the **lnx-02** tab):
 - `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
 - `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: can the VEN reach the PCE? (can take about 2 minutes)
-- `nslookup <PCE name>`: the addresses the **DNS server** gives
+- `nslookup partner100.illum.io`: the addresses the **DNS server** gives
 - `cat /etc/hosts`: names lnx-02 looks up locally, **before** asking DNS
-- `nc -zv -w 5 <PCE name> 443`: does TCP 443 connect?
+- `nc -zv -w 5 partner100.illum.io 443`: does TCP 443 connect?
 - `ls /opt/illumio_ven_data/log/`: the VEN's log files
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
@@ -986,7 +978,7 @@ Work in the **lnx-02** tab.
 P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
 ```
 
-You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=<PCE name>`.
+You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=partner100.illum.io`.
 
 Ask the **DNS server**:
 
@@ -1067,10 +1059,10 @@ nc -zv -w 5 $P 443
 2. If the name gives the **right** address but the port test fails, something on the path stops the traffic. Start with what you can see: the workload itself. Which way does Windows send traffic to that address?
 3. A route for **one single address** (`/32`) beats the default route. "Nothing changed on our side" often means another team changed something.
 
-**Useful** (in the **win-02** tab, PowerShell). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
+**Useful** (in the **win-02** tab, PowerShell):
 - `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status`: are the VEN's services running?
-- `Resolve-DnsName <PCE name>`: the address DNS gives
-- `Test-NetConnection <PCE name> -Port 443`: does TCP 443 connect?
+- `Resolve-DnsName partner100.illum.io`: the address DNS gives
+- `Test-NetConnection partner100.illum.io -Port 443`: does TCP 443 connect?
 - `Find-NetRoute -RemoteIPAddress <address>`: the route Windows uses to reach an address
 - `Get-NetRoute -AddressFamily IPv4`: the whole routing table
 
@@ -1087,10 +1079,10 @@ Work in the **win-02** tab.
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
 ```
 
-**b) Step 1, the name.** Set your PCE name: replace `<PCE name>` with yours, keeping the quotes (for example `$P = "partner100.illum.io"`):
+**b) Step 1, the name.** Set the PCE name:
 
-```
-$P = "<PCE name>"
+```run
+$P = "partner100.illum.io"
 ```
 
 ```run
@@ -1168,10 +1160,10 @@ scenario start T3
 2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
 3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
-**Useful** (in the **lnx-02** tab). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
-- `getent hosts <PCE name>`: step 1, the name
-- `nc -zv -w 5 <PCE name> 443`: step 2, the port
-- `openssl s_client -connect <PCE name>:443 -servername <PCE name> </dev/null 2>&1 | grep -i verify`: step 3, the certificate
+**Useful** (in the **lnx-02** tab):
+- `getent hosts partner100.illum.io`: step 1, the name
+- `nc -zv -w 5 partner100.illum.io 443`: step 2, the port
+- `openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify`: step 3, the certificate
 - `grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5`: certificate errors in the VEN log
 - `date` and `timedatectl`: the clock, and whether time sync is on
 
@@ -1186,7 +1178,7 @@ Work in the **lnx-02** tab. Put the PCE name in `P`, read from the VEN's own con
 P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
 ```
 
-You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=<PCE name>`.
+You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=partner100.illum.io`.
 
 **a) Steps 1 and 2 are fine.** The name gives a real PCE address, and the port connects:
 
