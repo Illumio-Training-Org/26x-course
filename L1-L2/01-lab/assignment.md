@@ -913,7 +913,10 @@ Then run on **lnx-01**:
 /opt/illumio_ven/illumio-ven-ctl status
 ```
 
-The last line, **Agent state**, is the enforcement mode as the VEN itself sees it. lnx-01 is in Full, so it should say **`full`**. The VEN uses the Console's names for the modes, with one exception: **Visibility Only** shows as **`illuminated`**.
+The last line, **Agent state**, shows the enforcement mode.
+
+> [!NOTE]
+> **Visibility Only** appears as **`illuminated`** on the VEN side.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl --help
