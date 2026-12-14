@@ -1341,8 +1341,10 @@ scenario start T7
 
 **Useful** (in the **lnx-02** tab):
 - `rpm -q illumio-ven`: is the VEN installed?
-- `getent hosts partner100.illum.io`, `nc -zv -w 5 partner100.illum.io 443`, `ip route`: the path to the PCE
-- `dnf repolist --all`: which package repositories are enabled
+- `getent hosts partner100.illum.io`: does the PCE name resolve?
+- `nc -zv -w 5 partner100.illum.io 443`: can lnx-02 connect to it?
+- `ip route`: is anything in the routing table stopping it?
+- `dnf repolist --all | grep -i appstream`: is a package repository disabled? (without the `grep`, the list is long)
 - The `Support-Web` pairing script (**Servers and Endpoints → Pairing Profiles → Support-Web → Generate Key**)
 
 **Finish:** in **Support Pages**, open **INC-2007** and write the full case: each cause, the evidence for it, the fix, and your escalation decision. Set it to **Resolved** and click **Check my fix**. Then click **Download my cases** and review it with your instructor.
@@ -1362,7 +1364,7 @@ rpm -q illumio-ven
 
 `package illumio-ven is not installed`. Unpairing removes the VEN, so it has to be paired again.
 
-**c) Cause 1: the path.** Copy the **Linux** pairing script from `Support-Web` (**Generate Key** if needed) and run it. It fails: it can't connect to `partner100.illum.io`. Check the path in order (L2 Part 2):
+**c) Cause 1: the path.** Copy the **Linux** pairing script from `Support-Web` (**Generate Key** if needed) and run it. It fails at the very first step, downloading the installer from the PCE: **`curl: (7) Couldn't connect to server`**. Nothing was installed. Check the path in order (L2 Part 2):
 
 ```run
 getent hosts partner100.illum.io
@@ -1377,26 +1379,32 @@ ip route flush type blackhole
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-**d) Cause 2: a package.** Run the pairing script again. It gets further, downloads the VEN, and the install fails: **nothing provides `bind-utils`** needed by `illumio-ven`. That's why `dig` was missing. Try to install it:
+**d) Cause 2: a package.** Run the pairing script again. This time the download works, but the install fails: **`Illumio Package installation .........FAILED`**, *See /var/log/illumio_install.log*. Read the log, as in L1 Part 4:
+
+```run
+grep -i "nothing provides\|needed by" /var/log/illumio_install.log | tail -5
+```
+
+**`nothing provides bind-utils needed by illumio-ven-...`** and **`Failed dependencies: bind-utils is needed by illumio-ven`**. `bind-utils` is the package that contains `dig` and `nslookup`: that's why they were missing. Try to install it:
 
 ```run
 dnf install -y bind-utils
 ```
 
-`No match for argument`: dnf can't find it at all. Where should it come from?
+**`No match for argument: bind-utils`** / **`Error: Unable to find a match`**: dnf can't find the package at all, in any repository it's using. Where should it come from?
 
 ```run
 dnf repolist --all | grep -i appstream
 ```
 
-**appstream** is **disabled**, and that's where `bind-utils` comes from. Enable it and install:
+**appstream** is **disabled**, and that's where `bind-utils` comes from (`dnf list --installed bind-utils` on a healthy server shows `@appstream`). Enable it and install:
 
 ```run
 dnf config-manager --set-enabled appstream
 dnf install -y bind-utils
 ```
 
-**e) Pair again.** Run the pairing script a third time. It ends with **SUCCESS**. Refresh **Workloads**: lnx-02 is back, **Online**, with the `Support-Web` labels.
+**e) Pair again.** Run the pairing script a third time. This time `INSTALLED_VERSION` matches `EXPECTED_VERSION`, the VEN services start, and it ends with **`VEN has been SUCCESSFULLY paired with Illumio`**. Refresh **Workloads**: lnx-02 is back, **Online**, with the `Support-Web` labels.
 
 **f) The case.** Three causes, each with its own evidence:
 
