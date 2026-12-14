@@ -1103,10 +1103,10 @@ The real addresses, and nothing in the hosts file. The name is fine: not the INC
 **c) Step 2, the port:**
 
 ```run
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,InterfaceAlias,SourceAddress,TcpTestSucceeded
 ```
 
-The **right** address, but **TcpTestSucceeded: False**. Something on the path stops the traffic.
+The **right** address, but **TcpTestSucceeded: False**. Look at **InterfaceAlias**: `Loopback Pseudo-Interface 1`, from source `127.0.0.1`. Traffic to a public address should leave through **Ethernet**: Windows is sending it back into the server itself.
 
 > [!NOTE]
 > **Why not the Windows Firewall?** On Windows Server the VEN's firewall mode is **Exclusive** by default (no Firewall Coexistence set): once paired, even in Visibility Only, the VEN **disables the Windows Firewall policy** and takes over. The rules are still listed, but none of them is enforced (tested here: a rule blocking all outbound TCP 443 blocked nothing until the VEN was stopped). Only with **Firewall Coexistence** set for the workload's scope do both firewalls enforce, and a block by either wins. So on a VEN host, a firewall rule list doesn't tell you what's blocked: test the connection.
@@ -1119,11 +1119,11 @@ Resolve-DnsName $P,"event-$P" -Type A | Where-Object Type -eq A | ForEach-Object
 
 Normally the answer is the default route, `0.0.0.0/0` on **Ethernet**. Here every PCE address has its own `/32` route on **Loopback Pseudo-Interface 1**: the traffic is sent back into the server itself and never leaves. A single-address route always beats the default route. Someone added these "to nowhere" routes: a routing change by another team, or a script. On a real ticket, don't just delete them: tell the customer which routes break the VEN and ask who added them. That's the **Assign** step of CASE.
 
-**e) Fix it.** In this lab, remove the routes yourself, then test again. You should see **TcpTestSucceeded: True**:
+**e) Fix it.** In this lab, remove the routes yourself, then test again. You should see **Ethernet** and **TcpTestSucceeded: True**:
 
 ```run
 Get-NetRoute -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -like 'Loopback*' -and $_.DestinationPrefix -notmatch '^(127|224|255)\.' } | Remove-NetRoute -Confirm:$false
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+Test-NetConnection $P -Port 443 | Format-List RemoteAddress,InterfaceAlias,SourceAddress,TcpTestSucceeded
 ```
 
 **f) Prove it.** Restart the VEN so it reconnects now:

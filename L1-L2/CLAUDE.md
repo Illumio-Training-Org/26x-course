@@ -165,7 +165,12 @@ iframe (View all notes is the fallback).
   "Starting ilowfp: Running"), microsoft.com:443 was BLOCKED at once. So **T2 as built does not break anything**; it
   needs a different fault. **Rebuilt 12-14:** T2 adds `New-NetRoute <ip>/32 -InterfaceIndex <loopback> -NextHop 0.0.0.0
   -PolicyStore ActiveStore` per address, no VEN restart (no goodbye), and verifies the break itself (prints NOT BROKEN). Check =
-  no non-127/224/255 routes on loopback + Test-NetConnection 443 OK + online + documented. Untested on a fresh lab.
+  no non-127/224/255 routes on loopback + Test-NetConnection 443 OK + online + documented.
+  **Method CONFIRMED by hand 2026-12-14 (win-02):** New-NetRoute on ifIndex 1 accepted; with ONE of the PCE's two Cloudflare
+  addresses routed, Test-NetConnection silently used the other (True) - every address must be routed. With both:
+  `TCP connect ... failed`, InterfaceAlias `Loopback Pseudo-Interface 1`, SourceAddress 127.0.0.1 (now a walkthrough clue);
+  tab stayed up. Routes in at 09:02:33 (+ event-partner100 20.46.225.85) -> win-02 **Offline** in the Console during the
+  ~5-min watch (no goodbye -> Disconnect timer). Still untested: `scenario start/check T2` scripts on a fresh lab.
   WHY (Nathan's "VEN Firewall Coexistence" slide, 12-14): Windows Server default = **Exclusive** (no coexistence set) -> the VEN
   disables the Windows Firewall policy even in Visibility Only (disabled, not deleted; back on VEN stop / Idle / unpair).
   With Firewall Coexistence set for the scope, both enforce and a block by either wins. The same slide says Linux **nftables**
