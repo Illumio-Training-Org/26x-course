@@ -264,3 +264,7 @@ iframe (View all notes is the fallback).
   re-establish once it drops (seen: no 443 connections at all, tab dead; 12-10 it just hadn't dropped yet). `ssh lnx-02`
   from CloudCLI still works (no certificates). Fixing the clock brought the tab back by itself. INC-2003 now tells
   learners to work over `ssh lnx-02` from the start; walkthrough uses partner100.illum.io, no `$P`.
+- **OPEN (Nathan 2026-12-14): Windows pairing in Idle?** Best practice is Idle for Windows workloads (Exclusive mode disables
+  the Windows Firewall policy once the VEN leaves Idle). Support-DB is Visibility Only now. Before switching: test whether an
+  Idle VEN reports flows (L1 Part 1 Map check needs Reported Denied RDP to win-01) and add an Idle -> Visibility step in L1
+  Part 1. T2 (adapter outage), L1 Tests 1-2 and T6 don't depend on it. Do it in the same content pass as the L1/L2 repeats review.
