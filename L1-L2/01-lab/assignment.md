@@ -1175,6 +1175,9 @@ scenario start T4
 
 **What you know:** this one is slower to show in the Console. lnx-02 stays **Online** for about **15 minutes** before it shows **Offline** (you saw why in L1 Part 5, Test 2). You don't have to wait: start on the workload.
 
+> [!NOTE]
+> **In this lab you'll probably never see lnx-02 go Offline.** The customer's VEN stopped hours ago, so their Console shows **Offline**. Yours stopped a minute ago, and most learners fix it well inside the 15 minutes, so **Workloads** still shows **Online** the whole time. That's expected, not a sign the ticket didn't start. A stopped VEN is still **Online** in the Console for up to 15 minutes, so don't rule out a stopped VEN just because the Console says Online. If you want to see it change, wait 15 minutes before you fix it.
+
 **Your task:** find the cause, fix it so it **stays** fixed after a reboot, prove the VEN is back, then finish the ticket.
 
 **Clues** (use as few as you can):
@@ -1203,7 +1206,7 @@ Work in the **lnx-02** tab.
 
 The services are **stopped**. That's why policy can't reach it: there's nothing running to receive it.
 
-**b) The Console.** **Troubleshoot → Events** shows an **`agent.goodbye`** event from lnx-02 (*Workload shutdown*). A stopped VEN tells the PCE it's going, so the PCE waits about 15 minutes before showing it **Offline**.
+**b) The Console.** **Troubleshoot → Events** shows an **`agent.goodbye`** event from lnx-02 (*Workload shutdown*). A stopped VEN tells the PCE it's going, so the PCE waits about 15 minutes before showing it **Offline**. If **Workloads** still shows lnx-02 **Online**, that's why: the timer hasn't run out yet.
 
 **c) Will it come back by itself?**
 
@@ -1228,7 +1231,7 @@ systemctl enable illumio-ven
 systemctl is-enabled illumio-ven
 ```
 
-All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **Online** within about a minute.
+All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **Online** (if it never went Offline, it just stays Online). **Events** now show a **`workload.online`** event from lnx-02 after the goodbye: that pair (goodbye, then back online) is your evidence of the outage and the fix, even though the status never changed.
 
 > [!IMPORTANT]
 > **Remember:** always check the VEN is running **before** testing the network. And check it's **enabled** at boot: a VEN that's running but disabled is a ticket waiting for the next reboot.
