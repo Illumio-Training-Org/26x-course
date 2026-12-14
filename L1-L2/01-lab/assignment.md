@@ -561,9 +561,26 @@ What type is INC-1001? Within **VEN**: is it installation, pairing or activation
 cat /etc/dnf/dnf.conf
 ```
 
-- Remove the `exclude=` line for `libnfnetlink`, then install the package with `dnf install libnfnetlink`.
+- Remove the `exclude=` line for `libnfnetlink`, then install the package. In the **lnx-02** tab:
+
+```run
+sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
+dnf install -y libnfnetlink
+```
+
 - Re-run the pairing script, then confirm the VEN is **Online**.
-- Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
+- Generate a support report on lnx-02, as in L1 Part 3, and check it was created. In the **lnx-02** tab:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+```
+
+After a minute or so:
+
+```run
+ls -l /opt/illumio_ven_data/reports/
+```
+
 - **If the Console were involved** (say the pairing profile page showed an error), you'd also capture a **HAR file** of the Console page: browser **Developer Tools → Network**, tick **Preserve log**, reproduce the problem, then **Save all as HAR**. You'll make one in L2 Part 4.
 - In **Support Pages**, open **INC-1001**, add your notes and set its status to **Resolved**.
 
