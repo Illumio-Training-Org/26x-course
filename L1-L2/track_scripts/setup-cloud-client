@@ -546,7 +546,7 @@ Start-ScheduledTask -TaskName l1l2-nic
 PS
 }
 do_check() {
-  online $HOST || fail "win-02 is not back online yet - its network comes back about 10 minutes after the ticket started"
+  online $HOST || fail "win-02 is not back online yet - it reconnects up to about 15 minutes after the ticket started"
   documented T2 INC-2002
   pass "win-02 is back online and INC-2002 is documented"
 }
