@@ -134,11 +134,16 @@ Copy the **Linux** pairing script and run it in the **lnx-01** tab.
 
 Create the second pairing profile: **Servers and Endpoints → Pairing Profiles → Add**:
 
-- Name: `Support-DB`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
+- Name: `Support-DB`, Enforcement: **Idle**, Node Type: Server VEN, Initial VEN Version: Current Default
 - Labels: Role **`db`**, Application `support`, Environment `Production`, Location `lab`
 - Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
 Copy the **Windows** pairing script and run it in the **win-01** tab.
+
+> [!IMPORTANT]
+> **Why Idle for Windows?** On Windows Server the VEN runs in **Exclusive** mode by default: as soon as it leaves **Idle**, it switches off the server's own **Windows Firewall** policy (disabled, not deleted) and enforces Illumio policy instead. That happens even in **Visibility Only**. Pairing in Idle is best practice: it gives the customer time to review their existing Windows Firewall rules before the VEN takes over. In this lab there's nothing to review, so move on straight away.
+
+Set **win-01** to **Visibility Only**: **Servers and Endpoints → Workloads → win-01 → Edit**, Enforcement **Visibility Only**, **Save**. An Idle VEN reports no traffic, so do this now or the Map in step 5 stays empty for longer.
 
 **Servers and Endpoints → Workloads**: lnx-01 and win-01 both show **Online**, in **Visibility Only**, with their profile's labels.
 
@@ -511,7 +516,7 @@ Make four common faults yourself, see exactly what each one looks like, then fix
 
 **Before you start**
 
-- **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. (lnx-02 was paired in Part 4.)
+- **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. It pairs in **Idle** (L1 Part 1, step 2): set it to **Visibility Only**, as you did for win-01. (lnx-02 was paired in Part 4.)
 - **Your PCE** is `partner100.illum.io`. The tests below already use it.
 
 > [!NOTE]
@@ -791,12 +796,12 @@ Day 2 is a fresh lab.
 
 **1) Rebuild the baseline**
 
-Rebuild what L1 Part 1 made, quickly (skip the Map check). Both pairing profiles use **Visibility Only**, so every workload starts in Visibility Only:
+Rebuild what L1 Part 1 made, quickly (skip the Map check). `Support-Web` pairs in **Visibility Only**; `Support-DB` pairs Windows in **Idle** (best practice, L1 Part 1 step 2), so set each Windows workload to **Visibility Only** after pairing:
 
-1. Pair **lnx-01** (`Support-Web`) and **win-01** (`Support-DB`), as in L1 Part 1 steps 1-2.
+1. Pair **lnx-01** (`Support-Web`) and **win-01** (`Support-DB`, then **Visibility Only**), as in L1 Part 1 steps 1-2.
 2. Create `Support-Lab-Policy` with the **Deny Rule**, then **Provision** (L1 Part 1 step 3).
 3. Set **lnx-01** and **win-01** to **Selective** (L1 Part 1 step 4).
-4. Pair **lnx-02** (`Support-Web`) and **win-02** (`Support-DB`), and **leave them in Visibility Only**.
+4. Pair **lnx-02** (`Support-Web`) and **win-02** (`Support-DB`, then set it to **Visibility Only**), and **leave them in Visibility Only**.
 
 > [!NOTE]
 > lnx-02 and win-02 are the break/fix workloads for today's tickets. Keeping them in Visibility Only means policy can't block anything on them, so the fault each ticket adds is the only thing wrong.
