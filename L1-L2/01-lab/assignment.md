@@ -1015,7 +1015,7 @@ scenario start T2
 - `getent hosts partner100.illum.io`: step 1, the address lnx-02 uses for the PCE
 - `nc -zv -w 5 partner100.illum.io 443`: step 2, does TCP 443 connect?
 - `ip route`: lnx-02's routing table
-- `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: the VEN's own test of its connection to the PCE
+- `/opt/illumio_ven/illumio-ven-ctl connectivity-test -v`: the VEN's own test of its connection to the PCE (`-v` shows the result; without it, a pass prints nothing)
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1054,12 +1054,14 @@ ip route flush type blackhole
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-**e) Bring the VEN back now** (or wait for its next try), and run the VEN's test again. This time it passes:
+**e) Bring the VEN back now** (or wait for its next try), and run the VEN's test again, with `-v`:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
-/opt/illumio_ven/illumio-ven-ctl connectivity-test
+/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
+
+It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat) time. Without `-v` a pass prints **nothing at all**, which proves nothing in a case note: use `-v` for evidence.
 
 **f) Check the Console.** **Servers and Endpoints → Workloads → lnx-02** (refresh): **Online** within about a minute.
 
@@ -1135,6 +1137,8 @@ For each ticket, correlate the log timestamps with the ticket: what's the **firs
 grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -10
 grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -10
 ```
+
+  **Not every ERROR is your problem.** A healthy VEN logs some too: on lnx-02, `'get_current_files_hash_impl' failed to open ... ipt.rules.v6` every ten minutes or so, a `FIPS is not enabled` warning, and `[file_based_cache] Can't get mod time` just after pairing. Look for errors that **start when the problem started**, and that **stop when you fix it**. An error that was there all along is background noise.
 
 - **Know what's in a support report** before you send one. List its contents without unpacking it:
 
