@@ -1,6 +1,6 @@
 slug: 26x-change-control
 id: sii8l2ze86ch
-title: 26.x Change Control
+title: '! 26.x Change Control'
 description: |-
   Lab Name: 26.x Change Control (team use only)
 
@@ -24,5 +24,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
-checksum: "15681182669373462272"
+checksum: "13852534472395481369"
 enhanced_loading: false

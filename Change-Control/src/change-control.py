@@ -19,7 +19,7 @@ BRANCH = 'main'
 TRACKS = ['! 26.x Lab', '! 26.x L1-L2', '! 26.x Foundation Exam', '! 26.x Select Exam',
           '! 26.x System PCE', '! 26.x Test: Template', '! 26.x Test: Foundation Exam (ES/EN)',
           '! 26.x Test: Foundation Exam (PT-BR/EN)', '! 26.x Test: Select Exam (ES/EN)',
-          '! 26.x Test: Select Exam (PT-BR/EN)', '26.x Change Control', 'All 26.x tracks']
+          '! 26.x Test: Select Exam (PT-BR/EN)', '! 26.x Change Control', 'All 26.x tracks']
 
 lock = threading.Lock()
 state = {'last_ok': '', 'error': '', 'last_fetch': 0.0}
@@ -83,7 +83,7 @@ def changelog(entries):
     reqs = [e for e in entries if e['type'] == 'request']
     made = [e for e in entries if e['type'] == 'made' or e.get('status') == 'done']
     L = ['# 26.x Change Control log', '',
-         '_Written by the **26.x Change Control** lab. Do not edit by hand: it is rebuilt on every save._', '',
+         '_Written by the **! 26.x Change Control** lab. Do not edit by hand: it is rebuilt on every save._', '',
          '## Open requests', '',
          '| Requested | Track | Change wanted | Why | Priority | By |', '|---|---|---|---|---|---|']
     L += ['| %s | %s | %s | %s | %s | %s |' % (cell(e['created']), cell(e['track']), cell(e['title']),
