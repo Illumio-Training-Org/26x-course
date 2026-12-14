@@ -293,3 +293,6 @@ iframe (View all notes is the fallback).
   `partner100.illum.io 204 pass`, `Last Successful HB`. Lab uses `-v` for evidence. Healthy-VEN log noise seen: platform.log
   `'get_current_files_hash_impl' failed to open .../ipt.rules.v6` ~every 10 min, agentmgr.log `FIPS is not enabled`,
   `[file_based_cache] Can't get mod time` at pairing. Part 3 intro now warns about it.
+- **Support report contents (lnx-02, 2026-12-14):** `agent-<org>-<agent id>-<YYYYMMDDhhmmss>/` with top-level folders
+  agentmon, backup, config, containers, dumps, firewall, ipsec, log, system. system/ has route, resolv.conf, os-release,
+  hostname, netstat, illumio.conf, ip, sysctl, SELinux/... (88 KB, owner ilo-ven).
