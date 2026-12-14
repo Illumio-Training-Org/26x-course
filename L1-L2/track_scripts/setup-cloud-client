@@ -455,10 +455,12 @@ documented() {
 try: d=json.load(open('/root/cases/$1.json'))
 except Exception: d={}
 m=[]
-if not d.get('notes','').strip(): m.append('your case notes are empty - write what you found and how you fixed it')
-if d.get('status') != 'Resolved': m.append('set its status to Resolved')
+if not d.get('notes','').strip(): m.append('write your case notes (what you found and how you fixed it)')
+if d.get('status') != 'Resolved': m.append('set the status to Resolved')
 print(' and '.join(m))" 2>/dev/null)
-  [ -z "$miss" ] || fail "the fix works - now finish $2 in Support Pages: $miss"
+  # Not FAIL: the technical fix passed. Its own word and exit code (3), so
+  # nobody reads it as "my fix didn't work" (Nathan, 2026-12-14).
+  [ -z "$miss" ] || { echo "ALMOST THERE - your fix works. Last step: open $2 in Support Pages, $miss, then click Check my fix again."; exit 3; }
 }
 COMMONEOF
 
@@ -1196,7 +1198,7 @@ button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}button:d
 textarea{width:100%;min-height:340px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border:1px solid #9fb3c8;border-radius:8px;resize:vertical}
 .saved{font-size:12.5px;color:var(--muted)}.hint{font-size:13px;color:var(--muted);margin:4px 0 10px}
 pre.out{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:10px;margin:10px 0 0;font-size:13px}
-pre.out.PASS{border-color:#9fd9b3;background:#effaf3}pre.out.FAIL{border-color:#f3b2ad;background:#fef3f2}
+pre.out.PASS{border-color:#9fd9b3;background:#effaf3}pre.out.FAIL{border-color:#f3b2ad;background:#fef3f2}pre.out.ALMOST{border-color:#f5d58a;background:#fffaeb}
 .empty{color:var(--muted);padding:40px;text-align:center}
 </style></head><body>
 <header><h1>Support Pages</h1><span class="sub">Illumio L1/L2 lab &middot; your notes for each support ticket</span><span class="sp"></span>
@@ -1280,7 +1282,7 @@ class H(BaseHTTPRequestHandler):
             out = ANSI.sub('', (r.stdout + r.stderr)).strip()
         except subprocess.TimeoutExpired:
             out = 'The check took too long. Try again, or run it in CloudCLI: scenario check ' + name
-        result = 'PASS' if 'PASS' in out else 'FAIL' if 'FAIL' in out else ''
+        result = 'PASS' if 'PASS' in out else 'ALMOST' if 'ALMOST THERE' in out else 'FAIL' if 'FAIL' in out else ''
         return self.send(200, json.dumps({'output': out, 'result': result}))
 
 
