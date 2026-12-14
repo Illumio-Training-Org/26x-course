@@ -638,6 +638,40 @@ do_check() {
 }
 do_reset() { l1l2-api set-mode $HOST "$(cat $STATE/T6.mode 2>/dev/null || echo selective)" && echo reset; }
 SCEOF
+
+# T7 layered case (lnx-02), L2 Part 5 (built 2026-12-14 with Nathan). Three
+# faults, met in the order the pairing script hits them:
+#  1 VEN unpaired + uninstalled (unpair needs the PCE, so it runs first)
+#  2 blackhole routes to the PCE -> the pairing script can't download the VEN
+#  3 bind-utils removed + AppStream disabled -> the install can't resolve it
+#    (illumio-ven 25.2 on EL9 requires bind-utils by package name; only the VEN
+#    requires it; a deeper dive on L1 Part 4's dnf exclude)
+cat > /usr/local/lib/l1l2/T7.sh << 'SCEOF'
+HOST=lnx-02
+TICKET="INC-2007 (lnx-02): \"lnx-02 has vanished from the Illumio Console. Our admin ran the pairing script again and it fails. We need it back today.\""
+NEEDS="lnx-02 paired, other lnx-02 tickets fixed"
+REPO=/etc/yum.repos.d/rocky.repo
+do_start() {
+  online $HOST || fail "lnx-02 must be paired and online first (fix the other lnx-02 tickets)"
+  on_lnx $HOST <<< "P=$PCE_HOST; R=$REPO"'
+timeout 300 /opt/illumio_ven/illumio-ven-ctl unpair saved >/dev/null 2>&1
+rpm -q illumio-ven >/dev/null 2>&1 && rpm -e illumio-ven >/dev/null 2>&1
+if rpm -q illumio-ven >/dev/null 2>&1; then echo "NOT BROKEN - the VEN is still installed"; exit 2; fi
+dnf -y -q remove bind-utils >/dev/null 2>&1
+sed -i "/^\[appstream\]/,/^\[/ s/^enabled=1/enabled=0/" $R
+for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
+echo started'
+}
+do_check() {
+  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "lnx-02 still has blackhole routes"
+  on_lnx $HOST <<< "dnf -q repolist --enabled 2>/dev/null | grep -qw appstream" || fail "a package repository lnx-02 needs is still disabled"
+  on_lnx $HOST <<< "rpm -q bind-utils >/dev/null" || fail "lnx-02 is still missing a package the VEN needs"
+  online $HOST || fail "lnx-02 is not paired and online yet - run the Support-Web pairing script again"
+  documented T7 INC-2007
+  pass "lnx-02 reaches the PCE, has its packages, is paired and online, and INC-2007 is documented"
+}
+do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; sed -i '/^\[appstream\]/,/^\[/ s/^enabled=0/enabled=1/' $REPO; dnf -y -q install bind-utils >/dev/null 2>&1; echo 'reset - now re-pair lnx-02 with the Support-Web pairing script'"; }
+SCEOF
 chmod 600 /usr/local/lib/l1l2/*.sh
 
 cat > /usr/local/bin/scenario << 'SCENEOF'
@@ -652,7 +686,7 @@ case "$1" in
     echo; echo "L1 (Day 1)"; echo
     show install
     echo "L2 (Day 2) - pair all four VMs first, then in this order"; echo
-    for t in T5 T1 T2 T3 T4 T6; do show $t; done ;;
+    for t in T5 T1 T2 T3 T4 T6 T7; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown scenario '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
@@ -1076,7 +1110,7 @@ LIB = os.environ.get('L1L2_LIB', '/usr/local/lib/l1l2')
 CASES = os.environ.get('L1L2_CASES', '/root/cases')
 SCENARIO = os.environ.get('L1L2_SCENARIO', '/usr/local/bin/scenario')
 PORT = int(os.environ.get('SUPPORT_PAGES_PORT', '8090'))
-ORDER = [('install', 'L1'), ('T5', 'L2'), ('T1', 'L2'), ('T2', 'L2'), ('T3', 'L2'), ('T4', 'L2'), ('T6', 'L2')]
+ORDER = [('install', 'L1'), ('T5', 'L2'), ('T1', 'L2'), ('T2', 'L2'), ('T3', 'L2'), ('T4', 'L2'), ('T6', 'L2'), ('T7', 'L2')]
 STATUSES = ['New', 'In progress', 'Resolved', 'Escalated']
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 

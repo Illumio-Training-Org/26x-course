@@ -1313,14 +1313,105 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 📗 L2 - Part 5: Build and escalate a complete case
 ==========
 
-Your instructor gives you one more ticket. Run it with `scenario start <name>` and work it **on your own**, from Capture to Escalate:
+One last ticket. Work it **on your own**, from Capture to Escalate. It has **more than one cause**: fixing one shows you the next.
 
 1. **Capture** the customer report, environment, scope, impact and timeline.
 2. **Assign** the case type and pick the matching evidence.
-3. **Support** it: commands, log lines, a support report, and screenshots or a HAR file if the Console is involved.
+3. **Support** it: commands, log lines and screenshots for **each** cause.
 4. **Escalate**: write the problem summary and decide on the escalation path.
 
-Write it up in that ticket's notes in **Support Pages**, then click **Download my cases** and review it with your instructor.
+### Ticket INC-2007 (lnx-02)
+
+*Customer: "lnx-02 has vanished from the Illumio Console. Our admin ran the pairing script again and it fails. We need it back today."*
+
+**Before you start:** lnx-02 must be **Online**, with every other lnx-02 ticket fixed.
+
+```run
+scenario start T7
+```
+
+**What you know:** the customer's admin has already tried the obvious fix (the pairing script) and it didn't work. Don't take their word for what happened: check each step yourself.
+
+**Your task:** find **every** cause, fix them, get lnx-02 paired and **Online** again, and write a case another engineer could pick up.
+
+**Clues** (use as few as you can):
+1. Start in the Console. Is lnx-02 there at all? What do **Troubleshoot → Events** say lnx-02 did, and when?
+2. Is there a VEN on lnx-02 at all? Then run the pairing script yourself and read **where** it fails. Each failure is one cause.
+3. `dig` and `nslookup` are missing on lnx-02. Why might that be, and what else might be missing? `getent hosts` still works.
+
+**Useful** (in the **lnx-02** tab):
+- `rpm -q illumio-ven`: is the VEN installed?
+- `getent hosts partner100.illum.io`, `nc -zv -w 5 partner100.illum.io 443`, `ip route`: the path to the PCE
+- `dnf repolist --all`: which package repositories are enabled
+- The `Support-Web` pairing script (**Servers and Endpoints → Pairing Profiles → Support-Web → Generate Key**)
+
+**Finish:** in **Support Pages**, open **INC-2007** and write the full case: each cause, the evidence for it, the fix, and your escalation decision. Set it to **Resolved** and click **Check my fix**. Then click **Download my cases** and review it with your instructor.
+
+<details>
+<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+
+Work in the **lnx-02** tab.
+
+**a) The Console.** **Servers and Endpoints → Workloads**: lnx-02 is **gone**. In **Troubleshoot → Events**, find the event from lnx-02 just before it vanished: the VEN was **unpaired** from the workload itself, not deleted in the Console. Note the time.
+
+**b) Is the VEN there?**
+
+```run
+rpm -q illumio-ven
+```
+
+`package illumio-ven is not installed`. Unpairing removes the VEN, so it has to be paired again.
+
+**c) Cause 1: the path.** Copy the **Linux** pairing script from `Support-Web` (**Generate Key** if needed) and run it. It fails: it can't connect to `partner100.illum.io`. Check the path in order (L2 Part 2):
+
+```run
+getent hosts partner100.illum.io
+nc -zv -w 5 partner100.illum.io 443
+ip route show type blackhole
+```
+
+The name resolves, the connection fails, and there are **blackhole** routes for the PCE's addresses. Remove them and test again:
+
+```run
+ip route flush type blackhole
+nc -zv -w 5 partner100.illum.io 443
+```
+
+**d) Cause 2: a package.** Run the pairing script again. It gets further, downloads the VEN, and the install fails: **nothing provides `bind-utils`** needed by `illumio-ven`. That's why `dig` was missing. Try to install it:
+
+```run
+dnf install -y bind-utils
+```
+
+`No match for argument`: dnf can't find it at all. Where should it come from?
+
+```run
+dnf repolist --all | grep -i appstream
+```
+
+**appstream** is **disabled**, and that's where `bind-utils` comes from. Enable it and install:
+
+```run
+dnf config-manager --set-enabled appstream
+dnf install -y bind-utils
+```
+
+**e) Pair again.** Run the pairing script a third time. It ends with **SUCCESS**. Refresh **Workloads**: lnx-02 is back, **Online**, with the `Support-Web` labels.
+
+**f) The case.** Three causes, each with its own evidence:
+
+| # | Cause | Evidence |
+|---|---|---|
+| 1 | VEN unpaired (removed) on lnx-02 | The Events entry and its time; `rpm -q illumio-ven` |
+| 2 | Blackhole routes to the PCE | Pairing script can't connect; `nc` fails; `ip route show type blackhole` |
+| 3 | AppStream disabled, `bind-utils` removed | Install fails on `bind-utils`; `dnf repolist --all` |
+
+**Escalate?** No: every cause is a change made on the customer's server, not an Illumio defect. Send it back to the customer with the evidence and ask who made these changes, and when (a change ticket, a hardening script, a server build template?), so it doesn't happen again.
+
+> [!IMPORTANT]
+> **Remember:** when the customer says *"we tried X and it failed"*, run X yourself and read **where** it fails. And after every fix, run it again: one fix often just shows you the next problem.
+
+</details>
 
 ---
 
