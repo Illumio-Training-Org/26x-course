@@ -158,13 +158,13 @@ On **Linux**:
 /opt/illumio_ven/illumio-ven-ctl <command>
 ```
 
-On **Windows** (PowerShell; the `&` runs a program whose path has spaces in it):
+On **Windows** (PowerShell, prompt `PS C:\>`; the `&` runs a program whose path has spaces in it):
 
 ```
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' <command>
 ```
 
-For example `status`, `check-env`, `connectivity-test` or `--help`.
+For example `status`, `check-env`, `connectivity-test -v` or `--help`. On Windows, `connectivity-test -v` lists **each** PCE address separately (`[0] 162.159.142.39 204 pass`, `[1] 172.66.2.35 204 pass`), handy when only one address is blocked.
 
 **Day 1 is L1, Day 2 is L2.** Each day starts with a fresh lab, so Day 2 begins by rebuilding the Day 1 baseline.
 
@@ -896,7 +896,7 @@ Then run on **lnx-01**:
 /opt/illumio_ven/illumio-ven-ctl status
 ```
 
-The last line shows the mode from the workload's side: **`Agent state: enforced`** in Selective or Full, **`illuminated`** in Visibility Only.
+The last line shows the mode from the workload's side: **`Agent state: enforced`** in Selective or Full, **`illuminated`** in Visibility Only. (The **Windows** VEN words it differently: `Agent State: selective` for win-01 in Selective.)
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl --help

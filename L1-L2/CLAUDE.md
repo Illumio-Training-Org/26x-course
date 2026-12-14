@@ -307,3 +307,7 @@ iframe (View all notes is the fallback).
 - **T4 stop -> start inside the 15-min timer (lnx-02, 2026-12-14 17:58-18:02):** `agent.goodbye` 17:58:16 from lnx-02, VEN
   started ~2 min later, NO `workload.online` (PCE never marked it offline). INC-2004 step e now uses `connectivity-test -v`
   (Last Successful HB after the goodbye) as the evidence instead. (`workload.online` only follows a real Offline, or a restart.)
+- **Windows VEN CLI CONFIRMED (win-01, 18:04):** `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status` works in the tab
+  (prompt `[WIN-01]: PS C:\>`); Selective shows `Agent State: selective` (Linux says `enforced`). `connectivity-test -v` on
+  Windows lists per IP: `[0] 162.159.142.39 204 pass`, `[1] 172.66.2.35 204 pass`, then Last Successful HB (Linux: one line
+  per host name).
