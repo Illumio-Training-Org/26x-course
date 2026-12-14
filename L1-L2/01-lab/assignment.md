@@ -99,7 +99,7 @@ If the link doesn't open, copy this into a new browser tab:
 
 | Workload | OS | Role | Actions |
 |---|---|---|---|
-| **lnx-01** | Linux | `Web` | Initiates SSH to win-01 every 30 seconds |
+| **lnx-01** | Linux | `Web` | Initiates SSH to win-01 every 30 seconds. Receives TCP 8080 from lnx-02 (its web page) |
 | **win-01** | Windows | `db` | Receives SSH from lnx-01 and RDP from lnx-02 |
 | **lnx-02** | Linux | `Web` | Break/fix: initiates TCP 8080 to lnx-01 and RDP to win-01 every 60 seconds |
 | **win-02** | Windows | `db` | Break/fix |
