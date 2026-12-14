@@ -659,6 +659,7 @@ do_start() {
 timeout 300 /opt/illumio_ven/illumio-ven-ctl unpair saved >/dev/null 2>&1
 rpm -q illumio-ven >/dev/null 2>&1 && rpm -e illumio-ven >/dev/null 2>&1
 if rpm -q illumio-ven >/dev/null 2>&1; then echo "NOT BROKEN - the VEN is still installed"; exit 2; fi
+rm -f /opt/illumio_ven_data/reports/illumio-agent-report.tgz
 dnf -y -q remove bind-utils >/dev/null 2>&1
 sed -i "/^\[appstream\]/,/^\[/ s/^enabled=1/enabled=0/" $R
 for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
@@ -669,8 +670,10 @@ do_check() {
   on_lnx $HOST <<< "dnf -q repolist --enabled 2>/dev/null | grep -qw appstream" || fail "a package repository lnx-02 needs is still disabled"
   on_lnx $HOST <<< "rpm -q bind-utils >/dev/null" || fail "lnx-02 is still missing a package the VEN needs"
   online $HOST || fail "lnx-02 is not paired and online yet - run the Support-Web pairing script again"
+  # T7's start deletes any older report, so one that exists now was made for this case
+  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "lnx-02 is back, but there is no support report for your evidence package yet (illumio-ven-ctl gen-supportreport -y)"
   documented T7 INC-2007
-  pass "lnx-02 reaches the PCE, has its packages, is paired and online, and INC-2007 is documented"
+  pass "lnx-02 reaches the PCE, has its packages, is paired and online, a support report is ready, and INC-2007 is documented"
 }
 do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; sed -i '/^\[appstream\]/,/^\[/ s/^enabled=0/enabled=1/' $REPO; dnf -y -q install bind-utils >/dev/null 2>&1; echo 'reset - now re-pair lnx-02 with the Support-Web pairing script'"; }
 SCEOF

@@ -281,3 +281,11 @@ iframe (View all notes is the fallback).
 - **Fixed-but-undocumented result (Nathan 2026-12-14):** `documented` no longer prints FAIL (read as "my fix didn't work").
   It prints `FIXED - the workload is working again. To close INC-x: ...` and exits 3; Support Pages shows it in an **amber**
   box (class ALMOST, matched on `FIXED - `). Green PASS still needs notes + Resolved. Applies to every ticket.
+- **Spreadsheet outcome gaps closed (2026-12-14, Nathan "sure"):** INC-2006 adds **Troubleshoot → Policy Check** (menu from
+  System PCE capture; field names Source/Destination/port NOT seen live) + a HAR how-to (DevTools → Network → Preserve log →
+  Save all as HAR); INC-2001 adds `illumio-ven-ctl connectivity-test` before/after; L2 Part 3 intro adds `grep -E "ERROR|WARN"`
+  on both logs + `tar -tzf` of the support report + **Troubleshoot → VEN Support Bundles** (whether CLI reports appear there:
+  UNVERIFIED); INC-2007 requires a support report (T7 start deletes the old one; check tests the file); L1 Part 4 mentions HAR.
+  Still open vs the sheet: L2 Part 4 "investigate policy-sync issues" (needs a new fault) and a Day 2 DNS fault (must be a
+  deeper dive than L1 Test 1). "How this lab works" rewritten: tabs, run/copy blocks, `<name>`, case-sensitive names, SSH from
+  CloudCLI when a tab dies, VEN CLI for Linux and Windows on separate lines.

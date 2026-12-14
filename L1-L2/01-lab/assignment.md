@@ -104,12 +104,57 @@ If the link doesn't open, copy this into a new browser tab:
 | **lnx-02** | Linux | Break/fix. Web client: browses lnx-01 on 8080 and tries RDP to win-01 every 60 s |
 | **win-02** | Windows | Break/fix |
 
-- **Faults on demand.** Faults are started from the **CloudCLI** tab with `scenario`. Run `scenario list` to see the support tickets. `scenario start <name>` breaks something, and `scenario check <name>` tells you when it's fixed. Your instructor can undo one with `scenario reset <name>`.
-- **CASE.** Every ticket is worked through **C**apture, **A**ssign, **S**upport, **E**scalate.
-- **Support Pages tab.** Every ticket has its own page with the customer's description, a **status**, a **notes** box and a **Check my fix** button. Keep your findings there as you work: error text, log lines, versions, the cause and the fix. Notes save as you type, but only last for this lab, so click **Download my cases** before you close it.
+**Tabs.** Each workload has its own terminal tab. **CloudCLI** is the lab's control machine: you start and check tickets there. **Support Pages** holds your case notes.
 
-- **VEN command line.** On Linux: `/opt/illumio_ven/illumio-ven-ctl <command>`. On Windows (PowerShell): `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' <command>`.
-- **Day 1 is L1, Day 2 is L2.** Each day starts with a fresh lab, so Day 2 begins by rebuilding the Day 1 baseline.
+**Running commands**
+
+- Blocks with a **▶ run** button run in the tab that's open. Plain blocks are for you to copy and paste.
+- Run **one command per line**. If you copy several lines, paste them all, then check each one's output.
+- `<name>` means *replace it, brackets included*: `scenario start <name>` becomes `scenario start T1`.
+- Names are **case-sensitive**: `T1`, not `t1`.
+- In the **Windows** tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`). Use **Esc** or **Backspace**.
+
+**Tickets (in CloudCLI)**
+
+```
+scenario list
+scenario start <name>
+scenario check <name>
+```
+
+`list` shows the tickets, `start` breaks something, `check` tells you whether it's fixed. Your instructor can undo one with `scenario reset <name>`. Every ticket is worked through **CASE**: **C**apture, **A**ssign, **S**upport, **E**scalate.
+
+**Support Pages**
+
+Every ticket has a page with the customer's description, a **status**, a **notes** box and a **Check my fix** button. Write your findings there as you work: error text, log lines, versions, the cause and the fix. Notes save as you type, but only last for this lab, so click **Download my cases** before you close it.
+
+**SSH: when a tab stops responding**
+
+Some faults cut a workload's tab (a wrong clock, a network outage). The workload is still there: reach the Linux ones from **CloudCLI** over SSH, which doesn't depend on the tab:
+
+```
+ssh lnx-02
+```
+
+You're now on lnx-02 as root, and the prompt changes to `root@lnx-02`. Run commands as normal, then type `exit` to go back to CloudCLI. The same works for `ssh lnx-01` (except while lnx-01 is in **Full**: no rule allows SSH to it). (Your instructor can test SSH to every workload with `vm-ssh-test`.)
+
+**The VEN command line**
+
+On **Linux**:
+
+```
+/opt/illumio_ven/illumio-ven-ctl <command>
+```
+
+On **Windows** (PowerShell; the `&` runs a program whose path has spaces in it):
+
+```
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' <command>
+```
+
+For example `status`, `check-env`, `connectivity-test` or `--help`.
+
+**Day 1 is L1, Day 2 is L2.** Each day starts with a fresh lab, so Day 2 begins by rebuilding the Day 1 baseline.
 
 ---
 
@@ -490,6 +535,7 @@ cat /etc/dnf/dnf.conf
 - Remove the `exclude=` line for `libnfnetlink`, then install the package with `dnf install libnfnetlink`.
 - Re-run the pairing script, then confirm the VEN is **Online**.
 - Generate a support report on lnx-02, as in L1 Part 3, and check it was created.
+- **If the Console were involved** (say the pairing profile page showed an error), you'd also capture a **HAR file** of the Console page: browser **Developer Tools → Network**, tick **Preserve log**, reproduce the problem, then **Save all as HAR**. You'll make one in L2 Part 4.
 - In **Support Pages**, open **INC-1001**, add your notes and set its status to **Resolved**.
 
 ---
@@ -957,6 +1003,7 @@ scenario start T2
 - `getent hosts partner100.illum.io`: step 1, the address lnx-02 uses for the PCE
 - `nc -zv -w 5 partner100.illum.io 443`: step 2, does TCP 443 connect?
 - `ip route`: lnx-02's routing table
+- `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: the VEN's own test of its connection to the PCE
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -971,11 +1018,14 @@ Work in the **lnx-02** tab.
 getent hosts partner100.illum.io
 ```
 
-**b) Step 2, the port.** It fails at once (`Invalid argument`): something on lnx-02 stops the traffic before it leaves.
+**b) Step 2, the port.** It fails at once (`Invalid argument`): something on lnx-02 stops the traffic before it leaves. The VEN's own test agrees: **Failed connectivity test with PCE**.
 
 ```run
 nc -zv -w 5 partner100.illum.io 443
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
+
+`connectivity-test` tells you *that* the VEN can't reach the PCE; `getent` and `nc` tell you *which step* fails.
 
 **c) Find it.** List the routes. The PCE's addresses each have a **blackhole** route: lnx-02 throws away anything sent to them. Someone added these in the change window.
 
@@ -992,10 +1042,11 @@ ip route flush type blackhole
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-**e) Bring the VEN back now** (or wait for its next try):
+**e) Bring the VEN back now** (or wait for its next try), and run the VEN's test again. This time it passes:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
+/opt/illumio_ven/illumio-ven-ctl connectivity-test
 ```
 
 **f) Check the Console.** **Servers and Endpoints → Workloads → lnx-02** (refresh): **Online** within about a minute.
@@ -1063,6 +1114,23 @@ Either way the enforcement mode is unchanged (**Visibility Only**): going offlin
 Two more tickets. This time the **logs** lead you to the cause. On Linux the VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`); on Windows, in `C:\ProgramData\Illumio\log`.
 
 For each ticket, correlate the log timestamps with the ticket: what's the **first** error after things broke? Generate a support report (as in L1 Part 3) and put the important log lines in your notes.
+
+**Two habits for any VEN ticket** (on Linux, in the workload's terminal):
+
+- **Search for errors and warnings first**, then narrow down. The newest lines are at the bottom:
+
+```
+grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -10
+grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -10
+```
+
+- **Know what's in a support report** before you send one. List its contents without unpacking it:
+
+```
+tar -tzf /opt/illumio_ven_data/reports/illumio-agent-report.tgz | head -40
+```
+
+  It holds the VEN's logs, its configuration, and the host's network and firewall state: the same evidence you've been collecting by hand. The VEN also uploads it to the PCE: look for it under **Troubleshoot → VEN Support Bundles**.
 
 ---
 
@@ -1272,6 +1340,7 @@ scenario start T6
 - **Segmentation → Policies → Support-Lab-Policy**: is the Deny Rule there and provisioned?
 - **Servers and Endpoints → Workloads → win-01**: its enforcement mode
 - **Explore → Traffic**: the **Policy Decision** for RDP to win-01
+- **Troubleshoot → Policy Check**: which rule *should* apply to lnx-02 → win-01 on TCP 3389?
 
 **Finish:** in **Support Pages**, open **INC-2006**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1292,9 +1361,13 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 **d) The evidence.** **Explore → Traffic**, Destination `win-01`, Service RDP: the newest flows show **Unenforced Deny**. The rule matches, but nothing enforces it.
 
-**e) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
+**e) Policy Check.** Ask the Console what policy *says* about this connection: **Troubleshoot → Policy Check**. Source **lnx-02**, Destination **win-01**, port **3389** / TCP, then **Check**. It names the **Deny Rule** in `Support-Lab-Policy`: policy says *deny*. So the rule is right, and the problem is that win-01 isn't enforcing it. (Policy Check answers "what should happen", Traffic answers "what did happen": you need both.)
 
-**f) Fix it.** Set **win-01** back to **Selective**. Wait for its **Policy Sync** to show **Active**, then test again from **lnx-02**:
+**f) A HAR file** (the evidence Illumio Support asks for when the Console itself seems wrong). In your browser, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network** tab, tick **Preserve log**, then repeat the Policy Check. Right-click in the list → **Save all as HAR**. A HAR records every request the Console page made and the answers it got. Here the Console is right, so you wouldn't send it, but you now know how. *(A HAR can contain session cookies: only share it with Illumio Support.)*
+
+**g) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
+
+**h) Fix it.** Set **win-01** back to **Selective**. Wait for its **Policy Sync** to show **Active**, then test again from **lnx-02**:
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
@@ -1332,7 +1405,7 @@ scenario start T7
 
 **What you know:** the customer's admin has already tried the obvious fix (the pairing script) and it didn't work. Don't take their word for what happened: check each step yourself.
 
-**Your task:** find **every** cause, fix them, get lnx-02 paired and **Online** again, and write a case another engineer could pick up.
+**Your task:** find **every** cause, fix them, get lnx-02 paired and **Online** again, generate a **support report** for the evidence package, and write a case another engineer could pick up.
 
 **Clues** (use as few as you can):
 1. Start in the Console. Is lnx-02 there at all? What do **Troubleshoot → Events** say lnx-02 did, and when?
@@ -1404,7 +1477,13 @@ dnf config-manager --set-enabled appstream
 dnf install -y bind-utils
 ```
 
-**e) Pair again.** Run the pairing script a third time. This time `INSTALLED_VERSION` matches `EXPECTED_VERSION`, the VEN services start, and it ends with **`VEN has been SUCCESSFULLY paired with Illumio`**. Refresh **Workloads**: lnx-02 is back, **Online**, with the `Support-Web` labels. **Events** show **`agent.activate`** *"VEN paired"* from lnx-02: the end of your timeline.
+**e) Pair again.** Run the pairing script a third time. This time `INSTALLED_VERSION` matches `EXPECTED_VERSION`, the VEN services start, and it ends with **`VEN has been SUCCESSFULLY paired with Illumio`**. Refresh **Workloads**: lnx-02 is back, **Online**, with the `Support-Web` labels. **Events** show **`agent.activate`** *"VEN paired"* from lnx-02: the end of your timeline. Now generate the support report for your evidence package:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+```
+
+It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/` shows `illumio-agent-report.tgz`.
 
 **f) The case.** Three causes, each with its own evidence:
 
