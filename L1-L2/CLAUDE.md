@@ -324,3 +324,5 @@ iframe (View all notes is the fallback).
   TO VERIFY in the UI on the fresh lab: whether the Console labels policies 'application'/'organizational' and shows intra/extra-scope
   rules separately - adjust the wording to match. Still open vs the sheet: L1 Console/policy CASE exercise (could reuse the PLAN
   sprint's deny rule + Selective as the 'recent change'), L1 Part 2 'VEN deployment requirements', L2 Part 4 policy-sync fault.
+- **Agent state table (L2 Part 1, 2026-12-14):** status wording per mode as a table. Windows Full is a dash (never seen):
+  on the fresh lab, set win-01 to Full once and fill it in (expected `full`, unconfirmed). Idle wording also unconfirmed.

@@ -913,7 +913,15 @@ Then run on **lnx-01**:
 /opt/illumio_ven/illumio-ven-ctl status
 ```
 
-The last line shows the mode from the workload's side: **`Agent state: enforced`** in Selective or Full, **`illuminated`** in Visibility Only. (The **Windows** VEN words it differently: `Agent State: selective` for win-01 in Selective.)
+The last line, **Agent state**, is the enforcement mode as the VEN itself sees it. lnx-01 is in Full, so it should say **`enforced`**. The VEN's words don't match the Console's:
+
+| Console mode | Linux VEN says | Windows VEN says |
+|---|---|---|
+| Visibility Only | `illuminated` | `illuminated` |
+| Selective | `enforced` | `selective` |
+| Full | `enforced` | — |
+
+So on Linux, `enforced` alone doesn't tell you Selective from Full: check the Console for that.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl --help
