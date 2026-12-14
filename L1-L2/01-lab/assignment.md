@@ -577,7 +577,7 @@ Would this case need Illumio Support? What would the escalation package have con
 
 ---
 
-📘 L1 - Part 5: Break it yourself (if time allows)
+📘 L1 - Part 5: Break it yourself (optional)
 ==========
 
 Make four common faults yourself, see exactly what each one looks like, then fix it. When a customer reports one of these, you'll recognise it.
