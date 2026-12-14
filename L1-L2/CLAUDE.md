@@ -260,3 +260,7 @@ iframe (View all notes is the fallback).
   `ss -K dst <ip> dport = 443` for each PCE/event address cut it (ss -K works on Rocky 9); within seconds:
   `2029-... ERROR:: [tls] SSL handshake did not complete successfully; error = certificate has expired (10)` and
   `SSL_connect error: ... certificate verify failed`. T3 start now does this (no VEN stop, so no goodbye).
+- **Clock fault kills the lnx-02 tab (12-14):** with the clock +3 years the Instruqt agent's outbound TLS connection can't
+  re-establish once it drops (seen: no 443 connections at all, tab dead; 12-10 it just hadn't dropped yet). `ssh lnx-02`
+  from CloudCLI still works (no certificates). Fixing the clock brought the tab back by itself. INC-2003 now tells
+  learners to work over `ssh lnx-02` from the start; walkthrough uses partner100.illum.io, no `$P`.

@@ -706,7 +706,10 @@ timeout 5 bash -c "</dev/tcp/$P/443" && echo OPEN || echo BLOCKED
 
 ### Test 4: Wrong clock (lnx-02)
 
-*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab (if you opened a new terminal, set `P=partner100.illum.io` again).
+*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab.
+
+> [!NOTE]
+> A wrong clock breaks **every** certificate check on lnx-02, including the one the lnx-02 tab needs if it has to reconnect. If the tab stops responding during this test, go to **CloudCLI**, run `ssh lnx-02`, and carry on there. The tab comes back once the clock is fixed (step 4).
 
 **1) Check the normal state.** Today's date, and `Verify return code: 0 (ok)`:
 
@@ -715,7 +718,7 @@ date
 ```
 
 ```run
-openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
 ```
 
 **2) Break it.** Stop time sync, then move the clock 3 years ahead:
@@ -728,7 +731,7 @@ date -s "+3 years"
 **3) Look at it:**
 
 ```run
-openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
 ```
 
 It now says **`Verify return code: 10 (certificate has expired)`**. The certificate hasn't changed; lnx-02 just thinks it's 3 years later.
@@ -1068,6 +1071,9 @@ scenario start T3
 
 **What you know:** the VEN is installed and was working. Since the restore, it can't connect, and the Console shows lnx-02 **Offline** within about 5 minutes.
 
+> [!IMPORTANT]
+> **Work this ticket from CloudCLI over SSH**, not in the lnx-02 tab: whatever broke the VEN can also stop the lnx-02 tab reconnecting. In **CloudCLI** run `ssh lnx-02` (answer `yes` if asked); the prompt changes to `root@lnx-02`. Type `exit` to leave when you're done.
+
 **Your task:** find the cause in the logs, fix it, prove the VEN reconnects, then finish the ticket.
 
 **Clues** (use as few as you can):
@@ -1075,7 +1081,7 @@ scenario start T3
 2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
 3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
-**Useful** (in the **lnx-02** tab):
+**Useful** (on lnx-02, over `ssh lnx-02`):
 - `getent hosts partner100.illum.io`: step 1, the name
 - `nc -zv -w 5 partner100.illum.io 443`: step 2, the port
 - `openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify`: step 3, the certificate
@@ -1087,25 +1093,23 @@ scenario start T3
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
 
-Work in the **lnx-02** tab. Put the PCE name in `P`, read from the VEN's own configuration:
+Work in **CloudCLI**, logged in to lnx-02:
 
 ```run
-P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
+ssh lnx-02
 ```
-
-You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=partner100.illum.io`.
 
 **a) Steps 1 and 2 are fine.** The name gives a real PCE address, and the port connects:
 
 ```run
-getent hosts ${P:?set P first}
-nc -zv -w 5 $P 443
+getent hosts partner100.illum.io
+nc -zv -w 5 partner100.illum.io 443
 ```
 
 **b) Step 3, the certificate:**
 
 ```run
-openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
 ```
 
 `Verify return code: 10 (certificate has expired)`. The PCE's certificate is valid, so look at the other side of the check: the workload's clock.
@@ -1125,7 +1129,7 @@ date
 timedatectl
 ```
 
-The date is about **3 years ahead**, `System clock synchronized: no`, and `NTP service: inactive`. Time sync was switched off, so the wrong clock was never corrected. To this workload, the PCE's certificate looks expired.
+The date is about **3 years ahead**, `System clock synchronized: no`, and `NTP service: inactive`. Time sync was switched off, so the wrong clock was never corrected. To this workload, the PCE's certificate looks expired, and so does every other certificate: that's also why the lnx-02 tab can't reconnect.
 
 **e) Fix it.** Turn time sync back on, step the clock, and check the date is today. If it isn't yet, wait 10 seconds and run `chronyc makestep` again:
 
@@ -1139,7 +1143,7 @@ date
 **f) Prove it.** The certificate check now passes (`Verify return code: 0 (ok)`). Restart the VEN so it reconnects:
 
 ```run
-openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
+openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
@@ -1148,8 +1152,11 @@ openssl s_client -connect $P:443 -servername $P </dev/null 2>&1 | grep -i verify
 **h) Evidence.** Generate a support report for the ticket:
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+exit
 ```
+
+The lnx-02 tab works again too, now the clock is right.
 
 > [!IMPORTANT]
 > **Remember:** "certificate has expired" when the certificate is fine means **check the clock first**. Restored snapshots, paused VMs and broken NTP are the usual causes. Log timestamps in the future are the giveaway.
