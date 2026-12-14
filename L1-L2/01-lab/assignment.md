@@ -1414,7 +1414,16 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 **d) The evidence.** **Explore → Traffic**, Destination `win-01`, Service RDP: the newest flows show **Unenforced Deny**. The rule matches, but nothing enforces it.
 
-**e) Policy Check.** Ask the Console what policy *says* about this connection: **Troubleshoot → Policy Check**. Source **lnx-02**, Destination **win-01**, port **3389** / TCP, then **Check**. It names the **Deny Rule** in `Support-Lab-Policy`: policy says *deny*. So the rule is right, and the problem is that win-01 isn't enforcing it. (Policy Check answers "what should happen", Traffic answers "what did happen": you need both.)
+**e) Policy Check.** Ask the Console what policy *says* about this connection: **Troubleshoot → Policy Check**.
+
+- **Source:** Workloads: `lnx-02`
+- **Destination:** Workloads: `win-01`
+- **Destination Port and Protocol:** `3389 TCP`
+- Click **Check**.
+
+The banner says **Result: Connection is blocked by deny rules**. Below it, **Match Rules** counts the three kinds of rule in the order the PCE applies them: **Override Deny Rules** 0, **Allow Rules** 0, **Deny Rules** 1. The Deny Rule listed is yours: `Support-Lab-Policy`, **Any (0.0.0.0/0 and ::/0)** → `db`, `3389 TCP`, scope `support` / `Production` / `lab`, **Enabled**.
+
+So policy says **blocked**, but your test in step a said **OPEN**. When Policy Check and reality disagree, the rule is fine and the workload isn't **enforcing** it. Policy Check answers *"what should happen"*; Traffic and your own test answer *"what did happen"*: you need both.
 
 **f) A HAR file** (the evidence Illumio Support asks for when the Console itself seems wrong). In your browser, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network** tab, tick **Preserve log**, then repeat the Policy Check. Right-click in the list → **Save all as HAR**. A HAR records every request the Console page made and the answers it got. Here the Console is right, so you wouldn't send it, but you now know how. *(A HAR can contain session cookies: only share it with Illumio Support.)*
 
