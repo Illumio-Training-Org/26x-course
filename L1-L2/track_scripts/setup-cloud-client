@@ -522,25 +522,46 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo reset"; }
 SCEOF
 
-# T2 outbound 443 blocked (win-02)
+# T2 PCE unreachable: host routes to nowhere (win-02)
+# NOT a Windows Firewall rule: the Windows VEN's WFP filters (ilowfp) override
+# Windows Firewall block rules, so such a rule blocks nothing while the VEN runs
+# (tested 2026-12-14). Routing sits below WFP, so this is the Windows form of
+# L1 Test 3's Linux blackhole: a /32 route on the loopback interface for every
+# address of <PCE> and event-<PCE>. Open connections are cut too (no VEN
+# restart, so no agent.goodbye and the 5-min Disconnect timer applies).
 cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
 HOST=win-02
 TICKET="INC-2002 (win-02): \"Our Windows server win-02 shows offline in the Console. Nothing changed on our side.\""
 NEEDS="win-02 paired"
+# PowerShell prelude: $P = PCE name, $lo = loopback ifIndex, $bad = our routes
+t2_ps() {
+  echo "\$P = '$PCE_HOST'"
+  cat << 'PS'
+$lo = (Get-NetIPInterface -AddressFamily IPv4 | Where-Object InterfaceAlias -like 'Loopback*' | Select-Object -First 1).ifIndex
+function Get-Bad { @(Get-NetRoute -AddressFamily IPv4 -InterfaceIndex $lo -ErrorAction SilentlyContinue | Where-Object { $_.DestinationPrefix -notmatch '^(127\.|224\.|255\.)' }) }
+PS
+  cat
+}
 do_start() {
   online $HOST || fail "pair win-02 first"
-  # firewall rules only block NEW connections: restart the VEN so its open PCE connection is dropped
-  on_win $HOST <<< "New-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -Direction Outbound -Protocol TCP -RemotePort 443 -Action Block | Out-Null; & 'C:\\Program Files\\Illumio\\illumio-ven-ctl.exe' restart | Out-Null; 'started'"
+  t2_ps << 'PS' | on_win $HOST
+$ips = @(foreach ($n in $P, "event-$P") { Resolve-DnsName $n -Type A -ErrorAction SilentlyContinue | Where-Object Type -eq 'A' | ForEach-Object IPAddress }) | Sort-Object -Unique
+if (-not $ips) { 'cannot resolve the PCE on win-02'; exit 1 }
+foreach ($ip in $ips) { New-NetRoute -DestinationPrefix "$ip/32" -InterfaceIndex $lo -NextHop 0.0.0.0 -PolicyStore ActiveStore -ErrorAction SilentlyContinue | Out-Null }
+if (Test-NetConnection $P -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue) { 'NOT BROKEN - win-02 still reaches the PCE on 443'; exit 2 }
+'started'
+PS
 }
 do_check() {
-  # Removed OR disabled both count: on a real ticket the customer may only disable it.
-  on_win $HOST <<< "if (Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue | Where-Object { \$_.Enabled -eq 'True' }) { exit 1 }" \
+  t2_ps <<< 'if ((Get-Bad).Count) { exit 1 }' | on_win $HOST \
+    || fail "win-02 still has routes that send the PCE's addresses nowhere"
+  t2_ps <<< 'if (-not (Test-NetConnection $P -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue)) { exit 1 }' | on_win $HOST \
     || fail "win-02 still cannot reach the PCE on TCP 443"
-  online $HOST || fail "TCP 443 looks open, but the VEN is not online yet - give it a heartbeat"
+  online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
   documented T2 INC-2002
   pass "win-02 reaches the PCE on 443 and is online, and INC-2002 is documented"
 }
-do_reset() { on_win $HOST <<< "Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' -ErrorAction SilentlyContinue; 'reset'"; }
+do_reset() { t2_ps <<< 'Get-Bad | Remove-NetRoute -Confirm:$false; "reset"' | on_win $HOST; }
 SCEOF
 
 # T3 certificate / clock skew (lnx-02)

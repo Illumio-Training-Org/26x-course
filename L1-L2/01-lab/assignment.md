@@ -1064,14 +1064,15 @@ nc -zv -w 5 $P 443
 
 **Clues** (use as few as you can):
 1. Check the steps in order. Is the name right this time?
-2. If the name gives the **right** address but the port test fails, something is filtering the traffic. Start with the firewall you can see: the one **on the workload**.
-3. Look for **outbound** rules that **block**. "Nothing changed on our side" often means another team changed something.
+2. If the name gives the **right** address but the port test fails, something on the path stops the traffic. Start with what you can see: the workload itself. Which way does Windows send traffic to that address?
+3. A route for **one single address** (`/32`) beats the default route. "Nothing changed on our side" often means another team changed something.
 
 **Useful** (in the **win-02** tab, PowerShell). Replace `<PCE name>` with your PCE name (from **Before you start**, e.g. `partner100.illum.io`).
 - `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status`: are the VEN's services running?
 - `Resolve-DnsName <PCE name>`: the address DNS gives
 - `Test-NetConnection <PCE name> -Port 443`: does TCP 443 connect?
-- `Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True`: Windows Firewall rules that block outgoing traffic
+- `Find-NetRoute -RemoteIPAddress <address>`: the route Windows uses to reach an address
+- `Get-NetRoute -AddressFamily IPv4`: the whole routing table
 
 **Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1105,21 +1106,23 @@ The real addresses, and nothing in the hosts file. The name is fine: not the INC
 Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-The **right** address, but **TcpTestSucceeded: False**. Something is filtering the traffic.
+The **right** address, but **TcpTestSucceeded: False**. Something on the path stops the traffic.
 
-**d) Find the blocking rule.** List the enabled outbound rules that block, then see what this one blocks:
+> [!NOTE]
+> **Why not the Windows Firewall?** On Windows Server the VEN's firewall mode is **Exclusive** by default (no Firewall Coexistence set): once paired, even in Visibility Only, the VEN **disables the Windows Firewall policy** and takes over. The rules are still listed, but none of them is enforced (tested here: a rule blocking all outbound TCP 443 blocked nothing until the VEN was stopped). Only with **Firewall Coexistence** set for the workload's scope do both firewalls enforce, and a block by either wins. So on a VEN host, a firewall rule list doesn't tell you what's blocked: test the connection.
+
+**d) Ask Windows which way it sends the traffic.** For each PCE address, find the route it uses:
 
 ```run
-Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Format-Table DisplayName,Enabled,Action
-Get-NetFirewallRule -DisplayName 'Corp Egress Policy 0421' | Get-NetFirewallPortFilter | Format-Table Protocol,RemotePort
+Resolve-DnsName $P,"event-$P" -Type A | Where-Object Type -eq A | ForEach-Object { Find-NetRoute -RemoteIPAddress $_.IPAddress | Select-Object -Last 1 } | Format-Table DestinationPrefix,InterfaceAlias,NextHop
 ```
 
-**Corp Egress Policy 0421** blocks outbound **TCP 443**: every HTTPS connection, including to the PCE. The name suggests a corporate policy pushed by another team. On a real ticket, don't just delete it: tell the customer which rule blocks the VEN and ask them to allow TCP 443 to the PCE. That's the **Assign** step of CASE.
+Normally the answer is the default route, `0.0.0.0/0` on **Ethernet**. Here every PCE address has its own `/32` route on **Loopback Pseudo-Interface 1**: the traffic is sent back into the server itself and never leaves. A single-address route always beats the default route. Someone added these "to nowhere" routes: a routing change by another team, or a script. On a real ticket, don't just delete them: tell the customer which routes break the VEN and ask who added them. That's the **Assign** step of CASE.
 
-**e) Fix it.** In this lab, remove the rule yourself (disabling it works too), then test again. You should see **TcpTestSucceeded: True**:
+**e) Fix it.** In this lab, remove the routes yourself, then test again. You should see **TcpTestSucceeded: True**:
 
 ```run
-Remove-NetFirewallRule -DisplayName 'Corp Egress Policy 0421'
+Get-NetRoute -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -like 'Loopback*' -and $_.DestinationPrefix -notmatch '^(127|224|255)\.' } | Remove-NetRoute -Confirm:$false
 Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
@@ -1132,7 +1135,7 @@ Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 **g) Check the Console.** Open **Servers and Endpoints → Workloads → win-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
 
 > [!IMPORTANT]
-> **Remember:** **right** address but port 443 **blocked** means a firewall, not DNS. Check the workload's own firewall first, then ask the customer about network firewalls and proxies between it and the PCE.
+> **Remember:** **right** address but port 443 **blocked** means the network path, not DNS. On the workload, check its **routes** (`Find-NetRoute`, `route print`); then ask the customer about network firewalls and proxies between it and the PCE. On a VEN host, a Windows Firewall rule list doesn't tell you what's blocked: test the connection.
 
 </details>
 

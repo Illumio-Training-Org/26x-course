@@ -63,7 +63,7 @@ started with `scenario start <name>` and worked through CASE.
 |---|---|---|---|
 | install | lnx-02 | `libnfnetlink` removed + `exclude=libnfnetlink*` in dnf.conf (VEN 25.2 on EL9 needs libnfnetlink.so.0, NOT ipset - it uses nftables; the pairing script uses `dnf localinstall`, so a plain removal gets re-fetched) | L1 Part 4 |
 | T1 | lnx-02 | PCE name → 192.0.2.10 in /etc/hosts | L2 Part 2 |
-| T2 | win-02 | outbound TCP 443 blocked (Windows Firewall) | L2 Part 2 |
+| T2 | win-02 | /32 routes to the loopback interface for every PCE + event-PCE address (was a Windows Firewall rule: the VEN overrides it, 12-14) | L2 Part 2 |
 | T3 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |
 | T4 | lnx-02 | VEN stopped and disabled | L2 Part 3 |
 | T5 | lnx-01 | Console labels changed to DB / Development | L2 Part 1 |
@@ -158,6 +158,19 @@ iframe (View all notes is the fallback).
   `[tls] SSL_connect error: ... certificate verify failed`, `SSL handshake did not complete successfully; error =
   certificate has expired (10)`, `SSL certificate problem: certificate has expired`, with 2029 timestamps. Undo:
   `systemctl start chronyd; chronyc makestep` (200 OK, date back at once) + VEN restart.
+- **The Windows VEN overrides Windows Firewall (win-02, 2026-12-14):** after `scenario start T2`, the rule
+  `Corp Egress Policy 0421` (Outbound, Block, TCP 443) was Enabled, firewall ON in ActiveStore (Public profile,
+  AllowLocalFirewallRules True), yet `Test-NetConnection` to the PCE AND www.microsoft.com:443 both succeeded, so win-02
+  never went Offline. With `illumio-ven-ctl.exe stop` (which also unloads the `ilowfp` WFP driver; `start` prints
+  "Starting ilowfp: Running"), microsoft.com:443 was BLOCKED at once. So **T2 as built does not break anything**; it
+  needs a different fault. **Rebuilt 12-14:** T2 adds `New-NetRoute <ip>/32 -InterfaceIndex <loopback> -NextHop 0.0.0.0
+  -PolicyStore ActiveStore` per address, no VEN restart (no goodbye), and verifies the break itself (prints NOT BROKEN). Check =
+  no non-127/224/255 routes on loopback + Test-NetConnection 443 OK + online + documented. Untested on a fresh lab.
+  WHY (Nathan's "VEN Firewall Coexistence" slide, 12-14): Windows Server default = **Exclusive** (no coexistence set) -> the VEN
+  disables the Windows Firewall policy even in Visibility Only (disabled, not deleted; back on VEN stop / Idle / unpair).
+  With Firewall Coexistence set for the scope, both enforce and a block by either wins. The same slide says Linux **nftables**
+  "always effectively coexists" / "existing tables untouched" - which CONTRADICTS what we saw on lnx-02 12-10 (our `lab443`
+  table gone in <20 s) and L1 Test 3's NOTE. Unresolved; check before teaching either claim.
 - Ctrl+C in the Windows tab inserts `╚` characters; use Esc/Backspace.
 - Windows VEN `illumio-ven-ctl.exe status` (win-02): services **venAgentMonitorSvc, venAgentMgrSvc,
   venPlatformHandlerSvc, venVtapServerSvc**, each shown "Running" and "Enabled", then `Agent State: illuminated`
