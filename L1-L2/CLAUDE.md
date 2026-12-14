@@ -314,3 +314,6 @@ iframe (View all notes is the fallback).
 - **Idle reports no traffic (Nathan, 2026-12-14):** confirmed from his product knowledge, so the Idle-traffic live test is not
   needed. L1 Part 1's "set win-01 to Visibility Only now, an Idle VEN reports no traffic" stands. Still to see on a fresh lab:
   how long the Map takes when win-01 goes Idle -> Visibility Only right after pairing.
+- **4 VMs kept (Nathan, 2026-12-14):** 2 VMs can't work (no unpaired source for the L1 Map IP List lesson, no unpaired Linux
+  for INC-1001, faults would break the clean baseline). If cost/boot time ever matters, the realistic cut is 3 VMs without
+  win-02 (L1 Tests 1-2 + T2 onto win-01, after T6). Revisit only after the full end-to-end retest.
