@@ -278,3 +278,6 @@ iframe (View all notes is the fallback).
   --set-enabled appstream` (dnf-plugins-core is installed) -> install OK -> pairing script `VEN has been SUCCESSFULLY paired`
   -> `agent.activate` "VEN paired". Deeper dive on L1 Part 4 (dnf exclude) and repeats the blackhole as one layer.
   Still untested: `scenario start/check T7` and Support Pages INC-2007 on a fresh lab.
+- **Fixed-but-undocumented result (Nathan 2026-12-14):** `documented` no longer prints FAIL (read as "my fix didn't work").
+  It prints `FIXED - the workload is working again. To close INC-x: ...` and exits 3; Support Pages shows it in an **amber**
+  box (class ALMOST, matched on `FIXED - `). Green PASS still needs notes + Resolved. Applies to every ticket.
