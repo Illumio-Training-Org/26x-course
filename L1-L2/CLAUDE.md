@@ -296,3 +296,4 @@ iframe (View all notes is the fallback).
 - **Support report contents (lnx-02, 2026-12-14):** `agent-<org>-<agent id>-<YYYYMMDDhhmmss>/` with top-level folders
   agentmon, backup, config, containers, dumps, firewall, ipsec, log, system. system/ has route, resolv.conf, os-release,
   hostname, netstat, illumio.conf, ip, sysctl, SELinux/... (88 KB, owner ilo-ven).
+  `tar -xzOf <report> --wildcards '*/system/route'` CONFIRMED: prints `ip route` format (default via 10.192.0.1 ...).
