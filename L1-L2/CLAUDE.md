@@ -304,3 +304,6 @@ iframe (View all notes is the fallback).
   Unknown. HAR: Nathan uses Firefox (Persist Logs, 'Save All As HAR'); text now covers Chrome and Firefox.
   Firefox HAR CONFIRMED (17:00): Network toolbar cog ⚙ menu = Persist Logs (ticked for Nathan), Import HAR File, Save All as HAR.
   HAR import showed nothing until 'All' was clicked (HTML+XHR filters were on, sticky); import on about:blank, not about:newtab.
+- **T4 stop -> start inside the 15-min timer (lnx-02, 2026-12-14 17:58-18:02):** `agent.goodbye` 17:58:16 from lnx-02, VEN
+  started ~2 min later, NO `workload.online` (PCE never marked it offline). INC-2004 step e now uses `connectivity-test -v`
+  (Last Successful HB after the goodbye) as the evidence instead. (`workload.online` only follows a real Offline, or a restart.)

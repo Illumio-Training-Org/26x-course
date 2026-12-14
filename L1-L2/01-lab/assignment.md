@@ -1357,7 +1357,13 @@ systemctl enable illumio-ven
 systemctl is-enabled illumio-ven
 ```
 
-All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **Online** (if it never went Offline, it just stays Online). **Events** now show a **`workload.online`** event from lnx-02 after the goodbye: that pair (goodbye, then back online) is your evidence of the outage and the fix, even though the status never changed.
+All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **Online** (if it never went Offline, it just stays Online). In **Events** you'll find the **`agent.goodbye`** from lnx-02, but probably **no** "came back online" event: the PCE never marked lnx-02 offline, so as far as it's concerned nothing came back. Your evidence of the fix is on the workload instead:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
+```
+
+`pass`, and a **Last Successful HB** after the time of the goodbye: the VEN is talking to the PCE again. For your notes: stopped at the goodbye's time, running again from that heartbeat.
 
 > [!IMPORTANT]
 > **Remember:** always check the VEN is running **before** testing the network. And check it's **enabled** at boot: a VEN that's running but disabled is a ticket waiting for the next reboot.
