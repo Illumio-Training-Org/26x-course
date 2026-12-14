@@ -460,7 +460,7 @@ if d.get('status') != 'Resolved': m.append('set the status to Resolved')
 print(' and '.join(m))" 2>/dev/null)
   # Not FAIL: the technical fix passed. Its own word and exit code (3), so
   # nobody reads it as "my fix didn't work" (Nathan, 2026-12-14).
-  [ -z "$miss" ] || { echo "ALMOST THERE - your fix works. Last step: open $2 in Support Pages, $miss, then click Check my fix again."; exit 3; }
+  [ -z "$miss" ] || { echo "FIXED - the workload is working again. To close $2: open it in Support Pages, $miss, then click Check my fix again."; exit 3; }
 }
 COMMONEOF
 
@@ -1282,7 +1282,7 @@ class H(BaseHTTPRequestHandler):
             out = ANSI.sub('', (r.stdout + r.stderr)).strip()
         except subprocess.TimeoutExpired:
             out = 'The check took too long. Try again, or run it in CloudCLI: scenario check ' + name
-        result = 'PASS' if 'PASS' in out else 'ALMOST' if 'ALMOST THERE' in out else 'FAIL' if 'FAIL' in out else ''
+        result = 'PASS' if 'PASS' in out else 'ALMOST' if out.startswith('FIXED') else 'FAIL' if 'FAIL' in out else ''
         return self.send(200, json.dumps({'output': out, 'result': result}))
 
 
