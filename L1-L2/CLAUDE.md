@@ -62,8 +62,8 @@ started with `scenario start <name>` and worked through CASE.
 | Name | Host | Fault | Used in |
 |---|---|---|---|
 | install | lnx-02 | `libnfnetlink` removed + `exclude=libnfnetlink*` in dnf.conf (VEN 25.2 on EL9 needs libnfnetlink.so.0, NOT ipset - it uses nftables; the pairing script uses `dnf localinstall`, so a plain removal gets re-fetched) | L1 Part 4 |
-| T1 | lnx-02 | PCE name → 192.0.2.10 in /etc/hosts | L2 Part 2 |
-| T2 | win-02 | /32 routes to the loopback interface for every PCE + event-PCE address (was a Windows Firewall rule: the VEN overrides it, 12-14) | L2 Part 2 |
+| T1 | lnx-02 | blackhole routes for every PCE + event-PCE address (rebuilt 12-14, was a hosts-file DNS fault) | L2 Part 2 |
+| T2 | win-02 | SYSTEM scheduled task turns the Ethernet adapter off for 10 min, then on; investigated in the Console only (rebuilt 12-14) | L2 Part 2 |
 | T3 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |
 | T4 | lnx-02 | VEN stopped and disabled | L2 Part 3 |
 | T5 | lnx-01 | Console labels changed to DB / Development | L2 Part 1 |
@@ -241,3 +241,12 @@ iframe (View all notes is the fallback).
   PCE, search-replace `partner100.illum.io` in 01-lab/assignment.md. (Scripts still use AUTOACCOUNT_PCE_FQDN.)
 - **on_win sets `$ProgressPreference = 'SilentlyContinue'` (12-14):** without it every Windows scenario printed a
   `#< CLIXML <Objs ...>` progress block ("Preparing modules for first use") after its output.
+- **L2 Part 2 simplified (Nathan 2026-12-14):** "long-winded" PowerShell tickets confused learners. Now: INC-2001 = lnx-02
+  blackhole routes (getent / nc / ip route / flush, ~6 short steps); INC-2002 = win-02 network outage, **Console only**
+  (Events + Workloads, no commands). Learners start both, work INC-2001 first, then INC-2002 is a post-incident look.
+  The loopback-route T2 (above) was replaced by this. **Adapter test CONFIRMED by hand 12-14 (org 5704215):** task started
+  10:13:45, tab + SSH cut; `system_task.agent_offline_check` "VEN marked offline" (System; open it: hostname win-02,
+  change `Online: No`) at 10:15:19 = only ~1.5 min after the cut (timer runs from the LAST HEARTBEAT); missed-heartbeats
+  warning 10:15:50; NO agent.goodbye (an older one at 10:05:31 was from an earlier VEN restart - good timestamp lesson);
+  adapter back 10:20:46, vm-ssh-test OK, tab reconnected by itself, win-02 Online by itself (no VEN restart).
+  Still untested: `scenario start/check T1` and `T2` as scripts on a fresh lab; the event name when win-02 comes back.

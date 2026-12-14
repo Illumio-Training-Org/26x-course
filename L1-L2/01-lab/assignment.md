@@ -921,15 +921,12 @@ Each ticket below breaks one of these. Check the steps in order: the first one t
 - lnx-02 and win-02 must be paired and **Online** (Part 1, step 1).
 - **Your PCE** is `partner100.illum.io`. The commands below already use it.
 
-- **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere, and both show **Offline** in the Console after about 5 minutes. Then work them **one at a time**:
+- **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere. Work **INC-2001 first**; by the time you finish it, win-02's outage will be over and INC-2002 is an investigation of what happened:
 
 ```run
 scenario start T1
 scenario start T2
 ```
-
-> [!NOTE]
-> In the Windows tabs, **Ctrl+C** doesn't clear the line: it adds stray characters (`╚`) to your command. Use **Esc** or **Backspace** instead.
 
 ---
 
@@ -939,22 +936,19 @@ scenario start T2
 
 *(Already started above with `scenario start T1`.)*
 
-**What you know:** lnx-02 was Online before the change window. Within about 5 minutes the Console shows it **Offline** (this lab's offline timer).
+**What you know:** lnx-02 was Online before the change window. Within about 5 minutes the Console shows it **Offline**.
 
-**Your task:** find which of the three steps is broken and why, fix it, prove the VEN reconnects, then finish the ticket.
+**Your task:** check the three steps in order, find which one is broken and why, fix it, then finish the ticket.
 
 **Clues** (use as few as you can):
-1. Is the VEN itself running? If it is, the problem is the path to the PCE.
-2. Ask the DNS server which address it gives for the PCE. Then look at lnx-02's own **hosts file**: does it list the PCE too?
-3. Linux checks the hosts file **before** DNS. If the hosts file gives the PCE a different address, that's the one the VEN uses.
+1. Step 1: does the name give the PCE's real addresses?
+2. Step 2: if the name is fine but the port test fails, something on lnx-02's **path** stops the traffic.
+3. A "change window" often means someone changed the network: look at lnx-02's **routes**.
 
 **Useful** (in the **lnx-02** tab):
-- `/opt/illumio_ven/illumio-ven-ctl status`: are the VEN's services running?
-- `/opt/illumio_ven/illumio-ven-ctl connectivity-test`: can the VEN reach the PCE? (can take about 2 minutes)
-- `nslookup partner100.illum.io`: the addresses the **DNS server** gives
-- `cat /etc/hosts`: names lnx-02 looks up locally, **before** asking DNS
-- `nc -zv -w 5 partner100.illum.io 443`: does TCP 443 connect?
-- `ls /opt/illumio_ven_data/log/`: the VEN's log files
+- `getent hosts partner100.illum.io`: step 1, the address lnx-02 uses for the PCE
+- `nc -zv -w 5 partner100.illum.io 443`: step 2, does TCP 443 connect?
+- `ip route`: lnx-02's routing table
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -963,82 +957,43 @@ scenario start T2
 
 Work in the **lnx-02** tab.
 
-**a) Ask the VEN.** The services are all **running**, but the connectivity test **fails**: the VEN is healthy, the path is broken. (`check-env` passes too: it only checks the VEN's own configuration, such as the PCE **name** and port, and never connects to the PCE. Only `connectivity-test` tests the path.)
-
-`connectivity-test` can take **about 2 minutes** before it prints `Failed connectivity test with PCE.` That's a clue too: it's waiting for answers that never come (**time-outs**). A fast failure, such as *connection refused*, would mean something answered and said no.
+**a) Step 1, the name.** The PCE's real addresses (Cloudflare): the name is fine.
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl status
-/opt/illumio_ven/illumio-ven-ctl connectivity-test
+getent hosts partner100.illum.io
 ```
 
-**b) Step 1, the name.** Put the PCE name in `P`, read from the VEN's own configuration (the same line `check-env` showed):
+**b) Step 2, the port.** It fails at once (`Invalid argument`): something on lnx-02 stops the traffic before it leaves.
 
 ```run
-P=$(/opt/illumio_ven/illumio-ven-ctl check-env | awk '/PCE fully qualified/ {print $NF}'); echo "PCE name: $P"
+nc -zv -w 5 partner100.illum.io 443
 ```
 
-You should see `PCE name:` followed by your PCE name. If it's blank, type it yourself: `P=partner100.illum.io`.
-
-Ask the **DNS server**:
+**c) Find it.** List the routes. The PCE's addresses each have a **blackhole** route: lnx-02 throws away anything sent to them. Someone added these in the change window.
 
 ```run
-nslookup ${P:?set P first}
+ip route
 ```
 
-Ignore the `Server:` / `Address: ...#53` lines at the top: that's the DNS server you asked. The answer is under **Non-authoritative answer**: the PCE name is an alias for a Cloudflare name, and the **`Address:`** lines under it are the PCE's **real** addresses. Note them.
+On a real ticket, don't just delete them: tell the customer which routes break the VEN and ask who added them. That's the **Assign** step of CASE.
 
-**c) The hosts file.** Linux checks this file **before** DNS:
+**d) Fix it.** Remove the blackhole routes, then test the port again. It should say **Connected**:
 
 ```run
-cat /etc/hosts
+ip route flush type blackhole
+nc -zv -w 5 partner100.illum.io 443
 ```
 
-Look for your PCE name: the last line points it at **`192.0.2.10`**, with the comment `# legacy-proxy` (added in "last night's change window"). That's **not** one of the addresses DNS gave.
-
-**Compare them side by side**, plus the address lnx-02 actually uses:
+**e) Bring the VEN back now** (or wait for its next try):
 
 ```run
-echo "DNS server says:   $(nslookup $P | awk '/^Address/ && !/#/ {print $2}' | xargs)"
-echo "Hosts file says:   $(awk -v p="$P" '$2==p {print $1}' /etc/hosts)"
-echo "lnx-02 connects to: $(getent hosts $P | awk '{print $1}')"
-```
-
-DNS and the hosts file **disagree**, and lnx-02 connects to the **hosts file's** address, `192.0.2.10`, where nothing answers. That's the fault: DNS is working, but a local entry overrides it.
-
-**d) Evidence.** The port test times out (`Ncat: TIMEOUT.`), because it tries the wrong address:
-
-```run
-nc -zv -w 5 $P 443
-```
-
-The VEN's most recent errors and warnings, from all its logs, in time order:
-
-```run
-grep -hE 'ERROR|WARNING' /opt/illumio_ven_data/log/*.log | sort | tail -5
-```
-
-Look for `Connection timed out after 60002 milliseconds` and `ConnMgr: DIRECT connection failed`: the VEN keeps trying to reach the PCE and getting no answer. The logs say *failed* or *timed out*, never *DNS*. The hosts file line is what proves the cause. The hosts file line, the side-by-side comparison and one log line would be useful information to add to the support ticket.
-
-**e) Fix it.** Remove the line, then check it's gone:
-
-```run
-sed -i '/legacy-proxy/d' /etc/hosts
-cat /etc/hosts
-```
-
-**f) Prove it.** The port connects and the VEN's test passes. Then restart the VEN so it reconnects now:
-
-```run
-nc -zv -w 5 $P 443
-/opt/illumio_ven/illumio-ven-ctl connectivity-test
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-**g) Check the Console.** Open **Servers and Endpoints → Workloads → lnx-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
+**f) Check the Console.** **Servers and Endpoints → Workloads → lnx-02** (refresh): **Online** within about a minute.
 
 > [!IMPORTANT]
-> **Remember:** DNS gives the right address but the workload still connects to the wrong one? Check the **hosts file**, which is read before DNS (Linux `/etc/hosts`, Windows `C:\Windows\System32\drivers\etc\hosts`).
+> **Remember:** right address but the port fails = the **path**, not DNS. On the workload, check its **routes**; then ask about firewalls and proxies between it and the PCE.
 
 </details>
 
@@ -1046,88 +1001,39 @@ nc -zv -w 5 $P 443
 
 ### Ticket INC-2002 (win-02)
 
-*Customer: "Our Windows server win-02 shows offline in the Console. Nothing changed on our side."*
+*Customer: "win-02 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?"*
 
 *(Already started above with `scenario start T2`.)*
 
-**What you know:** win-02 goes **Offline** in the Console within about 5 minutes. The customer says nothing changed.
+**What you know:** this time you **can't log in** to the server: the customer's network was down, so the **win-02** tab stops responding for about 10 minutes, then reconnects (refresh the page if it doesn't). Work in the **Console** only. That's often how real tickets start.
 
-**Your task:** find which of the three steps is broken and why, fix it, prove the VEN reconnects, then finish the ticket.
+**Your task:** using **Troubleshoot → Events** and **Workloads**, find out when win-02 went offline, whether the VEN stopped or just went silent, and what the customer should check. Then finish the ticket.
 
 **Clues** (use as few as you can):
-1. Check the steps in order. Is the name right this time?
-2. If the name gives the **right** address but the port test fails, something on the path stops the traffic. Start with what you can see: the workload itself. Which way does Windows send traffic to that address?
-3. A route for **one single address** (`/32`) beats the default route. "Nothing changed on our side" often means another team changed something.
+1. System events don't show the workload in the list: **open** an event to see which workload it's about and what changed.
+2. A VEN that stops (service stopped, shutdown, restart) says goodbye first: an **`agent.goodbye`** event from the workload (L1 Part 5, Test 2). Is there one **at the time** win-02 went offline?
+3. No goodbye means the VEN simply stopped checking in: the network or the whole server went away. That's for the customer to check, not the VEN.
 
-**Useful** (in the **win-02** tab, PowerShell):
-- `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status`: are the VEN's services running?
-- `Resolve-DnsName partner100.illum.io`: the address DNS gives
-- `Test-NetConnection partner100.illum.io -Port 443`: does TCP 443 connect?
-- `Find-NetRoute -RemoteIPAddress <address>`: the route Windows uses to reach an address
-- `Get-NetRoute -AddressFamily IPv4`: the whole routing table
-
-**Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Finish:** in **Support Pages**, open **INC-2002** and write what happened, when, your evidence, and what you'd ask the customer to check. Set it to **Resolved** and click **Check my fix** (it passes once win-02 is back **Online**).
 
 <details>
-<summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
+<summary><b>🔓 Walkthrough: step-by-step investigation</b> (open if you're stuck, or to check your work)</summary>
 
-Work in the **win-02** tab.
+**a) The workload now.** **Servers and Endpoints → Workloads → win-02**: **Offline**, or, if it's already back, **Online** with a recent **Last Heartbeat Received**. Either way the enforcement mode is unchanged (**Visibility Only**): going offline doesn't change the mode.
 
-**a) Ask the VEN.** All the services are **Running**, so this isn't a stopped VEN. The path is the problem.
-
-```run
-& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
-```
-
-**b) Step 1, the name.** Set the PCE name:
-
-```run
-$P = "partner100.illum.io"
-```
-
-```run
-Resolve-DnsName $P -Type A | Format-Table Name,IPAddress
-Select-String -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Pattern $P
-```
-
-The real addresses, and nothing in the hosts file. The name is fine: not the INC-2001 fault.
-
-**c) Step 2, the port:**
-
-```run
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,InterfaceAlias,SourceAddress,TcpTestSucceeded
-```
-
-The **right** address, but **TcpTestSucceeded: False**. Look at **InterfaceAlias**: `Loopback Pseudo-Interface 1`, from source `127.0.0.1`. Traffic to a public address should leave through **Ethernet**: Windows is sending it back into the server itself.
+**b) When did it go offline?** **Troubleshoot → Events**. Find **`system_task.agent_offline_check`**, *VEN marked offline*, generated by **System**. **Open it**: under **Resource Change**, `workload.hostname = 'win-02'` and the change **`Online: No`**. Note the time: that's when the **PCE** gave up waiting.
 
 > [!NOTE]
-> **Why not the Windows Firewall?** On Windows Server the VEN's firewall mode is **Exclusive** by default (no Firewall Coexistence set): once paired, even in Visibility Only, the VEN **disables the Windows Firewall policy** and takes over. The rules are still listed, but none of them is enforced (tested here: a rule blocking all outbound TCP 443 blocked nothing until the VEN was stopped). Only with **Firewall Coexistence** set for the workload's scope do both firewalls enforce, and a block by either wins. So on a VEN host, a firewall rule list doesn't tell you what's blocked: test the connection.
+> The PCE marks a VEN offline when it hasn't heard from it for the **Disconnect and Quarantine** time (5 minutes in this lab), counted from its **last heartbeat**. So "marked offline" comes up to 5 minutes **after** the real outage started.
 
-**d) Ask Windows which way it sends the traffic.** For each PCE address, find the route it uses:
+**c) Did the VEN stop?** Look for an **`agent.goodbye`** event *generated by win-02* **just before** that time. There isn't one. (You may see an older `agent.goodbye` from earlier restarts: check the **timestamps**; one from much earlier has nothing to do with this outage.) No goodbye: the VEN didn't stop or restart. It lost contact.
 
-```run
-Resolve-DnsName $P,"event-$P" -Type A | Where-Object Type -eq A | ForEach-Object { Find-NetRoute -RemoteIPAddress $_.IPAddress | Select-Object -Last 1 } | Format-Table DestinationPrefix,InterfaceAlias,NextHop
-```
+**d) Is it back?** Refresh **Workloads**: win-02 is **Online** again, and nobody touched the VEN. A VEN reconnects by itself as soon as it can reach the PCE again.
 
-Normally the answer is the default route, `0.0.0.0/0` on **Ethernet**. Here every PCE address has its own `/32` route on **Loopback Pseudo-Interface 1**: the traffic is sent back into the server itself and never leaves. A single-address route always beats the default route. Someone added these "to nowhere" routes: a routing change by another team, or a script. On a real ticket, don't just delete them: tell the customer which routes break the VEN and ask who added them. That's the **Assign** step of CASE.
-
-**e) Fix it.** In this lab, remove the routes yourself, then test again. You should see **Ethernet** and **TcpTestSucceeded: True**:
-
-```run
-Get-NetRoute -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -like 'Loopback*' -and $_.DestinationPrefix -notmatch '^(127|224|255)\.' } | Remove-NetRoute -Confirm:$false
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,InterfaceAlias,SourceAddress,TcpTestSucceeded
-```
-
-**f) Prove it.** Restart the VEN so it reconnects now:
-
-```run
-& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
-```
-
-**g) Check the Console.** Open **Servers and Endpoints → Workloads → win-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
+**e) Your conclusion** (put it in your notes): *"The VEN did not fail. win-02 stopped checking in at about hh:mm with no goodbye, the PCE marked it offline at hh:mm, and it reconnected by itself at hh:mm. That pattern points to a network or host outage. Please check win-02's network connection and its Windows event logs (System log) for that time."* That's the **Assign** step of CASE: the cause is on the customer's side.
 
 > [!IMPORTANT]
-> **Remember:** **right** address but port 443 **blocked** means the network path, not DNS. On the workload, check its **routes** (`Find-NetRoute`, `route print`); then ask the customer about network firewalls and proxies between it and the PCE. On a VEN host, a Windows Firewall rule list doesn't tell you what's blocked: test the connection.
+> **Remember:** **goodbye** = the VEN was stopped (or the server shut down cleanly). **No goodbye** = it went silent: the network or the host. The Events list tells you which, even when you can't log in to the server.
 
 </details>
 

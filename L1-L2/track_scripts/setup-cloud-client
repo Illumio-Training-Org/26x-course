@@ -496,74 +496,61 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }
 SCEOF
 
-# L2 tickets. T1 DNS (lnx-02)
+# L2 tickets. T1 PCE unreachable: blackhole routes (lnx-02)
+# Same fault as L1 Test 3, as a mystery ticket. Rebuilt 2026-12-14 (was a
+# hosts-file DNS fault; Nathan: simpler, short commands). A blackhole route
+# also kills the VEN's open connection, so no restart and no agent.goodbye:
+# the 5-min Disconnect timer applies.
 cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
 HOST=lnx-02
 TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after last night's change window.\""
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
-  # The running VEN keeps its open PCE connection, so a hosts change alone only bites when it next reconnects.
-  # Cut its open connections with ss -K (no VEN stop, so no agent.goodbye and the 5-min offline timer applies).
-  # Only if that isn't possible (or it is still connected) fall back to a VEN restart.
   on_lnx $HOST <<< "P=$PCE_HOST"'
-IPS=$(getent ahostsv4 $P | cut -d" " -f1 | sort -u)
-sed -i "/# legacy-proxy/d" /etc/hosts; echo "192.0.2.10 $P # legacy-proxy" >> /etc/hosts
-vencon() { ss -tnpH state established "( dport = :443 )" | grep -iE "ven|illumio"; }
-IPS="$IPS $(vencon | tr -s " " | cut -d" " -f4 | sed "s/:443\$//; s/^\[::ffff://; s/\]\$//")"
-for ip in $(echo $IPS | tr " " "\n" | sort -u); do ss -K dst $ip dport = 443 >/dev/null 2>&1; done
-sleep 3
-if vencon >/dev/null; then /opt/illumio_ven/illumio-ven-ctl restart >/dev/null 2>&1; echo "started (VEN restarted)"; else echo started; fi'
+for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
+if timeout 5 bash -c "</dev/tcp/$P/443" 2>/dev/null; then echo "NOT BROKEN - lnx-02 still reaches the PCE on 443"; exit 2; fi
+echo started'
 }
 do_check() {
-  on_lnx $HOST <<< "getent hosts $PCE_HOST | grep -q 192.0.2.10" && fail "lnx-02 still resolves the PCE to the wrong address"
-  online $HOST || fail "name resolution looks right, but the VEN is not online yet - give it a heartbeat or restart the VEN"
+  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "lnx-02 still has blackhole routes"
+  on_lnx $HOST <<< "timeout 5 bash -c '</dev/tcp/$PCE_HOST/443'" 2>/dev/null || fail "lnx-02 still cannot reach the PCE on TCP 443"
+  online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
   documented T1 INC-2001
-  pass "lnx-02 resolves the PCE correctly and is online, and INC-2001 is documented"
+  pass "lnx-02 reaches the PCE on 443 and is online, and INC-2001 is documented"
 }
-do_reset() { on_lnx $HOST <<< "sed -i '/# legacy-proxy/d' /etc/hosts; echo reset"; }
+do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; echo reset"; }
 SCEOF
 
-# T2 PCE unreachable: host routes to nowhere (win-02)
-# NOT a Windows Firewall rule: the Windows VEN's WFP filters (ilowfp) override
-# Windows Firewall block rules, so such a rule blocks nothing while the VEN runs
-# (tested 2026-12-14). Routing sits below WFP, so this is the Windows form of
-# L1 Test 3's Linux blackhole: a /32 route on the loopback interface for every
-# address of <PCE> and event-<PCE>. Open connections are cut too (no VEN
-# restart, so no agent.goodbye and the 5-min Disconnect timer applies).
+# T2 win-02 network outage, investigated in the Console only (rebuilt 2026-12-14,
+# Nathan). A SYSTEM scheduled task on win-02 turns the Ethernet adapter off for
+# 10 minutes, then on again. Nothing can reach win-02 meanwhile (its tab, our
+# SSH), like a support engineer who can't log in to the customer's server. It
+# runs ON win-02, so the restore needs nothing from outside. No agent.goodbye
+# (silent loss), so the 5-min Disconnect timer applies. Log: C:\l1l2-nic.log
+# (Windows VEN overrides Windows Firewall, so a firewall fault doesn't work:
+# see CLAUDE.md.)
 cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
 HOST=win-02
-TICKET="INC-2002 (win-02): \"Our Windows server win-02 shows offline in the Console. Nothing changed on our side.\""
+TICKET="INC-2002 (win-02): \"win-02 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?\""
 NEEDS="win-02 paired"
-# PowerShell prelude: $P = PCE name, $lo = loopback ifIndex, $bad = our routes
-t2_ps() {
-  echo "\$P = '$PCE_HOST'"
-  cat << 'PS'
-$lo = (Get-NetIPInterface -AddressFamily IPv4 | Where-Object InterfaceAlias -like 'Loopback*' | Select-Object -First 1).ifIndex
-function Get-Bad { @(Get-NetRoute -AddressFamily IPv4 -InterfaceIndex $lo -ErrorAction SilentlyContinue | Where-Object { $_.DestinationPrefix -notmatch '^(127\.|224\.|255\.)' }) }
-PS
-  cat
-}
 do_start() {
   online $HOST || fail "pair win-02 first"
-  t2_ps << 'PS' | on_win $HOST
-$ips = @(foreach ($n in $P, "event-$P") { Resolve-DnsName $n -Type A -ErrorAction SilentlyContinue | Where-Object Type -eq 'A' | ForEach-Object IPAddress }) | Sort-Object -Unique
-if (-not $ips) { 'cannot resolve the PCE on win-02'; exit 1 }
-foreach ($ip in $ips) { New-NetRoute -DestinationPrefix "$ip/32" -InterfaceIndex $lo -NextHop 0.0.0.0 -PolicyStore ActiveStore -ErrorAction SilentlyContinue | Out-Null }
-if (Test-NetConnection $P -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue) { 'NOT BROKEN - win-02 still reaches the PCE on 443'; exit 2 }
-'started'
+  on_win $HOST << 'PS'
+$cmd = 'Start-Sleep 5; Add-Content C:\l1l2-nic.log "off $(Get-Date)"; Disable-NetAdapter -Name Ethernet -Confirm:$false; Start-Sleep 600; Enable-NetAdapter -Name Ethernet -Confirm:$false; Add-Content C:\l1l2-nic.log "on $(Get-Date)"'
+$enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+$a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -EncodedCommand $enc"
+Register-ScheduledTask -TaskName l1l2-nic -Action $a -User SYSTEM -RunLevel Highest -Force | Out-Null
+Start-ScheduledTask -TaskName l1l2-nic
+'started - win-02 loses its network in a few seconds, for 10 minutes'
 PS
 }
 do_check() {
-  t2_ps <<< 'if ((Get-Bad).Count) { exit 1 }' | on_win $HOST \
-    || fail "win-02 still has routes that send the PCE's addresses nowhere"
-  t2_ps <<< 'if (-not (Test-NetConnection $P -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue)) { exit 1 }' | on_win $HOST \
-    || fail "win-02 still cannot reach the PCE on TCP 443"
-  online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
+  online $HOST || fail "win-02 is not back online yet - its network comes back about 10 minutes after the ticket started"
   documented T2 INC-2002
-  pass "win-02 reaches the PCE on 443 and is online, and INC-2002 is documented"
+  pass "win-02 is back online and INC-2002 is documented"
 }
-do_reset() { t2_ps <<< 'Get-Bad | Remove-NetRoute -Confirm:$false; "reset"' | on_win $HOST; }
+do_reset() { on_win $HOST <<< 'Enable-NetAdapter -Name Ethernet -Confirm:$false; Unregister-ScheduledTask -TaskName l1l2-nic -Confirm:$false -ErrorAction SilentlyContinue; "reset"'; }
 SCEOF
 
 # T3 certificate / clock skew (lnx-02)
