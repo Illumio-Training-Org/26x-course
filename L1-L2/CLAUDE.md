@@ -365,3 +365,8 @@ iframe (View all notes is the fallback).
   saw it change in stages over a few refreshes, a few minutes apart (Reported first, Draft later, by his account; on 12-14 Draft was first), so
   the order is NOT fixed and step d doesn't promise one. Switching Draft/Reported View does not re-run the query (same Timestamp). INC-2006 now has an RDP BLOCKED check
   before `scenario start`. Removed the 'Deleted Workload IP' note: it only appeared because T7 had run first. Check my fix for T6 not confirmed yet.
+- **T6 second run, timed (2026-12-15, org 5704239):** `scenario reset T6` -> Selective, RDP BLOCKED. Start 19:43:02 -> still BLOCKED 19:43:34 -> RDP
+  OPEN 19:43:44 (~42 s). win-01 Online, Policy Sync Active, Visibility Only. Traffic: Last Detected stuck at 19:41:50 (Denied) in queries up to
+  19:54, then at 19:58:25 Last Detected 19:53:57 and Unenforced Deny in BOTH columns = ~12-15 min after the start. Traffic arrives in batches: two
+  queries 26 s apart gave Last Detected 19:34 and 19:41, so different results in Reported and Draft View can simply be different queries.
+  Step d now says check **Last Detected** (not Timestamp = when Run was clicked) and "about 15 minutes". Reset does not clear Support Pages notes.
