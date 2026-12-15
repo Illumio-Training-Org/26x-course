@@ -942,6 +942,8 @@ In the `check-env` output, note the **PCE fully qualified domain name**, the **P
 
 *Customer: "Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned."*
 
+Start the ticket in the **CloudCLI** tab:
+
 ```run
 scenario start T1
 ```
@@ -1019,6 +1021,8 @@ Each ticket below breaks one of these. Check the steps in order: the first one t
 - **Your PCE** is `partner100.illum.io`. The commands below already use it.
 
 - **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere. Work **INC-2002 first**; by the time you finish it, win-02's outage will be over and INC-2003 is an investigation of what happened:
+
+Run this in the **CloudCLI** tab:
 
 ```run
 scenario start T2
@@ -1230,6 +1234,8 @@ The VEN also **uploads** every report to the PCE. Within a minute or so it appea
 
 *Customer: "lnx-02 was restored from an old snapshot this morning and now the VEN can't connect."*
 
+Start the ticket in the **CloudCLI** tab:
+
 ```run
 scenario start T4
 ```
@@ -1334,6 +1340,8 @@ The lnx-02 tab works again too, now the clock is right.
 
 *Customer: "Policy changes aren't reaching lnx-02 any more, and the Console says it's offline."*
 
+Start the ticket in the **CloudCLI** tab:
+
 ```run
 scenario start T5
 ```
@@ -1436,6 +1444,8 @@ Is it policy, or is it the product?
 ### Ticket INC-2006 (win-01)
 
 *Customer: "Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through."*
+
+Start the ticket in the **CloudCLI** tab:
 
 ```run
 scenario start T6
@@ -1558,6 +1568,8 @@ One last ticket. Work it **on your own**, from Capture to Escalate. It has **mor
 *Customer: "lnx-02 has vanished from the Illumio Console. Our admin ran the pairing script again and it fails. We need it back today."*
 
 **Before you start:** lnx-02 must be **Online**, with every other lnx-02 ticket fixed.
+
+Start the ticket in the **CloudCLI** tab:
 
 ```run
 scenario start T7
