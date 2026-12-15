@@ -348,3 +348,6 @@ iframe (View all notes is the fallback).
 - **T2 + T3 scripted on a fresh lab (2026-12-15, Events screenshot):** offline_check 16:00:23 and 16:03:33 (one per ticket; the second is
   after lnx-02 was back, so win-02's), lnx-02 goodbye 16:01:12 + online 16:01:14, win-02 `workload.online` 16:10:29, no win-02 goodbye.
   So learners see TWO offline events: INC-2003 step a now says so. Events page has Run and Refresh buttons (top right).
+- **Support report retention CONFIRMED (lnx-02, 2026-12-15, org 5704239):** two CLI reports from the same VEN -> one local file (report.log:
+  `Saving report illumio-agent-report-<ts>.tgz to illumio-agent-report.tgz`, so the second overwrites the first) but TWO rows in VEN Support
+  Bundles. No limit on how many the PCE keeps was tested. Added to the L2 Part 3 warm-up.

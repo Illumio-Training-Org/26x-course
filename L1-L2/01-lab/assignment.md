@@ -1264,6 +1264,18 @@ The VEN also **uploads** every report to the PCE. Within a minute or so it appea
 - Reports **survive the workload**. If a VEN is unpaired, its old reports stay listed as **`<name> (Unpaired)`** and can still be downloaded, even though the unpair deleted them from the server. That older report shows how the workload looked **before** things went wrong (you'll use this in INC-2007).
 - Before asking a customer for logs, **look here first**: the evidence you need may already be uploaded.
 
+> [!NOTE]
+> **Does a new report replace the old one?**
+>
+> | Where | What's kept |
+> |---|---|
+> | **On the server** | Only the **latest**. Each new report overwrites `illumio-agent-report.tgz` |
+> | **On the PCE** | **Earlier reports too**. Each one has its own row in **VEN Support Bundles** |
+>
+> So make a report **before** you fix anything, then another after: you can download both from the Console. **If the VEN can't reach the PCE, the report can't upload**, and the copy on the server is the only one. Copy it before you make another:
+>
+> `cp /opt/illumio_ven_data/reports/illumio-agent-report.tgz /root/report-before-fix.tgz`
+
 > [!IMPORTANT]
 > **Always attach a support report** to an escalation. It holds the logs **and** the host's state (routes, DNS, OS, firewall rules) in one file, at one moment, so Support can check every layer even after the customer has changed the server.
 
