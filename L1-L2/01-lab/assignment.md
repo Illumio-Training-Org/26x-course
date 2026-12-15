@@ -595,18 +595,16 @@ Would this case need Illumio Support? What would the escalation package have con
 📘 L1 - Part 5: Break it yourself **(OPTIONAL)**
 ==========
 
-Make three common faults yourself, see exactly what each one looks like, then fix it. When a customer reports one of these, you'll recognise it.
+Make two common faults yourself, see exactly what each one looks like, then fix it. When a customer reports one of these, you'll recognise it.
 
 | # | Test | Host | What you break | The sign to remember |
 |---|---|---|---|---|
 | 1 | **DNS failure** | win-02 | The PCE name points at the wrong address | **Wrong** address, connection times out |
 | 2 | **Stopped VEN** | win-02 | The VEN services are stopped | `agent.goodbye` event, Online for ~15 min |
-| 3 | **Wrong clock** | lnx-02 | The clock jumps 3 years ahead | `certificate has expired` |
 
 **Before you start**
 
 - **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. It pairs in **Idle** (L1 Part 1, step 2): set it to **Visibility Only**, as you did for win-01.
-- **Skipped Part 4?** Pair **lnx-02** too (Test 3 needs it): run the **Linux** pairing script from `Support-Web` in the **lnx-02** tab.
 - **Your PCE** is `partner100.illum.io`. The tests below already use it.
 
 > [!NOTE]
@@ -714,7 +712,7 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 >
 > **Why 15 minutes?** The VEN might just be rebooting, so the PCE waits for the **Decommission and IP Cleanup Timer** (15 minutes by default) before it shows **Offline**.
 >
-> **Want to see it go Offline?** Leave the VEN stopped, do **Test 3**, and check **Workloads** again 15-17 minutes after the goodbye. Then come back and do step 5.
+> **Want to see it go Offline?** Leave the VEN stopped, take a break or look back over your notes, and check **Workloads** again 15-17 minutes after the goodbye. Then do step 5.
 
 **5) Fix it.** Start the VEN. If you didn't wait, win-02 simply stays **Online**; if you did, it shows **Online** again within about a minute:
 
@@ -734,90 +732,12 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 
 ---
 
-### Test 3: Wrong clock (lnx-02)
-
-*Customer: "The VEN says the PCE's certificate has expired."* The network and DNS are fine, but lnx-02's clock is wrong. Work in the **lnx-02** tab.
-
-> [!NOTE]
-> A wrong clock breaks **every** certificate check on lnx-02, including the one the lnx-02 tab needs if it has to reconnect. If the tab stops responding during this test, go to **CloudCLI**, run `ssh lnx-02`, and carry on there. The tab comes back once the clock is fixed (step 4).
-
-**1) Check the normal state.** Today's date, and `Verify return code: 0 (ok)`:
-
-```run
-date
-```
-
-```run
-openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
-```
-
-**2) Break it.** Stop time sync, then move the clock 3 years ahead:
-
-```run
-systemctl stop chronyd
-date -s "+3 years"
-```
-
-**3) Look at it:**
-
-```run
-openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
-```
-
-It now says **`Verify return code: 10 (certificate has expired)`**. The certificate hasn't changed; lnx-02 just thinks it's 3 years later.
-
-```run
-/opt/illumio_ven/illumio-ven-ctl connectivity-test
-```
-
-**Failed connectivity test with PCE**. The test tells you *that* it's broken, not *why*.
-
-Restart the VEN so it connects now, then read its log:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl restart
-```
-
-```run
-grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
-```
-
-The log says why: `SSL handshake did not complete successfully; error = certificate has expired (10)`. The log's timestamps are in the **wrong year** too, a clue in itself.
-
-**4) Fix it and prove it.** Start time sync, correct the clock, and check the date is back to today:
-
-```run
-systemctl start chronyd
-chronyc makestep
-date
-```
-
-If the date isn't back to today, wait 10 seconds and run `chronyc makestep` again. Then restart the VEN:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl restart
-```
-
-Check the log again:
-
-```run
-grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
-```
-
-The last line now says **`SSL handshake completes successfully`**, and the timestamps are back to today. If you still see the certificate error, wait a few seconds and run it again.
-
-> [!IMPORTANT]
-> **Remember:** **always check `date`** when you see certificate errors. A wrong clock is far more common than a really expired PCE certificate.
-
----
-
-**Summary: telling the three apart**
+**Summary: telling the two apart**
 
 | Test | Address from DNS | Connection to 443 | VEN services | Key evidence |
 |---|---|---|---|---|
 | 1 DNS failure | **Wrong** | Times out | Running | `Test-NetConnection` address |
 | 2 Stopped VEN | Right | Works | **Stopped** | `agent.goodbye` in Events |
-| 3 Wrong clock | Right | Connects, but the certificate check fails | Running | `certificate has expired`, wrong `date` |
 
 ---
 

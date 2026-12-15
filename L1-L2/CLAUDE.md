@@ -353,3 +353,5 @@ iframe (View all notes is the fallback).
   Bundles. No limit on how many the PCE keeps was tested. Added to the L2 Part 3 warm-up.
 - **T4 scripted on a fresh lab CONFIRMED (2026-12-15, org 5704239):** date 2029, `certificate has expired (10)` in platform.log within a
   couple of minutes, VEN retries ~every 40 s, the lnx-02 tab stayed up. A VEN restart does NOT speed up Offline (the PCE timer decides).
+- **L1 Part 5 wrong clock test REMOVED (Nathan, 2026-12-15):** same host, fault and fix as INC-2004. L1 Part 5 is now two tests, both on
+  win-02: Test 1 DNS failure, Test 2 stopped VEN (INC-2005 is the deeper Linux version: also disabled at boot).
