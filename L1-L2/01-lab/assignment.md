@@ -921,7 +921,7 @@ tail -3 /var/log/app-check.log
 
 1. **Case notes:** write what changed (lnx-01's labels), how you found it, and how you fixed it. A sentence or two is enough.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 
@@ -1033,7 +1033,7 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 
 1. **Case notes:** write which step failed, the routes you found, and how you fixed it. A sentence or two is enough.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 
@@ -1108,7 +1108,7 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 
 1. **Case notes:** write the two times, "No goodbye from win-02", and your conclusion from step d.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed. If it says win-02 isn't back online yet, wait and try again: it can take up to about 15 minutes from the start of the ticket.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done. If it says win-02 isn't back online yet, wait and try again: it can take up to about 15 minutes from the start of the ticket.
 
 </details>
 
@@ -1318,7 +1318,7 @@ The lnx-02 tab works again too, now the clock is right.
 
 1. **Case notes:** write the certificate error, the wrong date, and how you fixed it. A sentence or two is enough.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 
@@ -1407,7 +1407,7 @@ All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **On
 
 1. **Case notes:** write when the VEN stopped, that it was disabled at boot, and how you fixed it. A sentence or two is enough.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 
@@ -1515,7 +1515,7 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 1. **Case notes:** write the mode win-01 was in, your evidence, and why it isn't a product issue. A sentence or two is enough.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 
@@ -1674,7 +1674,7 @@ It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/
 
 1. **Case notes:** write each cause, its evidence and its fix, and your escalation decision.
 2. **Status:** set it to **Resolved**.
-3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+3. Click **Check my fix**. A green **✅ PASS - ticket closed** bar means you're done.
 
 </details>
 

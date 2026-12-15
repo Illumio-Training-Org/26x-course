@@ -355,3 +355,7 @@ iframe (View all notes is the fallback).
   couple of minutes, VEN retries ~every 40 s, the lnx-02 tab stayed up. A VEN restart does NOT speed up Offline (the PCE timer decides).
 - **L1 Part 5 wrong clock test REMOVED (Nathan, 2026-12-15):** same host, fault and fix as INC-2004. L1 Part 5 is now two tests, both on
   win-02: Test 1 DNS failure, Test 2 stopped VEN (INC-2005 is the deeper Linux version: also disabled at boot).
+- **Support Pages result bars (2026-12-15, Nathan: the pale green PASS wasn't obvious):** solid green `✅ PASS - ticket closed`, amber
+  `⚠️ FIXED - not closed yet`, red `✖ FAIL - not fixed yet`. A ✅ by the ticket number = Check my fix really passed (`passed` in the case
+  json, set by the server only; cleared by a non-Resolved status or a failed re-check). The Resolved badge only shows the status picked.
+- **T5 scripted on a fresh lab CONFIRMED (2026-12-15):** Check my fix PASS. INC-2001 to 2005 all done on org 5704239; T6 and T7 to go.

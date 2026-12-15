@@ -1181,7 +1181,7 @@ def load(name):
             d = json.load(f)
     except (OSError, ValueError):
         d = {}
-    return {'status': d.get('status', 'New'), 'notes': d.get('notes', ''), 'updated': d.get('updated', '')}
+    return {'status': d.get('status', 'New'), 'notes': d.get('notes', ''), 'updated': d.get('updated', ''), 'passed': d.get('passed') is True}
 
 
 def save(name, data):
@@ -1191,12 +1191,21 @@ def save(name, data):
         cur['status'] = data['status']
     if isinstance(data.get('notes'), str):
         cur['notes'] = data['notes'][:100000]
+    # 'passed' = Check my fix really said PASS (the badge only shows the status the
+    # learner picked). Set by the server only; reopening the ticket clears it.
+    if cur['status'] != 'Resolved':
+        cur['passed'] = False
+    write(name, cur)
+    return cur
+
+
+def write(name, cur):
+    os.makedirs(CASES, exist_ok=True)
     cur['updated'] = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())
     tmp = notes_path(name) + '.tmp'
     with open(tmp, 'w') as f:
         json.dump(cur, f)
     os.replace(tmp, notes_path(name))
-    return cur
 
 
 def all_tickets():
@@ -1242,8 +1251,10 @@ select,button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #9fb
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}button:disabled{opacity:.6;cursor:wait}
 textarea{width:100%;min-height:340px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border:1px solid #9fb3c8;border-radius:8px;resize:vertical}
 .saved{font-size:12.5px;color:var(--muted)}.hint{font-size:13px;color:var(--muted);margin:4px 0 10px}
-pre.out{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:10px;margin:10px 0 0;font-size:13px}
-pre.out.PASS{border-color:#9fd9b3;background:#effaf3}pre.out.FAIL{border-color:#f3b2ad;background:#fef3f2}pre.out.ALMOST{border-color:#f5d58a;background:#fffaeb}
+.out{border:2px solid var(--line);border-radius:8px;margin:12px 0 0;overflow:hidden}.out pre{white-space:pre-wrap;background:#fff;margin:0;padding:10px 14px;font-size:13px}
+.out .bar{display:none;color:#fff;font-size:18px;font-weight:700;padding:10px 14px}
+.out.PASS,.out.ALMOST,.out.FAIL{border-color:var(--c)}.out.PASS .bar,.out.ALMOST .bar,.out.FAIL .bar{display:block;background:var(--c)}
+.out.PASS{--c:#0f7b3f}.out.ALMOST{--c:#b45309}.out.FAIL{--c:#b42318}
 .empty{color:var(--muted);padding:40px;text-align:center}
 </style></head><body>
 <header><h1>Support Pages</h1><span class="sub">Illumio L1/L2 lab &middot; your notes for each support ticket</span><span class="sp"></span>
@@ -1251,19 +1262,20 @@ pre.out.PASS{border-color:#9fd9b3;background:#effaf3}pre.out.FAIL{border-color:#
 <main><nav class="list" id="list"></nav><section id="detail" class="card"><div class="empty">Choose a ticket on the left.</div></section></main>
 <script>
 let tickets=[],cur=null,timer=null;
+const BARS={PASS:'✅ PASS - ticket closed',ALMOST:'⚠️ FIXED - not closed yet',FAIL:'✖︎ FAIL - not fixed yet'};
 const $=s=>document.querySelector(s);
 function el(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e[k]=attrs[k];else e.setAttribute(k,attrs[k]);}for(const c of kids)e.append(c);return e;}
 function badge(s){return el('span',{class:'st '+s.split(' ')[0]},s);}
 async function load(){tickets=await (await fetch('api/tickets')).json();drawList();if(!cur&&tickets.length)show(tickets[0].name);}
 function drawList(){const L=$('#list');L.replaceChildren();let day='';for(const t of tickets){if(t.day!==day){day=t.day;L.append(el('div',{class:'day'},day==='L1'?'L1 (Day 1)':'L2 (Day 2)'));}
- L.append(el('button',{class:'tk'+(cur===t.name?' sel':''),onclick:()=>show(t.name)},el('div',{class:'top'},el('span',{},t.inc),badge(t.status)),el('div',{class:'host'},t.host+'  ·  scenario '+t.name),el('div',{class:'txt'},t.text)));}}
+ L.append(el('button',{class:'tk'+(cur===t.name?' sel':''),onclick:()=>show(t.name)},el('div',{class:'top'},el('span',{},t.inc+(t.passed?' ✅':'')),badge(t.status)),el('div',{class:'host'},t.host+'  ·  scenario '+t.name),el('div',{class:'txt'},t.text)));}}
 function show(name){cur=name;const t=tickets.find(x=>x.name===name);drawList();const D=$('#detail');D.replaceChildren();
  const sel=el('select',{id:'status',onchange:()=>{t.status=sel.value;persist(t);drawList();}});for(const s of ['New','In progress','Resolved','Escalated']){const o=el('option',{},s);if(s===t.status)o.selected=true;sel.append(o);}
  const ta=el('textarea',{id:'notes',placeholder:'What did you find? Error text, log lines, versions, what you checked, the cause, the fix, and whether it needs escalating...'});ta.value=t.notes;
  ta.oninput=()=>{t.notes=ta.value;$('#saved').textContent='Saving...';clearTimeout(timer);timer=setTimeout(()=>persist(t),700);};
- const out=el('pre',{class:'out',id:'out',style:'display:none'});
- const btn=el('button',{class:'primary',onclick:async()=>{btn.disabled=true;clearTimeout(timer);await persist(t);btn.textContent='Checking...';out.style.display='block';out.className='out';out.textContent='Running: scenario check '+t.name+' ...';
-   try{const r=await (await fetch('api/check/'+t.name,{method:'POST'})).json();out.textContent=r.output||'(no output)';out.className='out '+(r.result||'');}catch(e){out.textContent='Could not run the check: '+e;}
+ const bar=el('div',{class:'bar'}),body=el('pre'),out=el('div',{class:'out',id:'out',style:'display:none'},bar,body);
+ const btn=el('button',{class:'primary',onclick:async()=>{btn.disabled=true;clearTimeout(timer);await persist(t);btn.textContent='Checking...';out.style.display='block';out.className='out';body.textContent='Running: scenario check '+t.name+' ...';
+   try{const r=await (await fetch('api/check/'+t.name,{method:'POST'})).json();bar.textContent=BARS[r.result]||'';body.textContent=(r.output||'(no output)').replace(/^(PASS|FAIL|FIXED) - /m,'');out.className='out '+(r.result||'');t.passed=r.result==='PASS';drawList();}catch(e){body.textContent='Could not run the check: '+e;}
    btn.disabled=false;btn.textContent='Check my fix';}},'Check my fix');
  D.append(el('h2',{},t.inc),el('div',{class:'meta'},'Affected host: '+t.host+'   ·   Start it in CloudCLI with: scenario start '+t.name+(t.needs?'   ·   Needs: '+t.needs:'')),
   el('div',{class:'cust'},'“'+t.text+'”'),
@@ -1277,7 +1289,7 @@ async function exportAll(){const t=tickets.find(x=>x.name===cur);if(t){clearTime
  cur=null;drawList();const ta=el('textarea',{id:'export',readonly:''});ta.value=text;const msg=el('span',{class:'saved'});
  const copy=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}msg.textContent=ok?'Copied. Paste it into a document on your own computer.':'Press Ctrl+C (Cmd+C on a Mac) to copy.';};
  D.replaceChildren(el('h2',{},'All my cases'),el('div',{class:'row'},el('button',{class:'primary',onclick:copy},'Copy'),msg),ta);copy();}
-async function persist(t){try{const r=await (await fetch('api/notes/'+t.name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:t.status,notes:t.notes})})).json();t.updated=r.updated;if(cur===t.name)$('#saved').textContent='Saved '+r.updated;}catch(e){$('#saved').textContent='NOT saved - '+e;}}
+async function persist(t){try{const r=await (await fetch('api/notes/'+t.name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:t.status,notes:t.notes})})).json();t.updated=r.updated;if(t.passed!==r.passed){t.passed=r.passed;drawList();}if(cur===t.name)$('#saved').textContent='Saved '+r.updated;}catch(e){$('#saved').textContent='NOT saved - '+e;}}
 load();
 </script></body></html>'''
 
@@ -1329,6 +1341,10 @@ class H(BaseHTTPRequestHandler):
         except subprocess.TimeoutExpired:
             out = 'The check took too long. Try again, or run it in CloudCLI: scenario check ' + name
         result = 'PASS' if 'PASS' in out else 'ALMOST' if 'FIXED - ' in out else 'FAIL' if 'FAIL' in out else ''
+        cur = load(name)
+        if cur['passed'] != (result == 'PASS'):
+            cur['passed'] = result == 'PASS'
+            write(name, cur)
         return self.send(200, json.dumps({'output': out, 'result': result}))
 
 
