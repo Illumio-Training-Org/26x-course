@@ -1294,6 +1294,9 @@ scenario start T4
 **What you know:** the VEN is installed and was working. Since the restore, it can't connect, and the Console shows lnx-02 **Offline** within about 5 minutes.
 
 > [!IMPORTANT]
+> **⏱️ You don't need to wait for Offline: start on the workload now.** The PCE takes about 5 minutes to notice. If you fix it sooner, lnx-02 may never show **Offline**, and that's fine.
+
+> [!IMPORTANT]
 > **Work this ticket from CloudCLI over SSH**, not in the lnx-02 tab: whatever broke the VEN can also stop the lnx-02 tab reconnecting. In **CloudCLI** run `ssh lnx-02` (answer `yes` if asked); the prompt changes to `root@lnx-02`. Type `exit` to leave when you're done.
 
 **Your task:** find the cause in the logs, fix it, prove the VEN reconnects, then finish the ticket.

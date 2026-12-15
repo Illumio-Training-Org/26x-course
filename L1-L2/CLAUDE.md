@@ -351,3 +351,5 @@ iframe (View all notes is the fallback).
 - **Support report retention CONFIRMED (lnx-02, 2026-12-15, org 5704239):** two CLI reports from the same VEN -> one local file (report.log:
   `Saving report illumio-agent-report-<ts>.tgz to illumio-agent-report.tgz`, so the second overwrites the first) but TWO rows in VEN Support
   Bundles. No limit on how many the PCE keeps was tested. Added to the L2 Part 3 warm-up.
+- **T4 scripted on a fresh lab CONFIRMED (2026-12-15, org 5704239):** date 2029, `certificate has expired (10)` in platform.log within a
+  couple of minutes, VEN retries ~every 40 s, the lnx-02 tab stayed up. A VEN restart does NOT speed up Offline (the PCE timer decides).
