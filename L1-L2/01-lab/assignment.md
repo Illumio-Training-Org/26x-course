@@ -1519,7 +1519,7 @@ So policy says **blocked**, but your test in step a said **OPEN**. When Policy C
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
 ```
 
-**BLOCKED** again.
+It should say **BLOCKED** again. If it still says **OPEN**, win-01 is still applying the change: it can take a few minutes, so wait a minute and try again.
 
 > [!IMPORTANT]
 > **Remember:** "the rule is there but traffic gets through" usually means the **destination isn't enforcing**. Check its enforcement mode and Policy Sync before you suspect the product.

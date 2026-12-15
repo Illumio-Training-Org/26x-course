@@ -372,3 +372,6 @@ iframe (View all notes is the fallback).
   Step d now says check **Last Detected** (not Timestamp = when Run was clicked) and "about 15 minutes". Reset does not clear Support Pages notes.
 - **INC-2006 Traffic is OPTIONAL (Nathan, 2026-12-15: learners can't wait 15 minutes):** walkthrough is now c workload (Online + Policy Sync Active +
   Visibility Only), d Policy Check, e Traffic (OPTIONAL, "don't wait"). Core evidence = RDP test + mode + Policy Check.
+- **T6 fix + Policy Check CONFIRMED (2026-12-15):** Policy Check screenshot matches step d exactly. After win-01 went back to Selective, RDP stayed OPEN
+  for 12+ tests and was BLOCKED by 20:05:12 (save time not noted, under ~4 min). Step g now tells learners to wait and retry. Check my fix
+  does not test RDP, only the mode + notes + Resolved.
