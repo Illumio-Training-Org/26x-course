@@ -1198,42 +1198,43 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 📗 L2 - Part 3: Logs and support reports
 ==========
 
-Two tickets where the **logs** lead you to the cause. On Linux the VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`); on Windows, in `C:\ProgramData\Illumio\log`.
+This part is a short warm-up, then two tickets:
 
-For each ticket, correlate the log timestamps with the ticket: what's the **first** error after things broke? Generate a support report (as in L1 Part 3) and put the important log lines in your notes.
-
-**The three steps.** To talk to the PCE, a VEN needs three things, **in this order**. Check them in order: the first one that fails is your cause. (Same table as Part 2.)
-
-| Step | What the VEN needs | How you check it |
+| | What you do | Is anything broken? |
 |---|---|---|
-| 1 | **Name:** the PCE name resolves to the PCE's real address | Linux `getent hosts` / Windows `Resolve-DnsName` |
-| 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
-| 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` |
+| **Warm-up** | Look at the logs and a support report on a healthy server | **No.** There is no ticket to start yet |
+| **Ticket 1** | **INC-2004** | Yes: you start it with `scenario start T4` |
+| **Ticket 2** | **INC-2005** | Yes: you start it with `scenario start T5` |
 
-**Two habits for any VEN ticket** (on Linux, in the workload's terminal):
+---
 
-- **Search for errors and warnings first**, then narrow down. The newest lines are at the bottom:
+### Warm-up: logs and support reports (nothing is broken yet)
 
-```
+> [!IMPORTANT]
+> **Don't look for a fault here.** lnx-02 is healthy. You're learning what normal looks like, so you can spot what's wrong in the two tickets that follow.
+
+Work in the **lnx-02** tab. The VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`). On Windows they're in `C:\ProgramData\Illumio\log`.
+
+**a) Search the logs for errors and warnings.** The newest lines are at the bottom:
+
+```run
 grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -10
 grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -10
 ```
 
-  **Not every ERROR is your problem.** A healthy VEN logs some too: on lnx-02, `'get_current_files_hash_impl' failed to open ... ipt.rules.v6` every ten minutes or so, a `FIPS is not enabled` warning, and `[file_based_cache] Can't get mod time` just after pairing. Look for errors that **start when the problem started**, and that **stop when you fix it**. An error that was there all along is background noise.
+**Not every ERROR is your problem.** A healthy VEN logs some too: on lnx-02, `'get_current_files_hash_impl' failed to open ... ipt.rules.v6` every ten minutes or so, a `FIPS is not enabled` warning, and `[file_based_cache] Can't get mod time` just after pairing. Look for errors that **start when the problem started**, and that **stop when you fix it**. An error that was there all along is background noise.
 
-- **Know what's in a support report** before you send one (see below).
+**b) Generate a support report.** It's the VEN's own evidence package:
 
-### Inside a support report
-
-A support report is the VEN's own evidence package. Generate one on the workload (L1 Part 3):
-
-```
+```run
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-It runs in the background and, after a minute or so, writes `/opt/illumio_ven_data/reports/illumio-agent-report.tgz` (each new report replaces the last). List what's inside without unpacking it:
+It runs in the background and, after a minute or so, writes `/opt/illumio_ven_data/reports/illumio-agent-report.tgz` (each new report replaces the last).
 
-```
+**c) See what's inside**, without unpacking it. If it says *No such file*, the report isn't finished: wait a minute and run it again.
+
+```run
 tar -tzf /opt/illumio_ven_data/reports/illumio-agent-report.tgz | cut -d/ -f2 | sort -u
 ```
 
@@ -1247,15 +1248,15 @@ Everything sits in one folder named **`agent-<org ID>-<agent ID>-<date and time>
 | **`system`** | The host's state at that moment: `route`, `resolv.conf`, `os-release`, `hostname`, `netstat`, `ip`, `sysctl`, `systemctl`, SELinux status… | `route` would show INC-2002's blackhole routes; `resolv.conf` shows the DNS servers; `os-release` the OS for the case |
 | `agentmon`, `backup`, `containers`, `dumps`, `ipsec` | Health monitor data, earlier config, container, crash dump and IPsec details | Mostly for Illumio Support |
 
-To check a single file, for example the routing table at the time of the report:
+**d) Read a single file**, for example the routing table at the time of the report:
 
-```
+```run
 tar -xzOf /opt/illumio_ven_data/reports/illumio-agent-report.tgz --wildcards '*/system/route'
 ```
 
 It prints the same as `ip route` did when the report was made: on a healthy lnx-02, just the `default via ...` line and its gateway. A `blackhole` line here would be proof of INC-2002's cause, captured at that moment.
 
-**In the Console: Settings → Troubleshoot → VEN Support Bundles**
+**e) Find the report in the Console**
 
 The VEN also **uploads** every report to the PCE. Within a minute or so it appears under **Settings → Troubleshoot → VEN Support Bundles**, with the VEN's name, **Generated At** and a **Download** button. A report made on the command line shows **Generated By: Unknown**. This matters for support:
 
@@ -1268,7 +1269,7 @@ The VEN also **uploads** every report to the PCE. Within a minute or so it appea
 
 ---
 
-### Ticket INC-2004 (lnx-02)
+### Ticket 1: INC-2004 (lnx-02)
 
 *Customer: "lnx-02 was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -1285,8 +1286,16 @@ scenario start T4
 
 **Your task:** find the cause in the logs, fix it, prove the VEN reconnects, then finish the ticket.
 
+**The three steps.** To talk to the PCE, a VEN needs three things, **in this order**. Check them in order: the first one that fails is your cause. (Same table as Part 2.)
+
+| Step | What the VEN needs | How you check it |
+|---|---|---|
+| 1 | **Name:** the PCE name resolves to the PCE's real address | Linux `getent hosts` / Windows `Resolve-DnsName` |
+| 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
+| 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` |
+
 **Clues** (use as few as you can):
-1. Work the three steps from the start of this part: name, port, certificate. Which is the first to fail?
+1. Work the three steps above: name, port, certificate. Which is the first to fail?
 2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
 3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
@@ -1380,7 +1389,7 @@ The lnx-02 tab works again too, now the clock is right.
 
 ---
 
-### Ticket INC-2005 (lnx-02)
+### Ticket 2: INC-2005 (lnx-02)
 
 *Customer: "Policy changes aren't reaching lnx-02 any more, and the Console says it's offline."*
 
