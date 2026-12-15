@@ -1102,9 +1102,17 @@ Either way the enforcement mode is unchanged (**Visibility Only**): going offlin
 📗 L2 - Part 3: Logs and support reports
 ==========
 
-Two more tickets. This time the **logs** lead you to the cause. On Linux the VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`); on Windows, in `C:\ProgramData\Illumio\log`.
+Two tickets where the **logs** lead you to the cause. On Linux the VEN logs are in `/opt/illumio_ven_data/log/` (`platform.log`, `agentmgr.log`); on Windows, in `C:\ProgramData\Illumio\log`.
 
 For each ticket, correlate the log timestamps with the ticket: what's the **first** error after things broke? Generate a support report (as in L1 Part 3) and put the important log lines in your notes.
+
+**The three steps.** To talk to the PCE, a VEN needs three things, **in this order**. Check them in order: the first one that fails is your cause. (Same table as Part 2.)
+
+| Step | What the VEN needs | How you check it |
+|---|---|---|
+| 1 | **Name:** the PCE name resolves to the PCE's real address | Linux `getent hosts` / Windows `Resolve-DnsName` |
+| 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
+| 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` |
 
 **Two habits for any VEN ticket** (on Linux, in the workload's terminal):
 
@@ -1180,7 +1188,7 @@ scenario start T4
 **Your task:** find the cause in the logs, fix it, prove the VEN reconnects, then finish the ticket.
 
 **Clues** (use as few as you can):
-1. Work the three steps from Part 2: name, port, certificate. Which is the first to fail?
+1. Work the three steps from the start of this part: name, port, certificate. Which is the first to fail?
 2. If the name and port are fine, test the certificate. Then read `platform.log`: what does it say about the certificate, and what **dates** are on the log lines?
 3. A certificate can be valid and still look "expired" to a workload. What does a restored snapshot often get wrong?
 
