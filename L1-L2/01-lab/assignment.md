@@ -797,6 +797,14 @@ If the date isn't back to today, wait 10 seconds and run `chronyc makestep` agai
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
+Check the log again:
+
+```run
+grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5
+```
+
+The last line now says **`SSL handshake completes successfully`**, and the timestamps are back to today. If you still see the certificate error, wait a few seconds and run it again.
+
 > [!IMPORTANT]
 > **Remember:** **always check `date`** when you see certificate errors. A wrong clock is far more common than a really expired PCE certificate.
 
