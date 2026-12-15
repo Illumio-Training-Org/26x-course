@@ -1421,17 +1421,17 @@ Is it policy, or is it the product?
 **Before the ticket: how policy is built.** Open **Segmentation → Policies** and discuss these with your instructor, using this lab's own policies:
 
 1. **Rule types.** There are three: **Override Deny**, **Allow** and **Deny**. Which wins when two rules match the same connection?
-2. **Policy types.** `Support-Lab-Policy` covers one application. `Instruqt Lab Access - do not change` covers every workload. Which is an **application** policy and which is **organizational**?
+2. **Policy types.** `Support-Lab-Policy` covers one application. `Instruqt Lab Access - do not change` covers every workload. Look at the **Organization Policies** and **Application Policies** tabs: which policy is which type?
 3. **Scope.** Which workloads does `Support-Lab-Policy` apply to? What would happen to its rules if a workload's labels changed (as in L2 Part 1's INC-2001)?
-4. **Intra-scope vs extra-scope.** Your Deny Rule's destination (Role `db`) is inside the scope, and its source (IP list **Any**) is not. What kind of rule is that?
+4. **Intra-Scope vs Extra-Scope.** Open `Support-Lab-Policy` and find the **Scope Type** column. Your Deny Rule's source is an IP list (**Any**), not a workload. Which scope type does it have?
 
 <details>
 <summary><b>Suggested answers</b> (open after your discussion)</summary>
 
 1. **Override Deny** first, then **Allow**, then **Deny**. Whatever matches no rule falls to the enforcement mode: allowed in Selective, blocked in Full. An Allow Rule beats a Deny Rule. Only an Override Deny blocks traffic that an Allow Rule permits. Policy Check (in the walkthrough below) counts matches in this order.
-2. `Support-Lab-Policy` is **application** policy: rules for one app, written for that app's needs. `Instruqt Lab Access` is **organizational** policy: one rule for every workload in the org, like "block risky ports everywhere" or "always allow the management tools".
+2. `Support-Lab-Policy` is an **application** policy: rules for one app, written for that app's needs. `Instruqt Lab Access` is an **organization** policy: one rule for every workload in the org, like "block risky ports everywhere" or "always allow the management tools".
 3. The scope is the label set Application `support`, Environment `Production`, Location `lab`. Rules only apply to workloads that have **all** of those labels. Change a label, and the workload falls out of scope and loses those rules, with nothing on the workload itself showing why.
-4. **Intra-scope:** source and destination are both inside the scope (Web → db within `support`). **Extra-scope:** one side is outside it, here any address in the world reaching `db`. Extra-scope rules are how you control traffic coming in from other apps, other environments or the internet.
+4. All three of your rules are **Intra-Scope**, including the Deny Rule from **Any**. The scope is about **workloads**, and an IP list isn't one, so it doesn't make a rule Extra-Scope. An **Extra-Scope** rule is for source **workloads** outside the scope, such as another app connecting to `db`.
 
 </details>
 
