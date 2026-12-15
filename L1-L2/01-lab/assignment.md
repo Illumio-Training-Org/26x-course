@@ -1439,18 +1439,26 @@ Is it policy, or is it the product?
 
 *Customer: "Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through."*
 
-Start the ticket in the **CloudCLI** tab:
+**1. Before you start the ticket, check that RDP is blocked.** In the **lnx-02** tab:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+It should say **BLOCKED**: the Deny Rule is working. If it says **OPEN**, set **win-01** to **Selective** in the Console, wait for its **Policy Sync** to show **Active**, then test again.
+
+**2. Start the ticket** in the **CloudCLI** tab:
 
 ```run
 scenario start T6
 ```
 
-**What you know:** the Deny Rule for RDP to `db` is in `Support-Lab-Policy` and was working in L2 Part 1: lnx-02's RDP test said **BLOCKED**.
+**What you know:** the Deny Rule for RDP to `db` is in `Support-Lab-Policy`, and it was working just before the ticket started: your test said **BLOCKED**.
 
 **Your task:** prove whether RDP really gets through, find out why the rule isn't working, decide whether it's a configuration problem or a product issue for Illumio Support, fix it, then finish the ticket.
 
 **Clues** (use as few as you can):
-1. Reproduce it first: test RDP to win-01 from **lnx-02**.
+1. Reproduce it first: run the same RDP test from **lnx-02** again. What changed?
 2. Is the rule still there and provisioned? If so, the rule isn't the problem. What decides whether a workload **enforces** its rules?
 3. In **Explore → Traffic**, look at the **Policy Decision** for RDP to win-01. How did it change?
 
@@ -1472,7 +1480,7 @@ scenario start T6
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
 ```
 
-**OPEN**: the customer is right.
+It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is right. If it still says BLOCKED, wait a minute and try again.
 
 **b) The rule.** **Segmentation → Policies → Support-Lab-Policy**: the Deny Rule (Any → db, TCP 3389) is still there, enabled and provisioned. The rule is fine.
 
