@@ -56,23 +56,27 @@ L1 Part 1 decisions (Nathan, 2026-12-09):
 **PLAN = Pair, Label, Analyse, eNforce** (Nathan, 2026-12-10; not spelled out in any deck). **CASE = Capture, Assign,
 Support, Escalate.** Each is defined in the first line of the section that uses it.
 
+**Renumbered 2026-12-15 (Nathan)** so ticket numbers follow the lab order: old T5→T1, T1→T2, T2→T3, T3→T4, T4→T5
+(INC-200x the same; T6, T7 unchanged). All notes in this file use the NEW numbers; labs booted and git commits before
+this date use the old ones.
+
 L1 is guided (the learner breaks things and watches the effect). L2 is "mystery" tickets
 started with `scenario start <name>` and worked through CASE.
 
 | Name | Host | Fault | Used in |
 |---|---|---|---|
 | install | lnx-02 | `libnfnetlink` removed + `exclude=libnfnetlink*` in dnf.conf (VEN 25.2 on EL9 needs libnfnetlink.so.0, NOT ipset - it uses nftables; the pairing script uses `dnf localinstall`, so a plain removal gets re-fetched) | L1 Part 4 |
-| T1 | lnx-02 | blackhole routes for every PCE + event-PCE address (rebuilt 12-14, was a hosts-file DNS fault) | L2 Part 2 |
-| T2 | win-02 | SYSTEM scheduled task turns the Ethernet adapter off for 10 min, then on; investigated in the Console only (rebuilt 12-14) | L2 Part 2 |
-| T3 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |
-| T4 | lnx-02 | VEN stopped and disabled | L2 Part 3 |
-| T5 | lnx-01 | Console labels changed to DB / Development | L2 Part 1 |
+| T1 | lnx-01 | Console labels changed to DB / Development | L2 Part 1 |
+| T2 | lnx-02 | blackhole routes for every PCE + event-PCE address (rebuilt 12-14, was a hosts-file DNS fault) | L2 Part 2 |
+| T3 | win-02 | SYSTEM scheduled task turns the Ethernet adapter off for 10 min, then on; investigated in the Console only (rebuilt 12-14) | L2 Part 2 |
+| T4 | lnx-02 | clock +3 years, chronyd off → certificate invalid | L2 Part 3 |
+| T5 | lnx-02 | VEN stopped and disabled | L2 Part 3 |
 | T6 | win-01 | Visibility Only, so the RDP Deny Rule is not enforced | L2 Part 4 |
 
 The scenario code is embedded in `track_scripts/setup-cloud-client` (L1/L2 TOOLS block) and
 written to `/usr/local/lib/l1l2/`. Transport: SSH from cloud-client to the VMs (Windows via
 `powershell -EncodedCommand`, tried as the default user and then Administrator).
-Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only on PUT).
+Console-side faults (T1, T6) go through the API (`l1l2-api`, sending hrefs only on PUT).
 
 ## Open - check on the first boot
 1. Windows SSH, ROOT CAUSE (2026-12-09, 2nd boot): Instruqt puts CloudCLI's keys in
@@ -104,16 +108,16 @@ Console-side faults (T5, T6) go through the API (`l1l2-api`, sending hrefs only 
 4. Can the SA key create pairing profiles and change labels and modes? Nathan expects yes.
 5. Windows VEN CLI path: **confirmed** from Admin Guide 26.1: `C:\Program Files\Illumio\illumio-ven-ctl.exe`
    (a `.ps1` sits next to it); logs are in `C:\ProgramData\Illumio\log`. Still to confirm in a
-   live test: the Windows service names, and the stopped-VEN `status` wording that T4 greps for
+   live test: the Windows service names, and the stopped-VEN `status` wording that T5 greps for
    (`not running|stopped`; on Linux the running form is "venAgentMgr ... is running...").
 6. RDP (3389) listening on win-01: **confirmed** 2026-12-09. Also confirmed: app-check OK lnx-01 → win-01:22,
    and ipset is installed on the Rocky image (whether the VEN needs it shows at L1 Part 4).
-7. Clock skew on lnx-02 (T3): **CONFIRMED OK 2026-12-10** - the terminal kept working after +3 years.
+7. Clock skew on lnx-02 (T4): **CONFIRMED OK 2026-12-10** - the terminal kept working after +3 years.
 
 ## Support Pages tab (built 2026-12-10, Nathan's idea)
 Service tab "Support Pages" on cloud-client:8090: `/usr/local/bin/support-pages` (python stdlib, embedded in
 setup-cloud-client, started with nohup, `CHECK-OK: support-pages`). The ticket list is read from
-`/usr/local/lib/l1l2/<name>.sh` (same as `scenario list`), ordered install, T5, T1, T2, T3, T4, T6. One free-text
+`/usr/local/lib/l1l2/<name>.sh` (same as `scenario list`), ordered install, T1, T2, T3, T4, T5, T6. One free-text
 notes box + status per ticket (Nathan chose a single box, not CASE boxes), saved to `/root/cases/<name>.json`.
 "Check my fix" runs `scenario check`. "Download my cases" / "View all notes" export markdown. No instructor view:
 each learner has their own lab. It replaced the `/root/case-template.md` copy workflow in the lab text (the
@@ -124,7 +128,7 @@ iframe (View all notes is the fallback).
 - Windows DNS break (win-02, hosts file -> 192.0.2.10): `Test-NetConnection` shows the wrong RemoteAddress;
   `status` stays Running/illuminated; agentmgr.log `ConnMgr: DIRECT connection failed` + `Failed to PUT
   .../heartbeat (internal error 28)`; platform.log `Timeout was reached ... 60001 milliseconds`, `Failed to GET
-  .../policy?force=true (internal error 28)`. The same log lines appear for a 443 block (T2), so Test-NetConnection
+  .../policy?force=true (internal error 28)`. The same log lines appear for a 443 block (T3), so Test-NetConnection
   is what tells DNS from firewall. Unrelated noise: `map_security_principal_users (HTTP code 400)`.
 - Windows DNS recovery (10:42): hosts line removed + Clear-DnsClientCache -> Test-NetConnection RemoteAddress
   162.159.142.39 (partner100), TcpTestSucceeded True -> `illumio-ven-ctl.exe restart` (stops the 4 services, starts
@@ -132,7 +136,7 @@ iframe (View all notes is the fallback).
 - Windows VEN stopped (win-02, `illumio-ven-ctl.exe stop`): each service "Stopping ...: Success"; `status` then shows
   every service **Stopped** but still **Enabled**, and STILL `Agent State: illuminated` (the state is the last known
   mode, not a health check). `Get-Service ven*` shows Stopped for venAgentMgrSvc, venAgentMonitorSvc,
-  venPlatformHandlerSvc (display "Illumio VEN Platform Handler Service"), venVtapServerSvc. T4's check
+  venPlatformHandlerSvc (display "Illumio VEN Platform Handler Service"), venVtapServerSvc. T5's check
   (`grep -qi 'not running\|stopped'`, Linux) would match this wording too.
 - Windows VEN stop -> Console timing (org 5704087): last heartbeat 10:49:45, `stop` 10:50:50 -> Events
   `agent.goodbye` "Workload shutdown" (generated by win-02) -> Workloads still **Online** at 11:05 -> API
@@ -158,19 +162,19 @@ iframe (View all notes is the fallback).
   `[tls] SSL_connect error: ... certificate verify failed`, `SSL handshake did not complete successfully; error =
   certificate has expired (10)`, `SSL certificate problem: certificate has expired`, with 2029 timestamps. Undo:
   `systemctl start chronyd; chronyc makestep` (200 OK, date back at once) + VEN restart.
-- **The Windows VEN overrides Windows Firewall (win-02, 2026-12-14):** after `scenario start T2`, the rule
+- **The Windows VEN overrides Windows Firewall (win-02, 2026-12-14):** after `scenario start T3`, the rule
   `Corp Egress Policy 0421` (Outbound, Block, TCP 443) was Enabled, firewall ON in ActiveStore (Public profile,
   AllowLocalFirewallRules True), yet `Test-NetConnection` to the PCE AND www.microsoft.com:443 both succeeded, so win-02
   never went Offline. With `illumio-ven-ctl.exe stop` (which also unloads the `ilowfp` WFP driver; `start` prints
-  "Starting ilowfp: Running"), microsoft.com:443 was BLOCKED at once. So **T2 as built does not break anything**; it
-  needs a different fault. **Rebuilt 12-14:** T2 adds `New-NetRoute <ip>/32 -InterfaceIndex <loopback> -NextHop 0.0.0.0
+  "Starting ilowfp: Running"), microsoft.com:443 was BLOCKED at once. So **T3 as built does not break anything**; it
+  needs a different fault. **Rebuilt 12-14:** T3 adds `New-NetRoute <ip>/32 -InterfaceIndex <loopback> -NextHop 0.0.0.0
   -PolicyStore ActiveStore` per address, no VEN restart (no goodbye), and verifies the break itself (prints NOT BROKEN). Check =
   no non-127/224/255 routes on loopback + Test-NetConnection 443 OK + online + documented.
   **Method CONFIRMED by hand 2026-12-14 (win-02):** New-NetRoute on ifIndex 1 accepted; with ONE of the PCE's two Cloudflare
   addresses routed, Test-NetConnection silently used the other (True) - every address must be routed. With both:
   `TCP connect ... failed`, InterfaceAlias `Loopback Pseudo-Interface 1`, SourceAddress 127.0.0.1 (now a walkthrough clue);
   tab stayed up. Routes in at 09:02:33 (+ event-partner100 20.46.225.85) -> win-02 **Offline** in the Console during the
-  ~5-min watch (no goodbye -> Disconnect timer). Still untested: `scenario start/check T2` scripts on a fresh lab.
+  ~5-min watch (no goodbye -> Disconnect timer). Still untested: `scenario start/check T3` scripts on a fresh lab.
   WHY (Nathan's "VEN Firewall Coexistence" slide, 12-14): Windows Server default = **Exclusive** (no coexistence set) -> the VEN
   disables the Windows Firewall policy even in Visibility Only (disabled, not deleted; back on VEN stop / Idle / unpair).
   With Firewall Coexistence set for the scope, both enforce and a block by either wins. The same slide says Linux **nftables**
@@ -206,18 +210,18 @@ iframe (View all notes is the fallback).
   job would disable it); marker `CHECK-OK: lab-access-ruleset` is in /var/log/disable-all-rulesets.log (not the
   track log). The learner's management rule was removed from L2 Part 1 step 2 (a NOTE explains the real-world need).
 - **Raw AUTOACCOUNT values in background processes (found 2026-12-10, org 5704128):** Support Pages' "Check my fix"
-  failed ("workload lnx-01 not found") while `scenario check T5` passed in CloudCLI. The nohup'd page process had BOTH
+  failed ("workload lnx-01 not found") while `scenario check T1` passed in CloudCLI. The nohup'd page process had BOTH
   raw `["..."]` and clean copies of each AUTOACCOUNT_* var; its bash children (pce-auth) got the raw ones
   (`https://["partner100.illum.io:443"]/api/v2/orgs/[5704128]/...`). Fix: setup writes `/root/.l1l2-env` (root-only,
   clean values) and every tool loads it first (pce-auth, l1l2-api, common.sh/scenario, check-baseline, check-pce-api,
-  check-api-keys, disable-all-rulesets). Check my fix also saves notes before it runs. T5's lab text now ends with
-  Check my fix (no separate `scenario check T5` block); T5 check = Role Web + Env Production + notes not empty + Resolved.
+  check-api-keys, disable-all-rulesets). Check my fix also saves notes before it runs. T1's lab text now ends with
+  Check my fix (no separate `scenario check T1` block); T1 check = Role Web + Env Production + notes not empty + Resolved.
 - **All L2 tickets documented (2026-12-10 EOD, Nathan):** `documented <scenario> <INC>` in common.sh = Support Pages
   notes not empty + status Resolved; called last in T1-T6 checks (PASS line ends "...and INC-200x is documented").
   L2 Parts 2-4 text: each ticket ends with "Finish: in Support Pages ... Resolved ... Check my fix" (no `scenario check`
   run blocks). INC-1001 (`check install`) now the same (Nathan: "they should all be the same"): `documented install INC-1001`;
   L1 Part 4 ends with Check my fix (no `scenario check install` block).
-- **L2 ticket format (Nathan 2026-12-11):** every L2 ticket (T5, T1, T2, T3, T4, T6) = customer quote, `scenario start`,
+- **L2 ticket format (Nathan 2026-12-11):** every L2 ticket (T1, T2, T3, T4, T5, T6) = customer quote, `scenario start`,
   **What you know**, **Your task**, 3 graded **Clues**, **Useful** commands, **Finish** (Support Pages + Check my fix),
   then a collapsed `<details>` "🔓 Walkthrough: step-by-step fix" with the full guided fix and a Remember box.
   CONFIRMED 2026-12-11 (Nathan screenshot): ```run blocks inside <details> render with copy + run buttons.
@@ -228,12 +232,12 @@ iframe (View all notes is the fallback).
   the tab returns, then back to Full. Possible later: FQDN-based IP list for the agent's hostname (unknown, untested).
 - **Offline timer CONFIRMED 2026-12-11:** fresh lab set 300 s on attempt 1 (08:18) - the 12-10 boot 401s were most likely the raw
   `["..."]` AUTOACCOUNT values, fixed by /root/.l1l2-env. Retry job kept as a safety net.
-- **T1/T2 restart the VEN on start (2026-12-11):** lnx-02 stayed Online after T1 - the running VEN keeps its open PCE connection,
-  so /etc/hosts (T1) and a new outbound firewall block (T2) only bite on a NEW connection. scenario start now restarts the VEN.
+- **T2/T3 restart the VEN on start (2026-12-11):** lnx-02 stayed Online after T2 - the running VEN keeps its open PCE connection,
+  so /etc/hosts (T2) and a new outbound firewall block (T3) only bite on a NEW connection. scenario start now restarts the VEN.
   Same lab, no restart: lnx-02 DID go Offline on its own a bit later (VEN reconnected) - restart kept only to make timing predictable.
   REVISED same day: a restart is a clean stop -> agent.goodbye -> PCE may use the 15-min Decommission timer instead of 5 min.
-  T1 now cuts the VEN's open 443 connections with `ss -K` (no goodbye) and only restarts if they survive (prints "started (VEN restarted)").
-  T2 still restarts the Windows VEN - TIME IT on the next fresh lab; if ~15 min, drop the restart and say "allow up to 15 minutes".
+  T2 now cuts the VEN's open 443 connections with `ss -K` (no goodbye) and only restarts if they survive (prints "started (VEN restarted)").
+  T3 still restarts the Windows VEN - TIME IT on the next fresh lab; if ~15 min, drop the restart and say "allow up to 15 minutes".
   Both untested on a fresh lab.
 - **PCE name is written into the lab text as `partner100.illum.io` (Nathan 2026-12-14)**, not `<PCE>` placeholders: learners
   copied `$P = "<PCE name>"` literally (PowerShell: "'<' operator is reserved" / "DNS name contains an invalid character").
@@ -241,33 +245,33 @@ iframe (View all notes is the fallback).
   PCE, search-replace `partner100.illum.io` in 01-lab/assignment.md. (Scripts still use AUTOACCOUNT_PCE_FQDN.)
 - **on_win sets `$ProgressPreference = 'SilentlyContinue'` (12-14):** without it every Windows scenario printed a
   `#< CLIXML <Objs ...>` progress block ("Preparing modules for first use") after its output.
-- **L2 Part 2 simplified (Nathan 2026-12-14):** "long-winded" PowerShell tickets confused learners. Now: INC-2001 = lnx-02
-  blackhole routes (getent / nc / ip route / flush, ~6 short steps); INC-2002 = win-02 network outage, **Console only**
-  (Events + Workloads, no commands). Learners start both, work INC-2001 first, then INC-2002 is a post-incident look.
-  The loopback-route T2 (above) was replaced by this. **Adapter test CONFIRMED by hand 12-14 (org 5704215):** task started
+- **L2 Part 2 simplified (Nathan 2026-12-14):** "long-winded" PowerShell tickets confused learners. Now: INC-2002 = lnx-02
+  blackhole routes (getent / nc / ip route / flush, ~6 short steps); INC-2003 = win-02 network outage, **Console only**
+  (Events + Workloads, no commands). Learners start both, work INC-2002 first, then INC-2003 is a post-incident look.
+  The loopback-route T3 (above) was replaced by this. **Adapter test CONFIRMED by hand 12-14 (org 5704215):** task started
   10:13:45, tab + SSH cut; `system_task.agent_offline_check` "VEN marked offline" (System; open it: hostname win-02,
   change `Online: No`) at 10:15:19 = only ~1.5 min after the cut (timer runs from the LAST HEARTBEAT); missed-heartbeats
   warning 10:15:50; NO agent.goodbye (an older one at 10:05:31 was from an earlier VEN restart - good timestamp lesson);
   adapter back 10:20:46, vm-ssh-test OK, tab reconnected by itself, win-02 Online by itself (no VEN restart).
   Back: **`workload.online`** "Workload came back online, after being offline", Generated By **win-02**, 10:25:23 = ~4.5 min
   after the adapter (VEN retry interval) -> start-to-Online ~15 min. Another missed-heartbeats warning at 10:21:09.
-  INC-2002 = timeline table (offline / goodbye? / online / conclusion), works whether win-02 is still Offline or back.
-  INC-2001's VEN restart gives an `agent.goodbye` from lnx-02 = deliberate distractor (check Generated By + time).
-  Still untested: `scenario start/check T1` and `T2` as scripts on a fresh lab.
-- **T3 cuts the VEN's PCE connections on start (12-14, org 5704215):** after `scenario start T3` the clock was +3 years and
+  INC-2003 = timeline table (offline / goodbye? / online / conclusion), works whether win-02 is still Offline or back.
+  INC-2002's VEN restart gives an `agent.goodbye` from lnx-02 = deliberate distractor (check Generated By + time).
+  Still untested: `scenario start/check T2` and `T3` as scripts on a fresh lab.
+- **T4 cuts the VEN's PCE connections on start (12-14, org 5704215):** after `scenario start T4` the clock was +3 years and
   `openssl` gave `Verify return code: 10`, but platform.log showed NO certificate errors (last line: a successful
   handshake before the change): the VEN kept its open TLS connection (`venPlatformHand` -> event-<PCE> 20.46.225.85:443).
   `ss -K dst <ip> dport = 443` for each PCE/event address cut it (ss -K works on Rocky 9); within seconds:
   `2029-... ERROR:: [tls] SSL handshake did not complete successfully; error = certificate has expired (10)` and
-  `SSL_connect error: ... certificate verify failed`. T3 start now does this (no VEN stop, so no goodbye).
+  `SSL_connect error: ... certificate verify failed`. T4 start now does this (no VEN stop, so no goodbye).
 - **Clock fault kills the lnx-02 tab (12-14):** with the clock +3 years the Instruqt agent's outbound TLS connection can't
   re-establish once it drops (seen: no 443 connections at all, tab dead; 12-10 it just hadn't dropped yet). `ssh lnx-02`
-  from CloudCLI still works (no certificates). Fixing the clock brought the tab back by itself. INC-2003 now tells
+  from CloudCLI still works (no certificates). Fixing the clock brought the tab back by itself. INC-2004 now tells
   learners to work over `ssh lnx-02` from the start; walkthrough uses partner100.illum.io, no `$P`.
 - **OPEN (Nathan 2026-12-14): Windows pairing in Idle?** Best practice is Idle for Windows workloads (Exclusive mode disables
   the Windows Firewall policy once the VEN leaves Idle). Support-DB is Visibility Only now. Before switching: test whether an
   Idle VEN reports flows (L1 Part 1 Map check needs Reported Denied RDP to win-01) and add an Idle -> Visibility step in L1
-  Part 1. T2 (adapter outage), L1 Tests 1-2 and T6 don't depend on it. Do it in the same content pass as the L1/L2 repeats review.
+  Part 1. T3 (adapter outage), L1 Tests 1-2 and T6 don't depend on it. Do it in the same content pass as the L1/L2 repeats review.
 - **T7 / INC-2007, L2 Part 5 layered case (built + hand-tested 2026-12-14, org 5704215, hot-installed T7.sh on a running lab):**
   `scenario start T7` = `illumio-ven-ctl unpair saved` (removes the rpm AND /opt/illumio_ven; PCE deletes the workload;
   Events `agent.deactivate` "VEN unpaired", Generated By lnx-02) -> `dnf remove bind-utils` (illumio-ven 25.2 EL9 requires it
@@ -284,7 +288,7 @@ iframe (View all notes is the fallback).
 - **Spreadsheet outcome gaps closed (2026-12-14, Nathan "sure"):** INC-2006 adds **Troubleshoot → Policy Check** (CONFIRMED live 16:54
   during T6: fields Source / Destination / Destination Port and Protocol + a 'Corporate' dropdown + Check; banner 'Result:
   Connection is blocked by deny rules'; Match Rules: Override Deny 0 / Allow 0 / Deny 1, lists the Support-Lab-Policy rule) + a HAR how-to (DevTools → Network → Preserve log →
-  Save all as HAR); INC-2001 adds `illumio-ven-ctl connectivity-test` before/after; L2 Part 3 intro adds `grep -E "ERROR|WARN"`
+  Save all as HAR); INC-2002 adds `illumio-ven-ctl connectivity-test` before/after; L2 Part 3 intro adds `grep -E "ERROR|WARN"`
   on both logs + `tar -tzf` of the support report + **Troubleshoot → VEN Support Bundles** (CONFIRMED live 16:44: CLI report listed, Generated By
   "Unknown", Download button; a pre-unpair report stays as "lnx-02 (Unpaired)"; unpair empties /opt/illumio_ven_data/reports/); INC-2007 requires a support report (T7 start deletes the old one; check tests the file); L1 Part 4 mentions HAR.
   Still open vs the sheet: L2 Part 4 "investigate policy-sync issues" (needs a new fault) and a Day 2 DNS fault (must be a
@@ -304,8 +308,8 @@ iframe (View all notes is the fallback).
   Unknown. HAR: Nathan uses Firefox (Persist Logs, 'Save All As HAR'); text now covers Chrome and Firefox.
   Firefox HAR CONFIRMED (17:00): Network toolbar cog ⚙ menu = Persist Logs (ticked for Nathan), Import HAR File, Save All as HAR.
   HAR import showed nothing until 'All' was clicked (HTML+XHR filters were on, sticky); import on about:blank, not about:newtab.
-- **T4 stop -> start inside the 15-min timer (lnx-02, 2026-12-14 17:58-18:02):** `agent.goodbye` 17:58:16 from lnx-02, VEN
-  started ~2 min later, NO `workload.online` (PCE never marked it offline). INC-2004 step e now uses `connectivity-test -v`
+- **T5 stop -> start inside the 15-min timer (lnx-02, 2026-12-14 17:58-18:02):** `agent.goodbye` 17:58:16 from lnx-02, VEN
+  started ~2 min later, NO `workload.online` (PCE never marked it offline). INC-2005 step e now uses `connectivity-test -v`
   (Last Successful HB after the goodbye) as the evidence instead. (`workload.online` only follows a real Offline, or a restart.)
 - **Windows VEN CLI CONFIRMED (win-01, 18:04):** `& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status` works in the tab
   (prompt `[WIN-01]: PS C:\>`); Selective shows `Agent State: selective`. `connectivity-test -v` on
@@ -316,7 +320,7 @@ iframe (View all notes is the fallback).
   how long the Map takes when win-01 goes Idle -> Visibility Only right after pairing.
 - **4 VMs kept (Nathan, 2026-12-14):** 2 VMs can't work (no unpaired source for the L1 Map IP List lesson, no unpaired Linux
   for INC-1001, faults would break the clean baseline). If cost/boot time ever matters, the realistic cut is 3 VMs without
-  win-02 (L1 Tests 1-2 + T2 onto win-01, after T6). Revisit only after the full end-to-end retest.
+  win-02 (L1 Tests 1-2 + T3 onto win-01, after T6). Revisit only after the full end-to-end retest.
 - **Outcomes re-check (2026-12-14, Nathan "yes"):** added (text only) a **case type -> evidence table** (UI / VEN / Policy / Other;
   UI row has HAR + browser and version) in L1 Part 4 step 4, referenced from L2 Part 5; INC-1001 step 5 adds screenshots + a
   **pairing profile check** (labels, enforcement, key uses/lifespan); L2 Part 4 opens with a policy-concepts discussion (rule order

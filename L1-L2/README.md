@@ -20,7 +20,7 @@ Tabs: **Illumio** (the Console link page), **lnx-01**, **win-01**, **lnx-02**, *
 - `check-baseline` checks the L1 PLAN build: lnx-01 (Web) and win-01 (DB) paired and
   labelled, lnx-01 in Selective, and a Deny Rule in `Support-Lab-Policy`.
 - `scenario list | start <name> | check <name> | reset <name>` handles the support-ticket faults
-  (`install`, `T1`-`T6`). The table is in `CLAUDE.md`.
+  (`install`, `T1`-`T7`). The table is in `CLAUDE.md`.
 - `vm-ssh-test` checks that CloudCLI can reach all four VMs over SSH.
 - `/root/case-template.md` is the CASE write-up learners copy for each ticket.
 - `check-pce-api`, `check-api-keys` and `close-lab` work as in the 26.x Lab.

@@ -944,12 +944,12 @@ In the `check-env` output, note the **PCE fully qualified domain name**, the **P
 
 ---
 
-**3) Ticket INC-2005 (lnx-01): the app has stopped working**
+**3) Ticket INC-2001 (lnx-01): the app has stopped working**
 
 *Customer: "Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned."*
 
 ```run
-scenario start T5
+scenario start T1
 ```
 
 **What you know:** lnx-01 is in **Full**. It was working a minute ago. Nobody provisioned a policy change.
@@ -966,7 +966,7 @@ scenario start T5
 - **Explore → Traffic**: which flows are Allowed or Blocked
 - **Servers and Endpoints → Workloads → lnx-01**: its labels, enforcement and Policy Last Applied
 
-**Finish:** in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
@@ -1024,20 +1024,20 @@ Each ticket below breaks one of these. Check the steps in order: the first one t
 - lnx-02 and win-02 must be paired and **Online** (Part 1, step 1).
 - **Your PCE** is `partner100.illum.io`. The commands below already use it.
 
-- **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere. Work **INC-2001 first**; by the time you finish it, win-02's outage will be over and INC-2002 is an investigation of what happened:
+- **Start both tickets now.** They break different workloads (lnx-02 and win-02), so they don't interfere. Work **INC-2002 first**; by the time you finish it, win-02's outage will be over and INC-2003 is an investigation of what happened:
 
 ```run
-scenario start T1
 scenario start T2
+scenario start T3
 ```
 
 ---
 
-### Ticket INC-2001 (lnx-02)
+### Ticket INC-2002 (lnx-02)
 
 *Customer: "lnx-02 stopped talking to the Illumio Console after last night's change window."*
 
-*(Already started above with `scenario start T1`.)*
+*(Already started above with `scenario start T2`.)*
 
 **What you know:** lnx-02 was Online before the change window. Within about 5 minutes the Console shows it **Offline**.
 
@@ -1054,7 +1054,7 @@ scenario start T2
 - `ip route`: lnx-02's routing table
 - `/opt/illumio_ven/illumio-ven-ctl connectivity-test -v`: the VEN's own test of its connection to the PCE (`-v` shows the result; without it, a pass prints nothing)
 
-**Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Finish:** in **Support Pages**, open **INC-2002**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
@@ -1109,11 +1109,11 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 
 ---
 
-### Ticket INC-2002 (win-02)
+### Ticket INC-2003 (win-02)
 
 *Customer: "win-02 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?"*
 
-*(Already started above with `scenario start T2`.)*
+*(Already started above with `scenario start T3`.)*
 
 **What you know:** the outage may still be going on, or already over, when you get here: win-02 can show **Offline** or **Online**. It doesn't matter. The **Events** list keeps the history, so you'll rebuild the timeline from there. Work in the **Console** only: during the outage nobody can log in to win-02 (its tab stops responding too), which is how many real tickets start.
 
@@ -1131,7 +1131,7 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 2. A VEN that is stopped or restarted says goodbye first: an **`agent.goodbye`** event from the workload (L1 Part 5, Test 2). Compare **timestamps**: is there one just **before** win-02 went offline?
 3. No goodbye means the VEN simply stopped checking in: the network or the whole server went away.
 
-**Finish:** in **Support Pages**, open **INC-2002** and write your timeline, your conclusion and what you'd ask the customer to check. Set it to **Resolved** and click **Check my fix**. It passes once win-02 is back **Online** (up to about 15 minutes after the ticket started); if it's still offline, carry on with Part 3 and come back.
+**Finish:** in **Support Pages**, open **INC-2003** and write your timeline, your conclusion and what you'd ask the customer to check. Set it to **Resolved** and click **Check my fix**. It passes once win-02 is back **Online** (up to about 15 minutes after the ticket started); if it's still offline, carry on with Part 3 and come back.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step investigation</b> (open if you're stuck, or to check your work)</summary>
@@ -1141,7 +1141,7 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 > [!NOTE]
 > The PCE marks a VEN offline when it hasn't heard from it for the **Disconnect and Quarantine** time (5 minutes in this lab), counted from its **last heartbeat**. So the real outage started up to 5 minutes **before** row 1.
 
-**b) Goodbye? (row 2).** Look for an **`agent.goodbye`** event *generated by win-02* in the minutes **just before** row 1. There isn't one. You will probably see an `agent.goodbye` from **lnx-02**: that's your VEN restart in INC-2001. Check **Generated By** and the time: a goodbye from another workload, or long before the outage, has nothing to do with it. No goodbye: the VEN wasn't stopped or restarted. It went silent.
+**b) Goodbye? (row 2).** Look for an **`agent.goodbye`** event *generated by win-02* in the minutes **just before** row 1. There isn't one. You will probably see an `agent.goodbye` from **lnx-02**: that's your VEN restart in INC-2002. Check **Generated By** and the time: a goodbye from another workload, or long before the outage, has nothing to do with it. No goodbye: the VEN wasn't stopped or restarted. It went silent.
 
 **c) Back? (row 3).** Look for **`workload.online`**, *Workload came back online, after being offline*, generated by **win-02**. Its time is row 3: the VEN reconnected **by itself**; nobody touched it. A VEN keeps retrying while it can't reach the PCE, so it comes back a few minutes after the network does.
 
@@ -1200,7 +1200,7 @@ Everything sits in one folder named **`agent-<org ID>-<agent ID>-<date and time>
 | **`log`** | The VEN logs: `platform.log`, `agentmgr.log` and the rest | The same lines you grep for by hand, with the history before you arrived |
 | **`firewall`** | The rules the VEN actually **programmed** on the host | Compare with what the PCE **intended** (Policy Check, Traffic): if they differ, the problem is enforcement, not policy |
 | **`config`** | The VEN's own settings | Which PCE it talks to, and how it's set up |
-| **`system`** | The host's state at that moment: `route`, `resolv.conf`, `os-release`, `hostname`, `netstat`, `ip`, `sysctl`, `systemctl`, SELinux status… | `route` would show INC-2001's blackhole routes; `resolv.conf` shows the DNS servers; `os-release` the OS for the case |
+| **`system`** | The host's state at that moment: `route`, `resolv.conf`, `os-release`, `hostname`, `netstat`, `ip`, `sysctl`, `systemctl`, SELinux status… | `route` would show INC-2002's blackhole routes; `resolv.conf` shows the DNS servers; `os-release` the OS for the case |
 | `agentmon`, `backup`, `containers`, `dumps`, `ipsec` | Health monitor data, earlier config, container, crash dump and IPsec details | Mostly for Illumio Support |
 
 To check a single file, for example the routing table at the time of the report:
@@ -1209,7 +1209,7 @@ To check a single file, for example the routing table at the time of the report:
 tar -xzOf /opt/illumio_ven_data/reports/illumio-agent-report.tgz --wildcards '*/system/route'
 ```
 
-It prints the same as `ip route` did when the report was made: on a healthy lnx-02, just the `default via ...` line and its gateway. A `blackhole` line here would be proof of INC-2001's cause, captured at that moment.
+It prints the same as `ip route` did when the report was made: on a healthy lnx-02, just the `default via ...` line and its gateway. A `blackhole` line here would be proof of INC-2002's cause, captured at that moment.
 
 **In the Console: Troubleshoot → VEN Support Bundles**
 
@@ -1224,12 +1224,12 @@ The VEN also **uploads** every report to the PCE. Within a minute or so it appea
 
 ---
 
-### Ticket INC-2003 (lnx-02)
+### Ticket INC-2004 (lnx-02)
 
 *Customer: "lnx-02 was restored from an old snapshot this morning and now the VEN can't connect."*
 
 ```run
-scenario start T3
+scenario start T4
 ```
 
 **What you know:** the VEN is installed and was working. Since the restore, it can't connect, and the Console shows lnx-02 **Offline** within about 5 minutes.
@@ -1251,7 +1251,7 @@ scenario start T3
 - `grep -iE "certif|ssl|tls|expired" /opt/illumio_ven_data/log/platform.log | tail -5`: certificate errors in the VEN log
 - `date` and `timedatectl`: the clock, and whether time sync is on
 
-**Finish:** in **Support Pages**, open **INC-2003**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Finish:** in **Support Pages**, open **INC-2004**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
@@ -1328,12 +1328,12 @@ The lnx-02 tab works again too, now the clock is right.
 
 ---
 
-### Ticket INC-2004 (lnx-02)
+### Ticket INC-2005 (lnx-02)
 
 *Customer: "Policy changes aren't reaching lnx-02 any more, and the Console says it's offline."*
 
 ```run
-scenario start T4
+scenario start T5
 ```
 
 **What you know:** this one is slower to show in the Console. lnx-02 stays **Online** for about **15 minutes** before it shows **Offline** (you saw why in L1 Part 5, Test 2). You don't have to wait: start on the workload.
@@ -1354,7 +1354,7 @@ scenario start T4
 - `tail -20 /opt/illumio_ven_data/log/agentmgr.log`: the VEN's most recent log lines
 - **Troubleshoot → Events** in the Console
 
-**Finish:** in **Support Pages**, open **INC-2004**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
+**Finish:** in **Support Pages**, open **INC-2005**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>
@@ -1418,7 +1418,7 @@ Is it policy, or is it the product?
 
 1. **Rule types.** There are three: **Override Deny**, **Allow** and **Deny**. Which wins when two rules match the same connection?
 2. **Policy types.** `Support-Lab-Policy` covers one application. `Instruqt Lab Access - do not change` covers every workload. Which is an **application** policy and which is **organizational**?
-3. **Scope.** Which workloads does `Support-Lab-Policy` apply to? What would happen to its rules if a workload's labels changed (as in L2 Part 1's INC-2005)?
+3. **Scope.** Which workloads does `Support-Lab-Policy` apply to? What would happen to its rules if a workload's labels changed (as in L2 Part 1's INC-2001)?
 4. **Intra-scope vs extra-scope.** Your Deny Rule's destination (Role `db`) is inside the scope, and its source (IP list **Any**) is not. What kind of rule is that?
 
 <details>
@@ -1612,7 +1612,7 @@ dnf install -y bind-utils
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/` shows `illumio-agent-report.tgz`. In **Troubleshoot → VEN Support Bundles** you'll see it for lnx-02, and an older one marked **lnx-02 (Unpaired)** if a report was made before the unpair (in INC-2003, for example). The unpair deleted the reports on the workload, but the copies on the PCE survive, and that older one shows how lnx-02 looked **before** the case began.
+It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/` shows `illumio-agent-report.tgz`. In **Troubleshoot → VEN Support Bundles** you'll see it for lnx-02, and an older one marked **lnx-02 (Unpaired)** if a report was made before the unpair (in INC-2004, for example). The unpair deleted the reports on the workload, but the copies on the PCE survive, and that older one shows how lnx-02 looked **before** the case began.
 
 **f) The case.** Three causes, each with its own evidence:
 

@@ -498,14 +498,14 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }
 SCEOF
 
-# L2 tickets. T1 PCE unreachable: blackhole routes (lnx-02)
+# L2 tickets. T2 PCE unreachable: blackhole routes (lnx-02)
 # Same fault as L1 Test 3, as a mystery ticket. Rebuilt 2026-12-14 (was a
 # hosts-file DNS fault; Nathan: simpler, short commands). A blackhole route
 # also kills the VEN's open connection, so no restart and no agent.goodbye:
 # the 5-min Disconnect timer applies.
-cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
+cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
 HOST=lnx-02
-TICKET="INC-2001 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after last night's change window.\""
+TICKET="INC-2002 (lnx-02): \"lnx-02 stopped talking to the Illumio Console after last night's change window.\""
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
@@ -518,13 +518,13 @@ do_check() {
   on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "lnx-02 still has blackhole routes"
   on_lnx $HOST <<< "timeout 5 bash -c '</dev/tcp/$PCE_HOST/443'" 2>/dev/null || fail "lnx-02 still cannot reach the PCE on TCP 443"
   online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
-  documented T1 INC-2001
-  pass "lnx-02 reaches the PCE on 443 and is online, and INC-2001 is documented"
+  documented T2 INC-2002
+  pass "lnx-02 reaches the PCE on 443 and is online, and INC-2002 is documented"
 }
 do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; echo reset"; }
 SCEOF
 
-# T2 win-02 network outage, investigated in the Console only (rebuilt 2026-12-14,
+# T3 win-02 network outage, investigated in the Console only (rebuilt 2026-12-14,
 # Nathan). A SYSTEM scheduled task on win-02 turns the Ethernet adapter off for
 # 10 minutes, then on again. Nothing can reach win-02 meanwhile (its tab, our
 # SSH), like a support engineer who can't log in to the customer's server. It
@@ -532,9 +532,9 @@ SCEOF
 # (silent loss), so the 5-min Disconnect timer applies. Log: C:\l1l2-nic.log
 # (Windows VEN overrides Windows Firewall, so a firewall fault doesn't work:
 # see CLAUDE.md.)
-cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
+cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
 HOST=win-02
-TICKET="INC-2002 (win-02): \"win-02 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?\""
+TICKET="INC-2003 (win-02): \"win-02 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?\""
 NEEDS="win-02 paired"
 do_start() {
   online $HOST || fail "pair win-02 first"
@@ -549,16 +549,16 @@ PS
 }
 do_check() {
   online $HOST || fail "win-02 is not back online yet - it reconnects up to about 15 minutes after the ticket started"
-  documented T2 INC-2002
-  pass "win-02 is back online and INC-2002 is documented"
+  documented T3 INC-2003
+  pass "win-02 is back online and INC-2003 is documented"
 }
 do_reset() { on_win $HOST <<< 'Enable-NetAdapter -Name Ethernet -Confirm:$false; Unregister-ScheduledTask -TaskName l1l2-nic -Confirm:$false -ErrorAction SilentlyContinue; "reset"'; }
 SCEOF
 
-# T3 certificate / clock skew (lnx-02)
-cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
+# T4 certificate / clock skew (lnx-02)
+cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
 HOST=lnx-02
-TICKET="INC-2003 (lnx-02): \"lnx-02 was restored from an old snapshot this morning and now the VEN can't connect.\""
+TICKET="INC-2004 (lnx-02): \"lnx-02 was restored from an old snapshot this morning and now the VEN can't connect.\""
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
@@ -576,16 +576,16 @@ do_check() {
   now=$(date +%s); vm=$(on_lnx $HOST <<< "date +%s")
   [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "lnx-02's clock is still wrong, so the PCE certificate fails validation"
   online $HOST || fail "the clock is right, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
-  documented T3 INC-2003
-  pass "lnx-02's clock is correct and the VEN is online, and INC-2003 is documented"
+  documented T4 INC-2004
+  pass "lnx-02's clock is correct and the VEN is online, and INC-2004 is documented"
 }
 do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
 SCEOF
 
-# T4 VEN services stopped and disabled (lnx-02)
-cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
+# T5 VEN services stopped and disabled (lnx-02)
+cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
 HOST=lnx-02
-TICKET="INC-2004 (lnx-02): \"Policy changes aren't reaching lnx-02 any more, and the Console says it's offline.\""
+TICKET="INC-2005 (lnx-02): \"Policy changes aren't reaching lnx-02 any more, and the Console says it's offline.\""
 NEEDS="lnx-02 paired"
 do_start() {
   online $HOST || fail "pair lnx-02 first"
@@ -595,29 +595,29 @@ do_check() {
   on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on lnx-02 is not running"
   on_lnx $HOST <<< "systemctl is-enabled illumio-ven >/dev/null 2>&1" || fail "the VEN runs now, but won't start again after a reboot"
   online $HOST || fail "the VEN is running, but not online in the Console yet"
-  documented T4 INC-2004
-  pass "the VEN on lnx-02 is running, starts at boot and is online, and INC-2004 is documented"
+  documented T5 INC-2005
+  pass "the VEN on lnx-02 is running, starts at boot and is online, and INC-2005 is documented"
 }
 do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
 SCEOF
 
-# T5 mislabelled workload on the Console side (lnx-01)
-cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
+# T1 mislabelled workload on the Console side (lnx-01)
+cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-2005 (lnx-01): \"Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned.\""
+TICKET="INC-2001 (lnx-01): \"Our web server lnx-01 suddenly can't reach its database. Nobody changed the policy, and nothing was provisioned.\""
 NEEDS="lnx-01 paired and labelled"
 do_start() {
-  l1l2-api save-labels $HOST $STATE/T5.json || fail "pair lnx-01 first"
+  l1l2-api save-labels $HOST $STATE/T1.json || fail "pair lnx-01 first"
   l1l2-api set-label $HOST role DB && l1l2-api set-label $HOST env Development && echo started
 }
 do_check() {
   L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
   echo "$L" | grep -qx 'role=web' || fail "lnx-01 does not have the right Role label"
   echo "$L" | grep -qx 'env=production' || fail "lnx-01 does not have the right Environment label"
-  documented T5 INC-2005
-  pass "lnx-01 is labelled Web / Production again and INC-2005 is documented"
+  documented T1 INC-2001
+  pass "lnx-01 is labelled Web / Production again and INC-2001 is documented"
 }
-do_reset() { [ -f $STATE/T5.json ] && l1l2-api restore-labels $HOST $STATE/T5.json && echo reset; }
+do_reset() { [ -f $STATE/T1.json ] && l1l2-api restore-labels $HOST $STATE/T1.json && echo reset; }
 SCEOF
 
 # T6 wrong enforcement mode (win-01): Visibility Only, so the L1 Deny
@@ -692,7 +692,7 @@ case "$1" in
     echo; echo "L1 (Day 1)"; echo
     show install
     echo "L2 (Day 2) - pair all four VMs first, then in this order"; echo
-    for t in T5 T1 T2 T3 T4 T6 T7; do show $t; done ;;
+    for t in T1 T2 T3 T4 T5 T6 T7; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown scenario '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
@@ -1116,7 +1116,7 @@ LIB = os.environ.get('L1L2_LIB', '/usr/local/lib/l1l2')
 CASES = os.environ.get('L1L2_CASES', '/root/cases')
 SCENARIO = os.environ.get('L1L2_SCENARIO', '/usr/local/bin/scenario')
 PORT = int(os.environ.get('SUPPORT_PAGES_PORT', '8090'))
-ORDER = [('install', 'L1'), ('T5', 'L2'), ('T1', 'L2'), ('T2', 'L2'), ('T3', 'L2'), ('T4', 'L2'), ('T6', 'L2'), ('T7', 'L2')]
+ORDER = [('install', 'L1'), ('T1', 'L2'), ('T2', 'L2'), ('T3', 'L2'), ('T4', 'L2'), ('T5', 'L2'), ('T6', 'L2'), ('T7', 'L2')]
 STATUSES = ['New', 'In progress', 'Resolved', 'Escalated']
 ANSI = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
 
