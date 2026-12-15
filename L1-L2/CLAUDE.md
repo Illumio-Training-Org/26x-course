@@ -384,3 +384,4 @@ iframe (View all notes is the fallback).
   (`console.illum.io.har`, no sanitized choice shown); filter `policy_check` = 2 `preflight` + 4 `fetch`, all 200; no Method column by default. Chrome's cog
   only opens settings, and Nathan followed the Firefox column by mistake, so the exercise is now steps a-e with a line per browser. The
   'open a HAR later' row was removed. DevTools records only the tab it was opened in (Nathan first had it on another tab).
+- **T7 / INC-2007 CONFIRMED on a fresh lab (2026-12-15, org 5704239, Nathan: "all worked"):** `scenario start T7`, the three fixes, re-pairing, support report and Check my fix. Done as a quick run with the fix commands given (12 minutes of lab left), so the T7 clues and walkthrough text were not followed step by step. All tickets T1-T7 + INC-1001 are now confirmed scripted.
