@@ -1460,14 +1460,14 @@ scenario start T6
 **Clues** (use as few as you can):
 1. Reproduce it first: run the same RDP test from **lnx-02** again. What changed? If it still says **BLOCKED**, wait a minute and try again.
 2. Is the rule still there and provisioned? If so, the rule isn't the problem. What decides whether a workload **enforces** its rules?
-3. In **Explore → Traffic**, look at the **Policy Decision** for RDP to win-01. How did it change?
+3. Use **Policy Check** to see what policy says about RDP from lnx-02 to win-01. Does it match your test?
 
 **Useful:**
 - `timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"` (in the **lnx-02** tab): tests RDP to win-01
 - **Segmentation → Policies → Support-Lab-Policy**: is the Deny Rule there and provisioned?
 - **Servers and Endpoints → Workloads → win-01**: its enforcement mode
-- **Explore → Traffic**: the **Policy Decision** for RDP to win-01
 - **Settings → Troubleshoot → Policy Check**: which rule *should* apply to lnx-02 → win-01 on TCP 3389?
+- **Explore → Traffic** (optional): the **Policy Decision** for RDP to win-01. New traffic takes about 15 minutes to show, so **don't wait for it**
 
 **Finish:** in **Support Pages**, open **INC-2006**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -1484,21 +1484,9 @@ It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is
 
 **b) The rule.** **Segmentation → Policies → Support-Lab-Policy**: the Deny Rule (Any → db, TCP 3389) is still there, enabled and provisioned. The rule is fine.
 
-**c) The workload.** **Servers and Endpoints → Workloads → win-01**: its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
+**c) The workload.** **Servers and Endpoints → Workloads → win-01**: it's **Online** and its **Policy Sync** is **Active**, so win-01 is talking to the PCE. But its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
 
-**d) The evidence.** Do this **before** you fix win-01:
-
-1. Go to **Explore → Traffic**. Set Destination `win-01` and Service `3389 TCP`, then click **Run**.
-2. Change **Reported View** (top right of the table) to **Draft View**, so you see both decision columns.
-3. Check **Last Detected** (the last column of the row). It must be **later than when you started the ticket**. If it's earlier, you're looking at old traffic: new traffic takes **about 15 minutes** to show here. Don't go by the **Timestamp** above the table: that's only when you clicked Run.
-4. Find the lnx-02 → win-01 row and look for **Unenforced Deny**. The two columns can change a few minutes apart, so one may still say **Denied**. Seeing it in one column is enough.
-
-**Unenforced Deny** is the evidence: the Deny Rule matches this traffic, but win-01 isn't enforcing it.
-
-> [!NOTE]
-> **Last Detected still too early, or both columns say Denied?** That's normal. Don't wait for it: carry on with step e, then come back and click **Run** again before you fix win-01.
-
-**e) Policy Check.** Ask the Console what policy *says* about this connection: **Settings → Troubleshoot → Policy Check**.
+**d) Policy Check.** Ask the Console what policy *says* about this connection: **Settings → Troubleshoot → Policy Check**.
 
 - **Source:** Workloads: `lnx-02`
 - **Destination:** Workloads: `win-01`
@@ -1508,6 +1496,20 @@ It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is
 The banner says **Result: Connection is blocked by deny rules**. Below it, **Match Rules** counts the three kinds of rule in the order the PCE applies them: **Override Deny Rules** 0, **Allow Rules** 0, **Deny Rules** 1. The Deny Rule listed is yours: `Support-Lab-Policy`, **Any (0.0.0.0/0 and ::/0)** → `db`, `3389 TCP`, scope `support` / `Production` / `lab`, **Enabled**.
 
 So policy says **blocked**, but your test in step a said **OPEN**. When Policy Check and reality disagree, the rule is fine and the workload isn't **enforcing** it. Policy Check answers *"what should happen"*; Traffic and your own test answer *"what did happen"*: you need both.
+
+**e) Traffic (OPTIONAL).**
+
+> [!IMPORTANT]
+> **Don't wait for this one.** New traffic takes **about 15 minutes** to show in the Console. You already have your evidence: RDP is **OPEN**, win-01 is in **Visibility Only**, and Policy Check says **blocked**. Have a quick look, then go on to step f.
+
+1. Go to **Explore → Traffic**. Set Destination `win-01` and Service `3389 TCP`, then click **Run**.
+2. Change **Reported View** (top right of the table) to **Draft View**, so you see both decision columns.
+3. Check **Last Detected** (the last column of the row), not the **Timestamp** above the table, which is only when you clicked Run:
+
+| Last Detected | What you see |
+|---|---|
+| **Before** you started the ticket | Old traffic, so it still says **Denied**. That's normal: go on to step f |
+| **After** you started the ticket | **Unenforced Deny**: the Deny Rule matches this traffic, but win-01 isn't enforcing it |
 
 **f) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
 

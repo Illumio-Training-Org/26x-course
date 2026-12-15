@@ -370,3 +370,5 @@ iframe (View all notes is the fallback).
   19:54, then at 19:58:25 Last Detected 19:53:57 and Unenforced Deny in BOTH columns = ~12-15 min after the start. Traffic arrives in batches: two
   queries 26 s apart gave Last Detected 19:34 and 19:41, so different results in Reported and Draft View can simply be different queries.
   Step d now says check **Last Detected** (not Timestamp = when Run was clicked) and "about 15 minutes". Reset does not clear Support Pages notes.
+- **INC-2006 Traffic is OPTIONAL (Nathan, 2026-12-15: learners can't wait 15 minutes):** walkthrough is now c workload (Online + Policy Sync Active +
+  Visibility Only), d Policy Check, e Traffic (OPTIONAL, "don't wait"). Core evidence = RDP test + mode + Policy Check.
