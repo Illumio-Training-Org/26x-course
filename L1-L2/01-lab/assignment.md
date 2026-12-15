@@ -442,7 +442,7 @@ Compare the times: they should match. If a VEN can't reach the PCE, the log is t
 
 ---
 
-📘 L1 - Part 4: Evidence collection **(optional)**
+📘 L1 - Part 4: Evidence collection **(OPTIONAL)**
 ==========
 
 A customer can't install the VEN. Work the ticket through **CASE**: **C**apture, **A**ssign, **S**upport, **E**scalate, the support method this course uses (steps 3-6 below).
@@ -592,7 +592,7 @@ Would this case need Illumio Support? What would the escalation package have con
 
 ---
 
-📘 L1 - Part 5: Break it yourself **(optional)**
+📘 L1 - Part 5: Break it yourself **(OPTIONAL)**
 ==========
 
 Make three common faults yourself, see exactly what each one looks like, then fix it. When a customer reports one of these, you'll recognise it.
@@ -946,7 +946,7 @@ tail -3 /var/log/app-check.log
 ---
 
 
-📗 L2 - Part 2: VEN-to-PCE communication **(optional)**
+📗 L2 - Part 2: VEN-to-PCE communication **(OPTIONAL)**
 ==========
 
 To talk to the PCE, a VEN needs three things, **in this order**:
