@@ -1538,30 +1538,38 @@ It should say **BLOCKED** again. If it still says **OPEN**, win-01 is still appl
 
 INC-2006 turned out to be a policy setting. When the **Console itself** seems wrong (a page shows an error, or a setting won't save), Illumio Support asks for a **HAR file**: a recording of every request the Console page made and the answers it got. Make one now, so you know how:
 
-1. In the Console, open **Settings → Troubleshoot → Policy Check**.
-2. Open your browser's **Developer Tools** (F12, or Cmd+Option+I on a Mac) and click the **Network** tab.
-3. Set it to keep requests across page reloads (table below), and click **All** in the request-type buttons. Any other filter hides requests.
-4. Clear the list (the bin / ⊘ button).
-5. Run a check: Source `lnx-02`, Destination `win-01`, `3389 TCP`, **Check**. A lot of requests appear, often hundreds. Most are the Console's own background traffic.
-6. Save the HAR file (table below).
-7. Now find your check. Type this in the **filter** box at the top of the Network tab:
+**a) Open the tools.** In the Console, go to **Settings → Troubleshoot → Policy Check**. In **that same tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) and click **Network**. It only records the tab you open it in.
+
+**b) Get ready to record.** Follow the line for your browser:
+
+- **Chrome:** tick **Keep log** (called **Preserve log** in some versions), click **All**, then click **⊘** to clear the list.
+- **Firefox:** click the **cog ⚙** at the right-hand end of the Network toolbar and tick **Persist Logs**. Click **All**, then click the **bin** to clear the list.
+
+**c) Run a check.** Source `lnx-02`, Destination `win-01`, `3389 TCP`, **Check**. A lot of requests can appear, even hundreds. Most are the Console's own background traffic.
+
+**d) Save the HAR file:**
+
+- **Chrome:** click the **down arrow ⤓** in the Network toolbar, then **Save**.
+- **Firefox:** click the **cog ⚙** → **Save All as HAR**.
+
+**e) Find your check.** Type this in the **filter** box at the top of the Network tab:
 
 ```
 policy_check
 ```
 
+About six rows are left. Look at the real requests and ignore the others, which are only the browser asking permission first:
 
-| | Firefox | Chrome |
+| | Chrome (**Type** column) | Firefox (**Method** column) |
 |---|---|---|
-| **Keep requests** | **cog ⚙** at the right-hand end of the Network toolbar → tick **Persist Logs** | Tick **Preserve log** |
-| **Save the file** | **cog ⚙** → **Save All as HAR** | **⤓ Export HAR**, or right-click a request → **Save all as HAR** (choose *sanitized* if offered) |
-| **Open one later** | On a blank page (`about:blank`): **Network → All**, then **cog ⚙** → **Import HAR File** | On a blank page: drag the `.har` file onto the **Network** panel |
+| **Look at** | `fetch` | `GET` |
+| **Ignore** | `preflight` | `OPTIONS` |
 
-**What Support looks for:** only a few rows are left. Look at the **GET** rows and ignore the **OPTIONS** rows (the browser asking permission first).
+**What Support looks for:**
 
 - **Status:** `200` means the PCE answered. A `4xx` or `5xx` is the call that failed.
 - **Time:** shows whether the call was slow.
-- **Response:** click a **GET** row, then **Response**, to see what the PCE answered.
+- **Response:** click a row, then **Response**, to see what the PCE answered.
 
 On a real case, filter for the page or action that went wrong. Errors on other rows can be normal background noise.
 

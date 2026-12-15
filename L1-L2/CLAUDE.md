@@ -380,3 +380,7 @@ iframe (View all notes is the fallback).
   noise: gw.console.illum.io `/integrations/api/v1/noop` returns 401. Learners save first, then filter. Chrome not tested.
 - **T6 / INC-2006 fully CONFIRMED (2026-12-15):** Check my fix green on org 5704239. Only T7 and Copy all my cases are left to test there.
 - **Copy all my cases CONFIRMED (2026-12-15):** works from inside the Instruqt tab on org 5704239.
+- **HAR exercise in Chrome CONFIRMED (2026-12-15, screenshots):** checkbox is **Keep log** (not Preserve log); down arrow opens the Save window directly
+  (`console.illum.io.har`, no sanitized choice shown); filter `policy_check` = 2 `preflight` + 4 `fetch`, all 200; no Method column by default. Chrome's cog
+  only opens settings, and Nathan followed the Firefox column by mistake, so the exercise is now steps a-e with a line per browser. The
+  'open a HAR later' row was removed. DevTools records only the tab it was opened in (Nathan first had it on another tab).
