@@ -361,6 +361,7 @@ iframe (View all notes is the fallback).
 - **T5 scripted on a fresh lab CONFIRMED (2026-12-15):** Check my fix PASS. INC-2001 to 2005 all done on org 5704239; T6 and T7 to go.
 - **T6 scripted on a fresh lab (2026-12-15, org 5704239):** `scenario start T6` saved `selective` and win-01 went to Visibility Only; RDP OPEN
   from lnx-02 at 19:34. Traffic lagged: the 19:30:13 query showed win-01 as Selective Enforcement, Denied in both columns; a new Run at 19:35
-  (Timestamp 19:35:40, Last Detected 19:30:23, screenshots) showed win-01 as Visibility Only and Unenforced Deny in BOTH columns. Fits 12-14
-  (Draft Unenforced Deny, Reported still Denied): Draft changes first, Reported follows with newer flows. Switching Draft/Reported View does not re-run the query (same Timestamp). INC-2006 now has an RDP BLOCKED check
+  (Timestamp 19:35:40, Last Detected 19:30:23, screenshots) showed win-01 as Visibility Only and Unenforced Deny in BOTH columns. Nathan
+  saw it change in stages over a few refreshes, a few minutes apart (Reported first, Draft later, by his account; on 12-14 Draft was first), so
+  the order is NOT fixed and step d doesn't promise one. Switching Draft/Reported View does not re-run the query (same Timestamp). INC-2006 now has an RDP BLOCKED check
   before `scenario start`. Removed the 'Deleted Workload IP' note: it only appeared because T7 had run first. Check my fix for T6 not confirmed yet.
