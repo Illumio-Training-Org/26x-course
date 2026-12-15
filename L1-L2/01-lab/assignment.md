@@ -317,14 +317,14 @@ Discuss with your instructor where rules are programmed when:
 
 **2) Enforcement modes**
 
-Open **lnx-01** → **Summary**. Match each mode to what it does:
+See where you change a workload's mode: in **Servers and Endpoints → Workloads**, tick the box next to **lnx-01** and open the **Enforcement** menu above the list. **Just look, don't change it.** lnx-01 is in **Selective**, so the menu only offers the other three modes.
+
+What each mode does:
 
 - **Idle**: VEN installed, no firewall changes, no traffic reported
 - **Visibility Only**: traffic reported, nothing blocked
 - **Selective**: only Deny Rules enforced
 - **Full**: default deny; only what an Allow Rule permits gets through
-
-Which mode would you choose for a customer's first week? For a PCI database?
 
 ---
 
