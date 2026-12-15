@@ -997,6 +997,12 @@ tail -3 /var/log/app-check.log
 > [!IMPORTANT]
 > **Remember:** labels are part of the policy. Changing a workload's labels can remove every rule that applied to it, without anyone touching the policy. Your **lnx-01** tab kept working only because of the lab's `Instruqt Lab Access` ruleset: on a real system, the customer would have lost their management access too.
 
+**e) Close the ticket.** Open the **Support Pages** tab and click **INC-2001**:
+
+1. **Case notes:** write what changed (lnx-01's labels), how you found it, and how you fixed it. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+
 </details>
 
 ---
@@ -1103,6 +1109,12 @@ It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat)
 > [!IMPORTANT]
 > **Remember:** right address but the port fails = the **path**, not DNS. On the workload, check its **routes**; then ask about firewalls and proxies between it and the PCE.
 
+**g) Close the ticket.** Open the **Support Pages** tab and click **INC-2002**:
+
+1. **Case notes:** write which step failed, the routes you found, and how you fixed it. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+
 </details>
 
 ---
@@ -1151,6 +1163,12 @@ Either way the enforcement mode is unchanged (**Visibility Only**): going offlin
 
 > [!IMPORTANT]
 > **Remember:** **goodbye** = the VEN was stopped (or the server shut down cleanly). **No goodbye** = it went silent: the network or the host. The Events history tells you which, even after the workload is back and even when you can't log in to the server.
+
+**e) Close the ticket.** Open the **Support Pages** tab and click **INC-2003**:
+
+1. **Case notes:** write your timeline, your conclusion, and what the customer should check. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed. If it says win-02 isn't back online yet, wait and try again: it can take up to about 15 minutes from the start of the ticket.
 
 </details>
 
@@ -1332,6 +1350,12 @@ The lnx-02 tab works again too, now the clock is right.
 > [!IMPORTANT]
 > **Remember:** "certificate has expired" when the certificate is fine means **check the clock first**. Restored snapshots, paused VMs and broken NTP are the usual causes. Log timestamps in the future are the giveaway.
 
+**i) Close the ticket.** Open the **Support Pages** tab and click **INC-2004**:
+
+1. **Case notes:** write the certificate error, the wrong date, and how you fixed it. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
+
 </details>
 
 ---
@@ -1414,6 +1438,12 @@ All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **On
 
 > [!IMPORTANT]
 > **Remember:** always check the VEN is running **before** testing the network. And check it's **enabled** at boot: a VEN that's running but disabled is a ticket waiting for the next reboot.
+
+**f) Close the ticket.** Open the **Support Pages** tab and click **INC-2005**:
+
+1. **Case notes:** write when the VEN stopped, that it was disabled at boot, and how you fixed it. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
 
 </details>
 
@@ -1516,6 +1546,12 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 > [!IMPORTANT]
 > **Remember:** "the rule is there but traffic gets through" usually means the **destination isn't enforcing**. Check its enforcement mode and Policy Sync before you suspect the product.
+
+**h) Close the ticket.** Open the **Support Pages** tab and click **INC-2006**:
+
+1. **Case notes:** write the mode win-01 was in, your evidence, and why it isn't a product issue. A sentence or two is enough.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
 
 </details>
 
@@ -1669,6 +1705,12 @@ It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/
 
 > [!IMPORTANT]
 > **Remember:** when the customer says *"we tried X and it failed"*, run X yourself and read **where** it fails. And after every fix, run it again: one fix often just shows you the next problem.
+
+**g) Close the ticket.** Open the **Support Pages** tab and click **INC-2007**:
+
+1. **Case notes:** write each cause, its evidence and its fix, and your escalation decision.
+2. **Status:** set it to **Resolved**.
+3. Click **Check my fix**. A green **PASS** means the ticket is closed.
 
 </details>
 
