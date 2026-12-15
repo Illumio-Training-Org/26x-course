@@ -538,7 +538,7 @@ Every case gets a **case type**. The type tells you which evidence to collect be
 | **Policy** | Traffic is blocked, or gets through, when it shouldn't | The policy and rule (screenshot), source, destination and port, the workload's **enforcement mode** and **Policy Sync** state, **Draft and Reported** decisions in Traffic, the **Policy Check** result |
 | **Other** | Licensing, user access, documentation questions | A clear description, screenshots, what has already been tried |
 
-A real case can change type as you learn more: "the Console says Offline" starts as UI and turns out to be VEN. You'll use this table again in L2 Part 5.
+A real case can change type as you learn more: "the Console says Offline" starts as UI and turns out to be VEN. The same table is in L2 Part 5.
 
 What type is INC-1001? Within **VEN**: is it installation, pairing or activation? Is it a break/fix issue or a configuration problem on the customer's side?
 
@@ -824,19 +824,64 @@ The last line now says **`SSL handshake completes successfully`**, and the times
 📗 L2 - Part 1: PLAN Sprint, Full enforcement and labels
 ==========
 
-Day 2 is a fresh lab.
+> [!IMPORTANT]
+> **Day 2 is a fresh lab. Everything you built on Day 1 is gone**: the pairing profiles, the paired workloads and the policy. Step 1 builds them again, and everything you need is below, so you don't have to go back to Day 1.
 
 **1) Rebuild the baseline**
 
-Rebuild what L1 Part 1 made, quickly (skip the Map check). `Support-Web` pairs in **Visibility Only**; `Support-DB` pairs Windows in **Idle** (best practice, L1 Part 1 step 2), so set each Windows workload to **Visibility Only** after pairing:
+**a) Create two pairing profiles.** Go to **Servers and Endpoints → Pairing Profiles → Add**, once for each:
 
-1. Pair **lnx-01** (`Support-Web`) and **win-01** (`Support-DB`, then **Visibility Only**), as in L1 Part 1 steps 1-2.
-2. Create `Support-Lab-Policy` with the **Deny Rule**, then **Provision** (L1 Part 1 step 3).
-3. Set **lnx-01** and **win-01** to **Selective** (L1 Part 1 step 4).
-4. Pair **lnx-02** (`Support-Web`) and **win-02** (`Support-DB`, then set it to **Visibility Only**), and **leave them in Visibility Only**.
+| Setting | Profile 1 (Linux) | Profile 2 (Windows) |
+|---|---|---|
+| Name | `Support-Web` | `Support-DB` |
+| Enforcement | **Visibility Only** | **Idle** |
+| Node Type | Server VEN | Server VEN |
+| Initial VEN Version | Current Default | Current Default |
+| Label: Role | `Web` | `db` |
+| Label: Application | `support` | `support` |
+| Label: Environment | `Production` | `Production` |
+| Label: Location | `lab` | `lab` |
+| Uses Per Key | Unlimited Uses | Unlimited Uses |
+| Key Lifespan | 6 Hours | 6 Hours |
+
+If a label doesn't exist yet, create it (**Labels → Add**). Then **Save → Generate Key**.
+
+**b) Pair all four workloads.** Copy each profile's pairing script and run it in these tabs:
+
+| Pairing script | Run it in |
+|---|---|
+| `Support-Web`, **Linux** script | **lnx-01** and **lnx-02** |
+| `Support-DB`, **Windows** script | **win-01** and **win-02** |
+
+**c) Set win-01 and win-02 to Visibility Only.** They pair in **Idle**. For each one: **Servers and Endpoints → Workloads**, open it, **Edit**, Enforcement **Visibility Only**, **Save**.
+
+All four workloads now show **Online**, in **Visibility Only**.
+
+**d) Create the Deny policy.** **Segmentation → Policies → Add → Add from Scratch**:
+
+- Name: `Support-Lab-Policy`
+- Scope: Application `support`, Environment `Production`, Location `lab`
+
+Add a **Deny Rule**:
+
+- Source: IP list **Any (0.0.0.0/0 and ::/0)**
+- Destination: Role `db`
+- Service: `RDP` (TCP 3389)
+
+**Save**, then **Provision**.
+
+**e) Set lnx-01 and win-01 to Selective**, the same way as in step c. **Leave lnx-02 and win-02 in Visibility Only.**
 
 > [!NOTE]
 > lnx-02 and win-02 are the break/fix workloads for today's tickets. Keeping them in Visibility Only means policy can't block anything on them, so the fault each ticket adds is the only thing wrong.
+
+**f) Test the Deny Rule.** Wait until win-01's **Policy Sync** shows **Active**, then run this in the **lnx-02** tab. It should say **BLOCKED**; if it says OPEN, wait a minute and try again:
+
+```run
+timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+```
+
+**g) Check your work** (CloudCLI). It should say **PASS**; if not, it lists what to fix:
 
 ```run
 check-baseline l2
@@ -846,10 +891,12 @@ check-baseline l2
 
 **2) Full enforcement**
 
-In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Allow Rules** to `Support-Lab-Policy`:
+In **Full**, a workload only allows traffic that an Allow Rule permits. Open **Segmentation → Policies → Support-Lab-Policy** and add two **Allow Rules**:
 
-- Role `Web` → Role `db`, TCP 22 (the app's database check)
-- Role `Web` → Role `Web`, TCP 8080 (lnx-02 browsing lnx-01's web page)
+| Source | Destination | Service | What it's for |
+|---|---|---|---|
+| Role `Web` | Role `db` | TCP 22 | The app's database check |
+| Role `Web` | Role `Web` | TCP 8080 | lnx-02 browsing lnx-01's web page |
 
 > [!NOTE]
 > **Management access.** In Full, anything without an Allow Rule is blocked, and that includes the tools you use to manage the workload. In this lab, a ruleset named **`Instruqt Lab Access - do not change`** is already in place: it allows Instruqt's `sandbox-agent` (TCP 15778-15779), which serves your terminal tabs, into every workload.
@@ -858,7 +905,7 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Add **Al
 >
 > On a customer's system there is no such rule: they must allow their own management path (SSH, RDP, monitoring agents) **before** moving a workload to Full. To find what a workload needs, run `ss -tlnp` and `ss -tnp state established` (Linux) or `netstat -ano` (Windows) on it, and check **Explore → Traffic** for its flows.
 
-**Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check that the app still works:
+**Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check in the **lnx-01** tab that the app still works:
 
 ```run
 tail -5 /var/log/app-check.log
@@ -1284,7 +1331,7 @@ The lnx-02 tab works again too, now the clock is right.
 scenario start T5
 ```
 
-**What you know:** this one is slower to show in the Console. lnx-02 stays **Online** for about **15 minutes** before it shows **Offline** (you saw why in L1 Part 5, Test 2). You don't have to wait: start on the workload.
+**What you know:** this one is slower to show in the Console. lnx-02 stays **Online** for about **15 minutes** before it shows **Offline**, because a VEN that is stopped tells the PCE it's going. You don't have to wait: start on the workload.
 
 > [!NOTE]
 > **In this lab you'll probably never see lnx-02 go Offline.** The customer's VEN stopped hours ago, so their Console shows **Offline**. Yours stopped a minute ago, and most learners fix it well inside the 15 minutes, so **Workloads** still shows **Online** the whole time. That's expected, not a sign the ticket didn't start. A stopped VEN is still **Online** in the Console for up to 15 minutes, so don't rule out a stopped VEN just because the Console says Online. If you want to see it change, wait 15 minutes before you fix it.
@@ -1387,7 +1434,7 @@ Is it policy, or is it the product?
 scenario start T6
 ```
 
-**What you know:** the Deny Rule for RDP to `db` is in `Support-Lab-Policy` and was working in Part 1: lnx-02's RDP test said **BLOCKED**.
+**What you know:** the Deny Rule for RDP to `db` is in `Support-Lab-Policy` and was working in L2 Part 1: lnx-02's RDP test said **BLOCKED**.
 
 **Your task:** prove whether RDP really gets through, find out why the rule isn't working, decide whether it's a configuration problem or a product issue for Illumio Support, fix it, then finish the ticket.
 
@@ -1440,11 +1487,9 @@ The banner says **Result: Connection is blocked by deny rules**. Below it, **Mat
 
 So policy says **blocked**, but your test in step a said **OPEN**. When Policy Check and reality disagree, the rule is fine and the workload isn't **enforcing** it. Policy Check answers *"what should happen"*; Traffic and your own test answer *"what did happen"*: you need both.
 
-**f) A HAR file** (the evidence Illumio Support asks for when the Console itself seems wrong). In your browser, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network** tab, and make sure requests are kept across page reloads: in **Firefox**, click the **cog ⚙** at the right-hand end of the Network toolbar and check **Persist Logs** is ticked; in **Chrome**, tick **Preserve log**. Click **All** in the request-type buttons (the browser remembers filters such as *XHR* or *HTML*, and a filter hides requests from the list and from what you see). Clear the list (the bin / ⊘ button), then repeat the Policy Check. Save the file: in **Firefox**, the same **cog ⚙** menu → **Save All as HAR**; in **Chrome**, the **⤓ Export HAR** button, or right-click a request → **Save all as HAR** (choose *sanitized* if offered). A HAR records every request the Console page made and the answers it got. One Policy Check gives about 15 requests in a few seconds, and among them are the PCE API calls behind the page: `GET /api/v2/orgs/<org ID>/sec_policy/draft/policy_check` and `.../sec_policy/active/policy_check` (it checks both draft and active policy), each with its status code and time. That's what Support reads: which call failed or was slow, and what the PCE answered. To open a HAR again later, go to a blank page (`about:blank`), open **Network**, click **All**, then **Firefox:** cog ⚙ → **Import HAR File**; **Chrome:** drag the `.har` file onto the Network panel. Here the Console is right, so you wouldn't send it, but you now know how. *(A HAR can contain session cookies: only share it with Illumio Support.)*
+**f) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
 
-**g) Decision.** The product is doing exactly what it was told: this is a **configuration** problem (someone changed win-01's mode), which the partner or customer fixes. No escalation to Illumio Support. Find out who changed it and why, so it doesn't happen again.
-
-**h) Fix it.** Set **win-01** back to **Selective**. Wait for its **Policy Sync** to show **Active**, then test again from **lnx-02**:
+**g) Fix it.** Set **win-01** back to **Selective**. Wait for its **Policy Sync** to show **Active**, then test again from **lnx-02**:
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
@@ -1459,6 +1504,30 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 ---
 
+### Exercise: make a HAR file
+
+INC-2006 turned out to be a policy setting. When the **Console itself** seems wrong (a page shows an error, or a setting won't save), Illumio Support asks for a **HAR file**: a recording of every request the Console page made and the answers it got. Make one now, so you know how:
+
+1. In the Console, open **Troubleshoot → Policy Check**.
+2. Open your browser's **Developer Tools** (F12, or Cmd+Option+I on a Mac) and click the **Network** tab.
+3. Set it to keep requests across page reloads (table below), and click **All** in the request-type buttons. Any other filter hides requests.
+4. Clear the list (the bin / ⊘ button).
+5. Run a check: Source `lnx-02`, Destination `win-01`, `3389 TCP`, **Check**. About 15 requests appear.
+6. Save the HAR file (table below).
+
+| | Firefox | Chrome |
+|---|---|---|
+| **Keep requests** | **cog ⚙** at the right-hand end of the Network toolbar → tick **Persist Logs** | Tick **Preserve log** |
+| **Save the file** | **cog ⚙** → **Save All as HAR** | **⤓ Export HAR**, or right-click a request → **Save all as HAR** (choose *sanitized* if offered) |
+| **Open one later** | On a blank page (`about:blank`): **Network → All**, then **cog ⚙** → **Import HAR File** | On a blank page: drag the `.har` file onto the **Network** panel |
+
+**What Support looks for:** find the two requests ending in `policy_check`, one for **draft** policy and one for **active**. Each shows a status code and a time: which call failed or was slow, and what the PCE answered.
+
+> [!IMPORTANT]
+> A HAR file can contain your **session cookies**: only share it with Illumio Support.
+
+---
+
 
 📗 L2 - Part 5: Build and escalate a complete case
 ==========
@@ -1466,9 +1535,16 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 One last ticket. Work it **on your own**, from Capture to Escalate. It has **more than one cause**: fixing one shows you the next.
 
 1. **Capture** the customer report, environment, scope, impact and timeline.
-2. **Assign** the case type and pick the matching evidence from the **case type table** in L1 Part 4 (step 4).
+2. **Assign** the case type and pick the matching evidence from the **case type table** below.
 3. **Support** it: commands, log lines and screenshots for **each** cause.
 4. **Escalate**: write the problem summary and decide on the escalation path.
+
+| Case type | Typical report | Evidence to collect |
+|---|---|---|
+| **UI** (the Console) | A page shows an error or wrong data, a setting won't save | Screenshot or screen recording, **HAR file**, **browser and version**, date and time, the Console page's address |
+| **VEN** (install, pairing, activation, connectivity) | Pairing fails, a workload goes Offline, the VEN won't start | OS and version, VEN version, exact error text, install log / `agentmgr.log` / `platform.log` lines, `status` and `connectivity-test -v` output, **VEN support report**, timestamps |
+| **Policy** | Traffic is blocked, or gets through, when it shouldn't | The policy and rule (screenshot), source, destination and port, the workload's **enforcement mode** and **Policy Sync** state, **Draft and Reported** decisions in Traffic, the **Policy Check** result |
+| **Other** | Licensing, user access, documentation questions | A clear description, screenshots, what has already been tried |
 
 ### Ticket INC-2007 (lnx-02)
 
@@ -1529,7 +1605,7 @@ ip route flush type blackhole
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-**d) Cause 2: a package.** Run the pairing script again. This time the download works, but the install fails: **`Illumio Package installation .........FAILED`**, *See /var/log/illumio_install.log*. Read the log, as in L1 Part 4:
+**d) Cause 2: a package.** Run the pairing script again. This time the download works, but the install fails: **`Illumio Package installation .........FAILED`**, *See /var/log/illumio_install.log*. Read the log:
 
 ```run
 grep -i "nothing provides\|needed by" /var/log/illumio_install.log | tail -5
