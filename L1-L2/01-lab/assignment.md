@@ -988,7 +988,7 @@ Confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Bloc
 
 Pick the existing labels from the list: don't create new ones. **Save**. A label change is applied straight away: there is nothing to provision.
 
-**d) Prove it.** Within a minute, the log shows **OK** again:
+**d) Prove it.** Wait about **2 minutes**, then check the log in the **lnx-01** tab. It shows **OK** again:
 
 ```run
 tail -3 /var/log/app-check.log
