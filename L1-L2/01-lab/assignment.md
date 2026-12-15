@@ -1458,7 +1458,7 @@ scenario start T6
 **Your task:** prove whether RDP really gets through, find out why the rule isn't working, decide whether it's a configuration problem or a product issue for Illumio Support, fix it, then finish the ticket.
 
 **Clues** (use as few as you can):
-1. Reproduce it first: run the same RDP test from **lnx-02** again. What changed?
+1. Reproduce it first: run the same RDP test from **lnx-02** again. What changed? If it still says **BLOCKED**, wait a minute and try again.
 2. Is the rule still there and provisioned? If so, the rule isn't the problem. What decides whether a workload **enforces** its rules?
 3. In **Explore → Traffic**, look at the **Policy Decision** for RDP to win-01. How did it change?
 
