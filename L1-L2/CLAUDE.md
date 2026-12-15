@@ -343,3 +343,5 @@ iframe (View all notes is the fallback).
   unless win-01 is in Selective/Full. Tested locally with mock data only; confirm all three on the next fresh lab.
 - **Confirmed live 2026-12-15:** INC-1001 Check my fix goes green; offline timer 300 s on attempt 1; with Support-DB pairing in Idle then
   Visibility Only, the Map shows RDP 3389 to win-01 as Reported Denied.
+- **Console path (Nathan, 2026-12-15; matches System PCE/capture/menu-raw.json):** Events, VEN Support Bundles and Policy Check are under
+  **Settings → Troubleshoot → ...**, not a top-level Troubleshoot menu. Lab text corrected everywhere. Check menu paths against that file.
