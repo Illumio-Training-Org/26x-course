@@ -946,7 +946,7 @@ tail -3 /var/log/app-check.log
 ---
 
 
-📗 L2 - Part 2: VEN-to-PCE communication
+📗 L2 - Part 2: VEN-to-PCE communication (optional)
 ==========
 
 To talk to the PCE, a VEN needs three things, **in this order**:
