@@ -305,7 +305,7 @@ check-baseline
 
 **1) Managed or unmanaged?**
 
-**Servers and Endpoints → Workloads**. lnx-01 and win-01 are **managed** (they run a VEN). The Project Crystal workloads simulate a busy datacenter. Find an **unmanaged** workload (no VEN).
+**Servers and Endpoints → Workloads**. lnx-01 and win-01 are **managed** (they run a VEN). Locate an **unmanaged** workload (no VEN) in the workload list.
 
 Discuss with your instructor where rules are programmed when:
 
