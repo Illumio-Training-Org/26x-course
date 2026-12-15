@@ -1486,14 +1486,17 @@ It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is
 
 **c) The workload.** **Servers and Endpoints → Workloads → win-01**: its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
 
-**d) The evidence.** **Explore → Traffic**: Destination `win-01`, Service `3389 TCP`, **Run**. Then switch **Reported View** (top right of the table) to **Draft View** and **Run** again, so you see both decision columns side by side:
+**d) The evidence.** Do this **before** you fix win-01:
 
-| Column | lnx-02 → win-01, 3389 TCP | What it means |
-|---|---|---|
-| **Draft Policy Decision** | **Unenforced Deny** | Worked out **now**, from today's policy and win-01's **current** mode: the Deny Rule matches, but win-01 (Visibility Only) won't enforce it |
-| **Reported Policy Decision** | still **Denied** | What win-01's VEN **reported** for flows it has already seen. Check **Last Detected**: those flows are from before the change. New ones take 15-30 minutes to be reported |
+1. Go to **Explore → Traffic**. Set Destination `win-01` and Service `3389 TCP`, then click **Run**.
+2. Check the **Timestamp** above the table. If it's from before you started the ticket, click **Run** again.
+3. Change **Reported View** (top right of the table) to **Draft View**, so you see both decision columns.
+4. Find the lnx-02 → win-01 row and look for **Unenforced Deny**. It can be in either column, and the other one may still say **Denied**.
 
-*Draft says Unenforced Deny* is the evidence: the rule matches, but nothing enforces it. You may also see a row from a **Deleted Workload IP** with *Rules not calculated*: that's lnx-02's traffic from before it was unpaired and paired again (a new workload record), so the PCE can't label it any more.
+**Unenforced Deny** is the evidence: the Deny Rule matches this traffic, but win-01 isn't enforcing it.
+
+> [!NOTE]
+> **Both columns say Denied?** Traffic can take a few minutes to catch up. Don't wait for it: carry on with step e, then come back and click **Run** again before you fix win-01.
 
 **e) Policy Check.** Ask the Console what policy *says* about this connection: **Settings → Troubleshoot → Policy Check**.
 
