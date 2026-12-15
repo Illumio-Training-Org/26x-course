@@ -375,3 +375,6 @@ iframe (View all notes is the fallback).
 - **T6 fix + Policy Check CONFIRMED (2026-12-15):** Policy Check screenshot matches step d exactly. After win-01 went back to Selective, RDP stayed OPEN
   for 12+ tests and was BLOCKED by 20:05:12 (save time not noted, under ~4 min). Step g now tells learners to wait and retry. Check my fix
   does not test RDP, only the mode + notes + Resolved.
+- **HAR exercise (2026-12-15, Firefox 162):** Nathan's HAR had 529 requests (447 data.eu.pendo.io with status 0), not "about 15". Filtering the Network tab by
+  `policy_check` (Nathan's idea, screenshot) leaves 6 rows: 4 GET (draft + active, each twice, reason unknown) + 2 OPTIONS, all 200. Healthy Console
+  noise: gw.console.illum.io `/integrations/api/v1/noop` returns 401. Learners save first, then filter. Chrome not tested.
