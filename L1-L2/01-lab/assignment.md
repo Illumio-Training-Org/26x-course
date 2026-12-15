@@ -905,11 +905,18 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Open **S
 >
 > On a customer's system there is no such rule: they must allow their own management path (SSH, RDP, monitoring agents) **before** moving a workload to Full. To find what a workload needs, run `ss -tlnp` and `ss -tnp state established` (Linux) or `netstat -ano` (Windows) on it, and check **Explore → Traffic** for its flows.
 
-**Provision**, then set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check in the **lnx-01** tab that the app still works:
+**Save**, then **Provision**.
+
+> [!IMPORTANT]
+> **Check that both Allow Rules are provisioned before you go to Full.** A rule that is only saved does nothing, and in Full the app would be blocked. **Segmentation → Drafts & Versions** should show nothing left to provision.
+
+Now set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check in the **lnx-01** tab that the app still works:
 
 ```run
 tail -5 /var/log/app-check.log
 ```
+
+The newest line should say **OK**. If it says **FAIL - database unreachable**, check that the `Web` → `db` TCP 22 rule is there and **provisioned**, wait a minute, and run it again. Don't start the ticket in step 3 until it says OK.
 
 Then run on **lnx-01**:
 
