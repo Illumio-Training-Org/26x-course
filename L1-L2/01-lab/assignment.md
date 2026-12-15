@@ -1546,7 +1546,7 @@ INC-2006 turned out to be a policy setting. When the **Console itself** seems wr
 6. Save the HAR file (table below).
 7. Now find your check. Type this in the **filter** box at the top of the Network tab:
 
-```copy
+```
 policy_check
 ```
 
