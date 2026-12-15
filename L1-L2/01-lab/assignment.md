@@ -1489,14 +1489,14 @@ It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is
 **d) The evidence.** Do this **before** you fix win-01:
 
 1. Go to **Explore → Traffic**. Set Destination `win-01` and Service `3389 TCP`, then click **Run**.
-2. Check the **Timestamp** above the table. If it's from before you started the ticket, click **Run** again.
-3. Change **Reported View** (top right of the table) to **Draft View**, so you see both decision columns.
+2. Change **Reported View** (top right of the table) to **Draft View**, so you see both decision columns.
+3. Check **Last Detected** (the last column of the row). It must be **later than when you started the ticket**. If it's earlier, you're looking at old traffic: click **Run** again in a few minutes. Don't go by the **Timestamp** above the table: that's only when you clicked Run.
 4. Find the lnx-02 → win-01 row and look for **Unenforced Deny**. The two columns can change a few minutes apart, so one may still say **Denied**. Seeing it in one column is enough.
 
 **Unenforced Deny** is the evidence: the Deny Rule matches this traffic, but win-01 isn't enforcing it.
 
 > [!NOTE]
-> **Both columns say Denied?** Traffic takes a few minutes to catch up, and you may need to click **Run** more than once. Don't wait for it: carry on with step e, then come back and click **Run** again before you fix win-01.
+> **Last Detected still too early, or both columns say Denied?** Traffic takes a few minutes to catch up, and you may need to click **Run** more than once. Don't wait for it: carry on with step e, then come back and click **Run** again before you fix win-01.
 
 **e) Policy Check.** Ask the Console what policy *says* about this connection: **Settings → Troubleshoot → Policy Check**.
 
