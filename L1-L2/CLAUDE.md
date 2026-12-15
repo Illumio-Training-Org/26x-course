@@ -378,3 +378,4 @@ iframe (View all notes is the fallback).
 - **HAR exercise (2026-12-15, Firefox 162):** Nathan's HAR had 529 requests (447 data.eu.pendo.io with status 0), not "about 15". Filtering the Network tab by
   `policy_check` (Nathan's idea, screenshot) leaves 6 rows: 4 GET (draft + active, each twice, reason unknown) + 2 OPTIONS, all 200. Healthy Console
   noise: gw.console.illum.io `/integrations/api/v1/noop` returns 401. Learners save first, then filter. Chrome not tested.
+- **T6 / INC-2006 fully CONFIRMED (2026-12-15):** Check my fix green on org 5704239. Only T7 and Copy all my cases are left to test there.
