@@ -240,7 +240,7 @@ It says **OPEN**: the Deny Rule is provisioned, but win-01 is still in Visibilit
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
 ```
 
-It now says **BLOCKED**. If it still says OPEN, wait a minute and try again.
+It now says **BLOCKED**. If it still says OPEN, wait a minute and try again. If you don't want to wait, run `check-baseline` in step **e** below to verify that you've configured everything correctly: it checks your labels, enforcement modes and Deny Rule, not the port itself, so it can pass before RDP is blocked.
 
 **e) Check your work** (CloudCLI):
 
