@@ -345,3 +345,6 @@ iframe (View all notes is the fallback).
   Visibility Only, the Map shows RDP 3389 to win-01 as Reported Denied.
 - **Console path (Nathan, 2026-12-15; matches System PCE/capture/menu-raw.json):** Events, VEN Support Bundles and Policy Check are under
   **Settings → Troubleshoot → ...**, not a top-level Troubleshoot menu. Lab text corrected everywhere. Check menu paths against that file.
+- **T2 + T3 scripted on a fresh lab (2026-12-15, Events screenshot):** offline_check 16:00:23 and 16:03:33 (one per ticket; the second is
+  after lnx-02 was back, so win-02's), lnx-02 goodbye 16:01:12 + online 16:01:14, win-02 `workload.online` 16:10:29, no win-02 goodbye.
+  So learners see TWO offline events: INC-2003 step a now says so. Events page has Run and Refresh buttons (top right).
