@@ -331,3 +331,9 @@ iframe (View all notes is the fallback).
 - **Agent state wording (Nathan, 2026-12-14):** `status` uses the Console's mode names (idle / selective / full) on Linux and
   Windows; the ONLY difference is Visibility Only = `illuminated`. The old lab text ("enforced in Selective or Full") was wrong and
   was never seen in real output. L2 Part 1 now says lnx-01 in Full shows `full`.
+- **L1 Part 5 Test 3 (network block) REMOVED (Nathan, 2026-12-15):** it felt like a second DNS test and was the same blackhole fault as
+  INC-2002 on the same host. Its one-line lesson (wrong address = DNS; right address, no connection = network/firewall) moved into Test 1's
+  Remember box. L1 Part 5 is now Test 1 DNS, Test 2 stopped VEN, Test 3 wrong clock (was Test 4); older notes above use the old numbers.
+  The unresolved "VEN removes tables it didn't create" note went with it. Wrong clock still overlaps INC-2004 (left in for now).
+- **Test 2 timing re-confirmed (2026-12-15):** goodbye 08:59:41, still Online at 09:11, then Offline with an offline event; Online again
+  soon after `start`. The 15-minute wait is now optional in the text, in its own callout.
