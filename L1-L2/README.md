@@ -13,19 +13,19 @@ and `win-02`.
 | `01-lab` | Illumio L1/L2 Lab | One page. It opens with **🔑 Console** and **🧭 How this lab works**, followed by **L1 Parts 1-5** (PLAN sprint, VEN states, troubleshooting and tampering, a failed-install CASE exercise, then "break it yourself") and **L2 Parts 1-5** (Full enforcement and labels, VEN-to-PCE communication, logs and support reports, policy troubleshooting, then a complete case). **🛠️ Advanced** is at the bottom. |
 | `02-close-lab` | Close Lab | Same as the 26.x Lab: run `close-lab`, type YES, then click Check. |
 
-Tabs: **Illumio** (the Console link page), **lnx-01**, **win-01**, **lnx-02**, **win-02** and **CloudCLI**.
+Tabs: **Illumio** (the Console link page), **Support Pages** (tickets, case notes and **Check my fix**), **lnx-01**, **win-01**, **lnx-02**, **win-02** and **CloudCLI**.
 
 ## CloudCLI commands
 
-- `check-baseline` checks the L1 PLAN build: lnx-01 (Web) and win-01 (DB) paired and
-  labelled, lnx-01 in Selective, and a Deny Rule in `Support-Lab-Policy`.
+- `check-baseline` checks the L1 PLAN build: lnx-01 (Web) and win-01 (DB) paired, labelled and
+  in Selective or Full, and an enabled RDP Deny Rule in `Support-Lab-Policy`. `check-baseline l2` also
+  checks that lnx-02 and win-02 are paired and in Visibility Only.
 - `scenario list | start <name> | check <name> | reset <name>` handles the support-ticket faults
   (`install`, `T1`-`T7`). The table is in `CLAUDE.md`.
 - `vm-ssh-test` checks that CloudCLI can reach all four VMs over SSH.
-- `/root/case-template.md` is the CASE write-up learners copy for each ticket.
 - `check-pce-api`, `check-api-keys` and `close-lab` work as in the 26.x Lab.
 
 ## Status
 
-This is the first draft, built but not yet booted. The open checks for the first boot are
-listed in `CLAUDE.md`.
+Tested on fresh labs on 2026-12-15: INC-1001 and INC-2001 to INC-2007 all pass **Check my fix**.
+Test results and open items are in `CLAUDE.md`.

@@ -27,7 +27,7 @@ notes:
       <ul>
         <li>Deploy VENs on Linux and Windows workloads</li>
         <li>Read workload, connectivity and policy sync states</li>
-        <li>Break and fix VENs: install, DNS, port 443, certificates, services, labels and modes</li>
+        <li>Break and fix VENs: install, DNS, network routes, certificates, services, labels and modes</li>
         <li>Collect support reports and read VEN logs</li>
         <li>Build escalation-ready cases with CASE: Capture, Assign, Support, Escalate</li>
       </ul>
@@ -177,10 +177,10 @@ For example `status`, `check-env`, `connectivity-test -v` or `--help`. On Window
 
 **1) Pair lnx-01 (Web)**
 
-Create the first pairing profile: **Servers and Endpoints → Pairing Profiles → Add**:
+Create the first pairing profile: **Servers & Endpoints → Pairing Profiles → Add**:
 
 - Name: `Support-Web`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
-- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`. Some of these already exist in the org; create any that don't (**Labels → Add**).
+- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`. Some of these already exist in the org; create any that don't (**Label Management → Labels → Add**).
 - Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
 
 Copy the **Linux** pairing script and run it in the **lnx-01** tab.
@@ -189,7 +189,7 @@ Copy the **Linux** pairing script and run it in the **lnx-01** tab.
 
 **2) Pair win-01 (DB)**
 
-Create the second pairing profile: **Servers and Endpoints → Pairing Profiles → Add**:
+Create the second pairing profile: **Servers & Endpoints → Pairing Profiles → Add**:
 
 - Name: `Support-DB`, Enforcement: **Idle**, Node Type: Server VEN, Initial VEN Version: Current Default
 - Labels: Role **`db`**, Application `support`, Environment `Production`, Location `lab`
@@ -200,15 +200,15 @@ Copy the **Windows** pairing script and run it in the **win-01** tab.
 > [!IMPORTANT]
 > **Why Idle for Windows?** On Windows Server the VEN runs in **Exclusive** mode by default: as soon as it leaves **Idle**, it switches off the server's own **Windows Firewall** policy (disabled, not deleted) and enforces Illumio policy instead. That happens even in **Visibility Only**. Pairing in Idle is best practice: it gives the customer time to review their existing Windows Firewall rules before the VEN takes over. In this lab there's nothing to review, so move on straight away.
 
-Set **win-01** to **Visibility Only**: **Servers and Endpoints → Workloads → win-01 → Edit**, Enforcement **Visibility Only**, **Save**. An Idle VEN reports no traffic, so do this now or the Map in step 5 stays empty for longer.
+Set **win-01** to **Visibility Only**: **Servers & Endpoints → Workloads → win-01 → Edit**, Enforcement **Visibility Only**, **Save**. An Idle VEN reports no traffic, so do this now or the Map in step 5 stays empty for longer.
 
-**Servers and Endpoints → Workloads**: lnx-01 and win-01 both show **Online**, in **Visibility Only**, with their profile's labels.
+**Servers & Endpoints → Workloads**: lnx-01 and win-01 both show **Online**, in **Visibility Only**, with their profile's labels.
 
 ---
 
 **3) Create a Deny policy**
 
-**Segmentation → Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
+**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
 
 - Source: IP list **Any (0.0.0.0/0 and ::/0)** (so it also covers workloads with no VEN)
 - Destination: Role `db`
@@ -232,7 +232,7 @@ It says **OPEN**: the Deny Rule is provisioned, but win-01 is still in Visibilit
 
 **b) Change the mode.** Set **lnx-01** and **win-01** to **Selective**.
 
-**c) Wait for the policy to reach win-01.** This takes a couple of minutes. On **Servers and Endpoints → Workloads**, win-01's **Policy Sync** shows **Syncing**, then back to **Active**, and its **Last Applied Policy** time updates: that's when it started blocking.
+**c) Wait for the policy to reach win-01.** This takes a couple of minutes. On **Servers & Endpoints → Workloads**, win-01's **Policy Sync** shows **Syncing**, then back to **Active**, and its **Last Applied Policy** time updates: that's when it started blocking.
 
 **d) Test RDP again** in the **lnx-02** tab:
 
@@ -276,7 +276,7 @@ check-baseline
   >
   > **Console side:** two more ways to see lnx-02's address from the Console:
   >
-  > - **Workloads:** **Servers and Endpoints → Workloads**, search for `win-01`, select the workload, open the **Denied Traffic** tab and click **Run**. It lists the denied RDP connections, including the **source IP** of lnx-02.
+  > - **Workloads:** **Servers & Endpoints → Workloads**, search for `win-01`, select the workload, open the **Denied Traffic** tab and click **Run**. It lists the denied RDP connections, including the **source IP** of lnx-02.
   > - **Export:** click **Export** above the Map's traffic table. The CSV has a **Source IP** column, and the 3389 rows show the same address as `hostname -I`.
 
   Read both decision columns:
@@ -305,7 +305,7 @@ check-baseline
 
 **1) Managed or unmanaged?**
 
-**Servers and Endpoints → Workloads**. lnx-01 and win-01 are **managed** (they run a VEN). Locate an **unmanaged** workload (no VEN) in the workload list.
+**Servers & Endpoints → Workloads**. lnx-01 and win-01 are **managed** (they run a VEN). Locate an **unmanaged** workload (no VEN) in the workload list.
 
 Discuss with your instructor where rules are programmed when:
 
@@ -317,7 +317,7 @@ Discuss with your instructor where rules are programmed when:
 
 **2) Enforcement modes**
 
-See where you change a workload's mode: in **Servers and Endpoints → Workloads**, tick the box next to **lnx-01** and open the **Enforcement** menu above the list. **Just look, don't change it.** lnx-01 is in **Selective**, so the menu only offers the other three modes.
+See where you change a workload's mode: in **Servers & Endpoints → Workloads**, tick the box next to **lnx-01** and open the **Enforcement** menu above the list. **Just look, don't change it.** lnx-01 is in **Selective**, so the menu only offers the other three modes.
 
 What each mode does:
 
@@ -332,7 +332,7 @@ What each mode does:
 
 On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
 
-**Settings → Servers and Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**.
+**Settings → Servers & Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**.
 
 > [!IMPORTANT]
 > **5 minutes is NOT the default. This lab sets it artificially, only to speed things up.** The real default for server VENs is **Wait 1 hour**, and that is what customers will normally have. The VEN sends a heartbeat every 5 minutes. With the lab's 5-minute setting, a VEN that stops talking to the PCE shows **Offline** about 5 minutes later. In a customer's org with the default, the same VEN can stay **Online** in the Console for up to an hour after it lost contact. Always check the customer's Offline Timers before you trust the Console's Online/Offline state.
@@ -548,7 +548,7 @@ What type is INC-1001? Within **VEN**: is it installation, pairing or activation
 
 - Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
 - Take two **screenshots** for the case: the pairing script's FAILED output, and the pairing script itself (on the `Support-Web` page).
-- **Rule out the pairing profile.** Open **Servers and Endpoints → Pairing Profiles → Support-Web** and check what the script was made from:
+- **Rule out the pairing profile.** Open **Servers & Endpoints → Pairing Profiles → Support-Web** and check what the script was made from:
   - **Labels**: Role `Web`, Application `support`, Environment `Production`, Location `lab`. A wrong label here pairs the workload with the wrong labels, so the wrong rules apply.
   - **Enforcement**: Visibility Only. A profile set to Selective or Full can block traffic the moment a workload pairs.
   - **Key**: Uses Per Key and Key Lifespan. A key that has expired or been used up fails at **activation**, after the install has worked.
@@ -579,7 +579,7 @@ After a minute or so:
 ls -l /opt/illumio_ven_data/reports/
 ```
 
-- **If the Console were involved** (say the pairing profile page showed an error), you'd also capture a **HAR file** of the Console page: browser **Developer Tools → Network**, tick **Preserve log**, reproduce the problem, then **Save all as HAR**. You'll make one in L2 Part 4.
+- **If the Console were involved** (say the pairing profile page showed an error), you'd also capture a **HAR file** of the Console page: a recording of the page's requests, made with the browser's **Developer Tools**. You'll make one, step by step, in L2 Part 4.
 - In **Support Pages**, open **INC-1001**, add your notes and set its status to **Resolved**.
 
 ---
@@ -588,7 +588,7 @@ ls -l /opt/illumio_ven_data/reports/
 
 Would this case need Illumio Support? What would the escalation package have contained if the fix hadn't worked?
 
-**Finish:** in **Support Pages**, open **INC-1001** and click **Check my fix**. It checks that lnx-02 has the library, the VEN is online, a support report exists, and the ticket has notes and is **Resolved**.
+**Finish:** in **Support Pages**, open **INC-1001** and click **Check my fix**. It checks that lnx-02 has the library, the VEN is online, a support report exists, and the ticket has notes and is **Resolved**. A green **✅ PASS - ticket closed** bar means you're done.
 
 ---
 
@@ -749,7 +749,7 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 
 **1) Rebuild the baseline**
 
-**a) Create two pairing profiles.** Go to **Servers and Endpoints → Pairing Profiles → Add**, once for each:
+**a) Create two pairing profiles.** Go to **Servers & Endpoints → Pairing Profiles → Add**, once for each:
 
 | Setting | Profile 1 (Linux) | Profile 2 (Windows) |
 |---|---|---|
@@ -764,7 +764,7 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 | Uses Per Key | Unlimited Uses | Unlimited Uses |
 | Key Lifespan | 6 Hours | 6 Hours |
 
-If a label doesn't exist yet, create it (**Labels → Add**). Then **Save → Generate Key**.
+If a label doesn't exist yet, create it (**Label Management → Labels → Add**). Then **Save → Generate Key**.
 
 **b) Pair all four workloads.** Copy each profile's pairing script and run it in these tabs:
 
@@ -773,11 +773,11 @@ If a label doesn't exist yet, create it (**Labels → Add**). Then **Save → Ge
 | `Support-Web`, **Linux** script | **lnx-01** and **lnx-02** |
 | `Support-DB`, **Windows** script | **win-01** and **win-02** |
 
-**c) Set win-01 and win-02 to Visibility Only.** They pair in **Idle**. For each one: **Servers and Endpoints → Workloads**, open it, **Edit**, Enforcement **Visibility Only**, **Save**.
+**c) Set win-01 and win-02 to Visibility Only.** They pair in **Idle**. For each one: **Servers & Endpoints → Workloads**, open it, **Edit**, Enforcement **Visibility Only**, **Save**.
 
 All four workloads now show **Online**, in **Visibility Only**.
 
-**d) Create the Deny policy.** **Segmentation → Policies → Add → Add from Scratch**:
+**d) Create the Deny policy.** **Segmentation → All Policies → Add → Add from Scratch**:
 
 - Name: `Support-Lab-Policy`
 - Scope: Application `support`, Environment `Production`, Location `lab`
@@ -811,7 +811,7 @@ check-baseline l2
 
 **2) Full enforcement**
 
-In **Full**, a workload only allows traffic that an Allow Rule permits. Open **Segmentation → Policies → Support-Lab-Policy** and add two **Allow Rules**:
+In **Full**, a workload only allows traffic that an Allow Rule permits. Open **Segmentation → All Policies → Support-Lab-Policy** and add two **Allow Rules**:
 
 | Source | Destination | Service | What it's for |
 |---|---|---|---|
@@ -854,7 +854,7 @@ The last line, **Agent state**, shows the enforcement mode.
 /opt/illumio_ven/illumio-ven-ctl check-env
 ```
 
-In the `check-env` output, note the **PCE fully qualified domain name**, the **PCE port** (443) and the **Trusted root CA bundle file**. The VEN needs all three to reach the PCE, and the tickets in Part 2 and Part 3 break exactly these: the name, the port, and the certificate check.
+In the `check-env` output, note the **PCE fully qualified domain name**, the **PCE port** (443) and the **Trusted root CA bundle file**. The VEN needs all three to reach the PCE. You'll check the name, the port and the certificate, in that order, in the tickets in Parts 2 and 3.
 
 ---
 
@@ -875,12 +875,12 @@ scenario start T1
 **Clues** (use as few as you can):
 1. In Full, traffic is only allowed if an Allow Rule covers it. What decides which rules cover a workload?
 2. Rules select workloads by their **labels**. Compare lnx-01's labels with the **scope** of `Support-Lab-Policy`.
-3. Don't trust the Map's **groups**: they can take **15 minutes or more** to redraw after a label change. Click **lnx-01** on the Map and check **Summary → Label Assignment**, or open it under **Servers and Endpoints → Workloads**: both show its **current** labels.
+3. Don't trust the Map's **groups**: they can take **15 minutes or more** to redraw after a label change. Click **lnx-01** on the Map and check **Summary → Label Assignment**, or open it under **Servers & Endpoints → Workloads**: both show its **current** labels.
 
 **Useful:**
 - `tail -5 /var/log/app-check.log` (in the **lnx-01** tab): the app's own check, every 30 seconds
-- **Explore → Traffic**: which flows are Allowed or Blocked
-- **Servers and Endpoints → Workloads → lnx-01**: its labels, enforcement and Policy Last Applied
+- **Explore → Traffic** (optional): new traffic takes about 15 minutes to show, so **don't wait for it**
+- **Servers & Endpoints → Workloads → lnx-01**: its labels, enforcement and Last Applied Policy
 
 **Finish:** in **Support Pages**, open **INC-2001**, add your notes and set its status to **Resolved**. Then click **Check my fix**.
 
@@ -893,9 +893,9 @@ scenario start T1
 tail -5 /var/log/app-check.log
 ```
 
-Confirm it in **Explore → Traffic**: lnx-01 → win-01 on TCP 22 is now **Blocked**, and so is lnx-02 → lnx-01 on TCP 8080 (the web page). Two things broke, and nobody touched the policy.
+lnx-02 → lnx-01 on TCP 8080 (the web page) is blocked too. Two things broke, and nobody touched the policy. **Explore → Traffic** shows both, but new traffic takes **about 15 minutes** to appear, so don't wait for it.
 
-**b) What changed.** Open **Servers and Endpoints → Workloads → lnx-01**. Its labels are now Role **db** and Environment **Development**. (On the Map, lnx-01 may still sit in its old Web / Production group for 15 minutes or more, but click it and its **Summary → Label Assignment** already shows **db** and **Development**.) `Support-Lab-Policy` is scoped to support / **Production** / lab, so none of its rules cover lnx-01 any more, and in Full everything without a rule is blocked. Its **Policy Last Applied** time matches the first FAIL in the log.
+**b) What changed.** Open **Servers & Endpoints → Workloads → lnx-01**. Its labels are now Role **db** and Environment **Development**. (On the Map, lnx-01 may still sit in its old Web / Production group for 15 minutes or more, but click it and its **Summary → Label Assignment** already shows **db** and **Development**.) `Support-Lab-Policy` is scoped to support / **Production** / lab, so none of its rules cover lnx-01 any more, and in Full everything without a rule is blocked. Its **Last Applied Policy** time matches the first FAIL in the log.
 
 **c) Fix.** On lnx-01's page click **Edit**, and set its labels back to exactly these (the same as its `Support-Web` pairing profile):
 
@@ -939,7 +939,7 @@ To talk to the PCE, a VEN needs three things, **in this order**:
 | 2 | **Port:** it can connect to that address on **TCP 443** | Linux `nc -zv` / Windows `Test-NetConnection` |
 | 3 | **Certificate:** it trusts the PCE's certificate | `openssl s_client` (Part 3) |
 
-Each ticket below breaks one of these. Check the steps in order: the first one that fails is your cause.
+INC-2002 below breaks one of these. Check the steps in order: the first one that fails is your cause.
 
 **Before you start**
 
@@ -1024,7 +1024,7 @@ nc -zv -w 5 partner100.illum.io 443
 
 It shows `partner100.illum.io 204 pass` and a **Last Successful HB** (heartbeat) time. Without `-v` a pass prints **nothing at all**, which proves nothing in a case note: use `-v` for evidence.
 
-**f) Check the Console.** **Servers and Endpoints → Workloads → lnx-02** (refresh): **Online** within about a minute.
+**f) Check the Console.** **Servers & Endpoints → Workloads → lnx-02** (refresh): **Online** within about a minute.
 
 > [!IMPORTANT]
 > **Remember:** right address but the port fails = the **path**, not DNS. On the workload, check its **routes**; then ask about firewalls and proxies between it and the PCE.
@@ -1300,7 +1300,7 @@ openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.i
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-**g) Check the Console.** Open **Servers and Endpoints → Workloads → lnx-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
+**g) Check the Console.** Open **Servers & Endpoints → Workloads → lnx-02** (refresh the page). Within about a minute of the restart, **Connectivity** shows **Online** and **Last Heartbeat Received** is just now. That's the customer's problem solved, so it's the last thing to confirm before you finish the ticket.
 
 **h) Evidence.** Generate a support report for the ticket:
 
@@ -1418,7 +1418,7 @@ All services **running**, and **enabled**. Refresh **Workloads**: lnx-02 is **On
 
 Is it policy, or is it the product?
 
-**Before the ticket: how policy is built.** Open **Segmentation → Policies** and discuss these with your instructor, using this lab's own policies:
+**Before the ticket: how policy is built.** Open **Segmentation → All Policies** and discuss these with your instructor, using this lab's own policies:
 
 1. **Rule types.** There are three: **Override Deny**, **Allow** and **Deny**. Which wins when two rules match the same connection?
 2. **Policy types.** `Support-Lab-Policy` covers one application. `Instruqt Lab Access - do not change` covers every workload. Look at the **Organization Policies** and **Application Policies** tabs: which policy is which type?
@@ -1464,8 +1464,8 @@ scenario start T6
 
 **Useful:**
 - `timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"` (in the **lnx-02** tab): tests RDP to win-01
-- **Segmentation → Policies → Support-Lab-Policy**: is the Deny Rule there and provisioned?
-- **Servers and Endpoints → Workloads → win-01**: its enforcement mode
+- **Segmentation → All Policies → Support-Lab-Policy**: is the Deny Rule there and provisioned?
+- **Servers & Endpoints → Workloads → win-01**: its enforcement mode
 - **Settings → Troubleshoot → Policy Check**: which rule *should* apply to lnx-02 → win-01 on TCP 3389?
 - **Explore → Traffic** (optional): the **Policy Decision** for RDP to win-01. New traffic takes about 15 minutes to show, so **don't wait for it**
 
@@ -1482,9 +1482,9 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 It said **BLOCKED** before the ticket, and now it says **OPEN**: the customer is right. If it still says BLOCKED, wait a minute and try again.
 
-**b) The rule.** **Segmentation → Policies → Support-Lab-Policy**: the Deny Rule (Any → db, TCP 3389) is still there, enabled and provisioned. The rule is fine.
+**b) The rule.** **Segmentation → All Policies → Support-Lab-Policy**: the Deny Rule (Any → db, TCP 3389) is still there, enabled and provisioned. The rule is fine.
 
-**c) The workload.** **Servers and Endpoints → Workloads → win-01**: it's **Online** and its **Policy Sync** is **Active**, so win-01 is talking to the PCE. But its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
+**c) The workload.** **Servers & Endpoints → Workloads → win-01**: it's **Online** and its **Policy Sync** is **Active**, so win-01 is talking to the PCE. But its enforcement is now **Visibility Only**. In Visibility Only, the VEN reports traffic but enforces **no** rules, not even Deny Rules.
 
 **d) Policy Check.** Ask the Console what policy *says* about this connection: **Settings → Troubleshoot → Policy Check**.
 
@@ -1623,7 +1623,7 @@ scenario start T7
 - `nc -zv -w 5 partner100.illum.io 443`: can lnx-02 connect to it?
 - `ip route`: is anything in the routing table stopping it?
 - `dnf repolist --all | grep -i appstream`: is a package repository disabled? (without the `grep`, the list is long)
-- The `Support-Web` pairing script (**Servers and Endpoints → Pairing Profiles → Support-Web → Generate Key**)
+- The `Support-Web` pairing script (**Servers & Endpoints → Pairing Profiles → Support-Web → Generate Key**)
 
 **Finish:** in **Support Pages**, open **INC-2007** and write the full case: each cause, the evidence for it, the fix, and your escalation decision. Set it to **Resolved** and click **Check my fix**. Then click **Copy all my cases**, paste them into a document on your own computer, and review them with your instructor.
 
@@ -1632,9 +1632,9 @@ scenario start T7
 
 Work in the **lnx-02** tab.
 
-**a) The Console.** **Servers and Endpoints → Workloads**: lnx-02 is **gone**. The workload record is deleted, so **Events** is the only history left. In **Settings → Troubleshoot → Events**, click **Run** once, then find **`agent.deactivate`** *"VEN unpaired"*, **Generated By lnx-02**: the VEN was unpaired **on the server itself**, not removed by someone in the Console (that would show a user as Generated By). Note the time: it's the start of your timeline.
+**a) The Console.** **Servers & Endpoints → Workloads**: lnx-02 is **gone**. The workload record is deleted, so **Events** is the only history left. In **Settings → Troubleshoot → Events**, click **Run** once, then find **`agent.deactivate`** *"VEN unpaired"*, **Generated By lnx-02**: the VEN was unpaired **on the server itself**, not removed by someone in the Console (that would show a user as Generated By). Note the time: it's the start of your timeline.
 
-**b) Is the VEN there?**
+**b) Cause 1: the VEN has been removed.**
 
 ```run
 rpm -q illumio-ven
@@ -1642,7 +1642,7 @@ rpm -q illumio-ven
 
 `package illumio-ven is not installed`. Unpairing removes the VEN, so it has to be paired again.
 
-**c) Cause 1: the path.** Copy the **Linux** pairing script from `Support-Web` (**Generate Key** if needed) and run it. It fails at the very first step, downloading the installer from the PCE: **`curl: (7) Couldn't connect to server`**. Nothing was installed. Check the path in order (L2 Part 2):
+**c) Cause 2: the path.** Copy the **Linux** pairing script from `Support-Web` (**Generate Key** if needed) and run it. It fails at the very first step, downloading the installer from the PCE: **`curl: (7) Couldn't connect to server`**. Nothing was installed. Check the name, then the port, then the routes:
 
 ```run
 getent hosts partner100.illum.io
@@ -1657,7 +1657,7 @@ ip route flush type blackhole
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-**d) Cause 2: a package.** Run the pairing script again. This time the download works, but the install fails: **`Illumio Package installation .........FAILED`**, *See /var/log/illumio_install.log*. Read the log:
+**d) Cause 3: a package.** Run the pairing script again. This time the download works, but the install fails: **`Illumio Package installation .........FAILED`**, *See /var/log/illumio_install.log*. Read the log:
 
 ```run
 grep -i "nothing provides\|needed by" /var/log/illumio_install.log | tail -5
@@ -1688,7 +1688,7 @@ dnf install -y bind-utils
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/` shows `illumio-agent-report.tgz`. In **Settings → Troubleshoot → VEN Support Bundles** you'll see it for lnx-02, and an older one marked **lnx-02 (Unpaired)** if a report was made before the unpair (in INC-2004, for example). The unpair deleted the reports on the workload, but the copies on the PCE survive, and that older one shows how lnx-02 looked **before** the case began.
+It runs in the background; after a minute, `ls -l /opt/illumio_ven_data/reports/` shows `illumio-agent-report.tgz`. In **Settings → Troubleshoot → VEN Support Bundles** you'll see it for lnx-02, and an older one marked **lnx-02 (Unpaired)** if a report was made before the unpair (in the Part 3 warm-up, for example). The unpair deleted the reports on the workload, but the copies on the PCE survive, and that older one shows how lnx-02 looked **before** the case began.
 
 **f) The case.** Three causes, each with its own evidence:
 

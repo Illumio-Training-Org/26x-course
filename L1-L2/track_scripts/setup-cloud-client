@@ -537,7 +537,7 @@ do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf 
 SCEOF
 
 # L2 tickets. T2 PCE unreachable: blackhole routes (lnx-02)
-# Same fault as L1 Test 3, as a mystery ticket. Rebuilt 2026-12-14 (was a
+# Rebuilt 2026-12-14 (was a
 # hosts-file DNS fault; Nathan: simpler, short commands). A blackhole route
 # also kills the VEN's open connection, so no restart and no agent.goodbye:
 # the 5-min Disconnect timer applies.
@@ -663,7 +663,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T6.sh << 'SCEOF'
 HOST=win-01
 TICKET="INC-2006 (win-01): \"Our security team says RDP to the database server win-01 is blocked by policy, but connections are still getting through.\""
-NEEDS="win-01 paired + L1 Deny Rule"
+NEEDS="L2 Part 1 finished"
 mode() { l1l2-api workload $HOST | python3 -c "import json,sys; print(json.load(sys.stdin).get('enforcement_mode'))"; }
 do_start() {
   l1l2-api workload $HOST >/dev/null || fail "pair win-01 first"
