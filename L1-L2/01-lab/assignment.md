@@ -397,20 +397,18 @@ A support report is the VEN's logs, settings and system details in one file. It'
 
 The command returns straight away with *"The report is being generated in the background"*.
 
-**b) Monitor the report log.** In the **lnx-01** tab, click **Run** to see the latest lines of the log:
+**b) Check that it's being created.** The report can take a few minutes. In the **lnx-01** tab, click **Run** to see the latest lines of the log:
 
 ```run
 tail -n 5 /opt/illumio_ven_data/log/report.log
 ```
 
-Click **Run** again every few seconds until you see both:
+**You don't need to wait for it to finish.** Once you've seen that it's running, carry on with step **2** below and come back later. When it's done, the log shows both:
 
 - `Successfully created report`: the report is built
 - `successfully sent report`: it has **also been sent to the PCE**
 
-This usually takes under a minute.
-
-**c) Check the report file was created.** In the **lnx-01** tab, click **Run**:
+**c) When you come back, check the report file.** In the **lnx-01** tab, click **Run**:
 
 ```run
 ls -l /opt/illumio_ven_data/reports/
