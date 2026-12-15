@@ -408,13 +408,13 @@ tail -n 5 /opt/illumio_ven_data/log/report.log
 - `Successfully created report`: the report is built
 - `successfully sent report`: it has **also been sent to the PCE**
 
-**c) When you come back, check the report file.** In the **lnx-01** tab, click **Run**:
+**c) Check the report file.** You can check it's being generated using the following command in the **lnx-01** tab:
 
 ```run
 ls -l /opt/illumio_ven_data/reports/
 ```
 
-You should see `illumio-agent-report.tgz` with today's time. Each new report replaces the previous one.
+When the report is finished, you'll see `illumio-agent-report.tgz` with today's time. Each new report replaces the previous one.
 
 ---
 
