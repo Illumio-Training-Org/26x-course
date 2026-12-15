@@ -1431,7 +1431,7 @@ Is it policy, or is it the product?
 1. **Override Deny** first, then **Allow**, then **Deny**. Whatever matches no rule falls to the enforcement mode: allowed in Selective, blocked in Full. An Allow Rule beats a Deny Rule. Only an Override Deny blocks traffic that an Allow Rule permits. Policy Check (in the walkthrough below) counts matches in this order.
 2. `Support-Lab-Policy` is an **application** policy: rules for one app, written for that app's needs. `Instruqt Lab Access` is an **organization** policy: one rule for every workload in the org, like "block risky ports everywhere" or "always allow the management tools".
 3. The scope is the label set Application `support`, Environment `Production`, Location `lab`. Rules only apply to workloads that have **all** of those labels. Change a label, and the workload falls out of scope and loses those rules, with nothing on the workload itself showing why.
-4. All three of your rules are **Intra-Scope**, including the Deny Rule from **Any**. The scope is about **workloads**, and an IP list isn't one, so it doesn't make a rule Extra-Scope. An **Extra-Scope** rule is for source **workloads** outside the scope, such as another app connecting to `db`.
+4. All three of your rules are **Intra-Scope**, including the Deny Rule from **Any**. The scope is about **workloads**, and an IP list isn't one, so it doesn't make a rule Extra-Scope. In an **Extra-Scope** rule, the policy's scope only applies to the **destination**, so the source can be workloads outside the scope, such as another app connecting to `db`.
 
 </details>
 
