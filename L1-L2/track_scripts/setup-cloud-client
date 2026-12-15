@@ -368,6 +368,7 @@ AUTH=$(pce-auth)
 T=$(mktemp -d)
 curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T/w"
 curl -s -u "$AUTH" "$BASE/sec_policy/active/rule_sets?max_results=1000" > "$T/rs"
+curl -s -u "$AUTH" "$BASE/sec_policy/active/services?max_results=1000" > "$T/svc"
 python3 - "$T" "$1" << 'PYEOF'
 import json, sys
 d = sys.argv[1]
@@ -402,6 +403,43 @@ if not rs:
     fails.append('no provisioned policy named Support-Lab-Policy (saved but not provisioned?)')
 elif not rs[0].get('deny_rules'):
     fails.append('Support-Lab-Policy has no provisioned Deny Rule')
+else:
+    # One Deny Rule must cover TCP 3389 to win-01's Role. Anything this can't
+    # read (unknown service or destination type) is accepted, never failed.
+    key = lambda h: (h or '').rstrip('/').split('/')[-1]
+    try:
+        svcs = {key(x.get('href')): x for x in json.load(open(d + '/svc'))}
+    except (ValueError, AttributeError):
+        svcs = {}
+    role_href = [key(l.get('href')) for l in (ws.get('win-01') or {}).get('labels', []) if l['key'] == 'role']
+    def rdp(rule):
+        entries = []
+        for x in rule.get('ingress_services') or []:
+            if not x.get('href'):
+                entries.append(x)
+                continue
+            v = svcs.get(key(x['href'])) or {}
+            found = (v.get('service_ports') or []) + (v.get('windows_services') or [])
+            if not found:
+                return True
+            entries += found
+        if not entries:
+            return True
+        for e in entries:
+            lo = e.get('port')
+            if e.get('proto') in (None, -1, 6) and (lo in (None, -1) or lo <= 3389 <= (e.get('to_port') or lo)):
+                return True
+        return False
+    def to_db(rule):
+        roles = [key(x['label'].get('href')) for x in rule.get('providers') or [] if x.get('label')]
+        return not roles or not role_href or role_href[0] in roles
+    deny = [x for x in rs[0]['deny_rules'] if x.get('enabled', True)]
+    if not deny:
+        fails.append('the Deny Rule in Support-Lab-Policy is disabled')
+    elif not any(rdp(x) for x in deny):
+        fails.append('the Deny Rule should use Service RDP (TCP 3389)')
+    elif not any(rdp(x) and to_db(x) for x in deny):
+        fails.append('the Deny Rule Destination should be Role db')
 if fails:
     print('FAIL')
     for f in fails:
@@ -413,7 +451,7 @@ else:
     print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
     if l2:
         print(' - lnx-02 and win-02 paired, both in Visibility Only')
-    print(' - Support-Lab-Policy Deny Rule provisioned')
+    print(' - Support-Lab-Policy Deny Rule (RDP to Role db) provisioned')
 PYEOF
 rm -rf "$T"
 CHECKEOF
@@ -629,7 +667,10 @@ NEEDS="win-01 paired + L1 Deny Rule"
 mode() { l1l2-api workload $HOST | python3 -c "import json,sys; print(json.load(sys.stdin).get('enforcement_mode'))"; }
 do_start() {
   l1l2-api workload $HOST >/dev/null || fail "pair win-01 first"
-  mode > $STATE/T6.mode
+  # already Visibility Only / Idle = nothing to break, and reset would save the wrong mode
+  m=$(mode)
+  case "$m" in selective|full) ;; *) fail "win-01 is not in Selective or Full ($m). Set it to Selective in the Console, then start T6 again" ;; esac
+  echo "$m" > $STATE/T6.mode
   l1l2-api set-mode $HOST visibility_only && echo started
 }
 do_check() {
@@ -1109,7 +1150,7 @@ same ones `scenario list` reads), so the page always matches the lab.
 Notes are saved per ticket in /root/cases/<name>.json. "Check my fix" runs
 `scenario check <name>`. Standard library only.
 """
-import json, os, re, subprocess, time, html
+import json, os, re, subprocess, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 LIB = os.environ.get('L1L2_LIB', '/usr/local/lib/l1l2')
@@ -1182,8 +1223,8 @@ PAGE = r'''<!DOCTYPE html>
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:#111827;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{font-size:18px;margin:0;font-weight:650}header .sub{color:#cbd2d9;font-size:13px}
-header .sp{flex:1}header a{color:#fff;font-size:13px;text-decoration:none;border:1px solid #4b5563;border-radius:6px;padding:6px 10px}
-header a:hover{background:#1f2937}
+header .sp{flex:1}header .hbtn{background:transparent;color:#fff;font-size:13px;border:1px solid #4b5563;border-radius:6px;padding:6px 10px}
+header .hbtn:hover{background:#1f2937}
 main{display:grid;grid-template-columns:330px 1fr;gap:18px;padding:18px 22px;max-width:1300px}
 @media(max-width:820px){main{grid-template-columns:1fr}}
 .list{display:flex;flex-direction:column;gap:8px}.day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 2px 0}
@@ -1206,7 +1247,7 @@ pre.out.PASS{border-color:#9fd9b3;background:#effaf3}pre.out.FAIL{border-color:#
 .empty{color:var(--muted);padding:40px;text-align:center}
 </style></head><body>
 <header><h1>Support Pages</h1><span class="sub">Illumio L1/L2 lab &middot; your notes for each support ticket</span><span class="sp"></span>
-<a href="all" target="_blank" rel="noopener">View all notes</a><a href="download" target="_blank" rel="noopener">Download my cases</a></header>
+<button class="hbtn" onclick="exportAll()">Copy all my cases</button></header>
 <main><nav class="list" id="list"></nav><section id="detail" class="card"><div class="empty">Choose a ticket on the left.</div></section></main>
 <script>
 let tickets=[],cur=null,timer=null;
@@ -1228,7 +1269,14 @@ function show(name){cur=name;const t=tickets.find(x=>x.name===name);drawList();c
   el('div',{class:'cust'},'“'+t.text+'”'),
   el('div',{class:'row'},el('label',{for:'status'},'Status'),sel,btn),out,
   el('div',{class:'row',style:'margin-top:14px'},el('label',{for:'notes'},'Case notes'),el('span',{class:'saved',id:'saved'},t.updated?'Saved '+t.updated:'Not saved yet')),
-  el('div',{class:'hint'},'Your notes save automatically as you type. They are kept for this lab only: use Download my cases before you close the lab.'),ta);}
+  el('div',{class:'hint'},'Your notes save automatically as you type. They are kept for this lab only: use Copy all my cases before you close the lab.'),ta);}
+// Every case in one box, copied to the clipboard. Not a file download: that opened a
+// blank page from inside the Instruqt tab (2026-12-15).
+async function exportAll(){const t=tickets.find(x=>x.name===cur);if(t){clearTimeout(timer);await persist(t);}
+ const D=$('#detail');let text;try{text=(await (await fetch('api/export')).json()).text;}catch(e){D.replaceChildren('Could not load your cases: '+e);return;}
+ cur=null;drawList();const ta=el('textarea',{id:'export',readonly:''});ta.value=text;const msg=el('span',{class:'saved'});
+ const copy=()=>{ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}msg.textContent=ok?'Copied. Paste it into a document on your own computer.':'Press Ctrl+C (Cmd+C on a Mac) to copy.';};
+ D.replaceChildren(el('h2',{},'All my cases'),el('div',{class:'row'},el('button',{class:'primary',onclick:copy},'Copy'),msg),ta);copy();}
 async function persist(t){try{const r=await (await fetch('api/notes/'+t.name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:t.status,notes:t.notes})})).json();t.updated=r.updated;if(cur===t.name)$('#saved').textContent='Saved '+r.updated;}catch(e){$('#saved').textContent='NOT saved - '+e;}}
 load();
 </script></body></html>'''
@@ -1258,14 +1306,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, PAGE, 'text/html')
         if p == '/api/tickets':
             return self.send(200, json.dumps(all_tickets()))
-        if p == '/download':
-            return self.send(200, markdown(), 'text/markdown',
-                             {'Content-Disposition': 'attachment; filename="support-cases.md"'})
-        if p == '/all':
-            body = '<!DOCTYPE html><meta charset="utf-8"><title>All notes</title><body style="font:15px/1.5 sans-serif;max-width:900px;margin:24px auto;padding:0 16px">' \
-                   '<p style="color:#52606d">Select all (Ctrl+A / Cmd+A) and copy to keep your notes.</p><pre style="white-space:pre-wrap;font:14px/1.5 Menlo,Consolas,monospace">' \
-                   + html.escape(markdown()) + '</pre>'
-            return self.send(200, body, 'text/html')
+        if p == '/api/export':
+            return self.send(200, json.dumps({'text': markdown()}))
         return self.send(404, '{"error":"not found"}')
 
     def do_POST(self):

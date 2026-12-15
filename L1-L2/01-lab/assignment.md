@@ -126,7 +126,7 @@ scenario check <name>
 
 **Support Pages**
 
-Every ticket has a page with the customer's description, a **status**, a **notes** box and a **Check my fix** button. Write your findings there as you work: error text, log lines, versions, the cause and the fix. Notes save as you type, but only last for this lab, so click **Download my cases** before you close it.
+Every ticket has a page with the customer's description, a **status**, a **notes** box and a **Check my fix** button. Write your findings there as you work: error text, log lines, versions, the cause and the fix. Notes save as you type, but only last for this lab, so click **Copy all my cases** before you close it and paste them into a document on your own computer.
 
 **SSH: when a tab stops responding**
 
@@ -1488,7 +1488,7 @@ scenario start T7
 - `dnf repolist --all | grep -i appstream`: is a package repository disabled? (without the `grep`, the list is long)
 - The `Support-Web` pairing script (**Servers and Endpoints → Pairing Profiles → Support-Web → Generate Key**)
 
-**Finish:** in **Support Pages**, open **INC-2007** and write the full case: each cause, the evidence for it, the fix, and your escalation decision. Set it to **Resolved** and click **Check my fix**. Then click **Download my cases** and review it with your instructor.
+**Finish:** in **Support Pages**, open **INC-2007** and write the full case: each cause, the evidence for it, the fix, and your escalation decision. Set it to **Resolved** and click **Check my fix**. Then click **Copy all my cases**, paste them into a document on your own computer, and review them with your instructor.
 
 <details>
 <summary><b>🔓 Walkthrough: step-by-step fix</b> (open if you're stuck, or to check your work)</summary>

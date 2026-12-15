@@ -337,3 +337,9 @@ iframe (View all notes is the fallback).
   The unresolved "VEN removes tables it didn't create" note went with it. Wrong clock still overlaps INC-2004 (left in for now).
 - **Test 2 timing re-confirmed (2026-12-15):** goodbye 08:59:41, still Online at 09:11, then Offline with an offline event; Online again
   soon after `start`. The 15-minute wait is now optional in the text, in its own callout.
+- **Pre-Day-2 script fixes (2026-12-15):** Support Pages' "Download my cases" opened a blank page with no file from the Instruqt tab, so
+  it and "View all notes" were replaced by **Copy all my cases** (same page, clipboard; endpoint `/api/export`). `check-baseline` now also
+  checks the Deny Rule is enabled, covers TCP 3389 and points to Role db (unreadable services are accepted). `scenario start T6` refuses
+  unless win-01 is in Selective/Full. Tested locally with mock data only; confirm all three on the next fresh lab.
+- **Confirmed live 2026-12-15:** INC-1001 Check my fix goes green; offline timer 300 s on attempt 1; with Support-DB pairing in Idle then
+  Visibility Only, the Map shows RDP 3389 to win-01 as Reported Denied.
