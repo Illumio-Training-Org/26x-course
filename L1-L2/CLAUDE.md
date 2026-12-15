@@ -387,6 +387,7 @@ iframe (View all notes is the fallback).
 - **T7 / INC-2007 CONFIRMED on a fresh lab (2026-12-15, org 5704239, Nathan: "all worked"):** `scenario start T7`, the three fixes, re-pairing, support report and Check my fix. Done as a quick run with the fix commands given (12 minutes of lab left), so the T7 clues and walkthrough text were not followed step by step. All tickets T1-T7 + INC-1001 are now confirmed scripted.
 - **Policy wording CONFIRMED in the Console (2026-12-15, screenshots):** Segmentation -> Policies has tabs All Policies / **Organization Policies** /
   **Application Policies** / Rule Search. Inside a policy, the **Scope Type** column shows **Intra-Scope** for both Allow Rules AND the Deny Rule from IP list
-  Any; the old L2 Part 4 answer called that rule extra-scope (wrong, fixed). Still to confirm with Nathan: the one-line Extra-Scope definition, and that
-  `Instruqt Lab Access` is under the Organization Policies tab.
+  Any; the old L2 Part 4 answer called that rule extra-scope (wrong, fixed). `Instruqt Lab Access` (scope All) is under Organization Policies
+  and `Support-Lab-Policy` under Application Policies (screenshots). Still to confirm with Nathan: the one-line Extra-Scope definition.
 - **`check-baseline l2` CONFIRMED (2026-12-15):** PASS at the end of Day 2, with lnx-01 in Full and win-01 in Selective.
+- **VEN Support Bundles after T7 CONFIRMED (2026-12-15, screenshot):** new `lnx-02` report 20:58 plus three `lnx-02 (Unpaired)` reports from earlier, all downloadable.
