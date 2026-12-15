@@ -442,7 +442,7 @@ Compare the times: they should match. If a VEN can't reach the PCE, the log is t
 
 ---
 
-📘 L1 - Part 4: Evidence collection
+📘 L1 - Part 4: Evidence collection (optional)
 ==========
 
 A customer can't install the VEN. Work the ticket through **CASE**: **C**apture, **A**ssign, **S**upport, **E**scalate, the support method this course uses (steps 3-6 below).
@@ -606,6 +606,7 @@ Make three common faults yourself, see exactly what each one looks like, then fi
 **Before you start**
 
 - **Pair win-02:** copy the **Windows** pairing script from `Support-DB`, run it in the **win-02** tab, and check win-02 shows **Online** in **Workloads**. It pairs in **Idle** (L1 Part 1, step 2): set it to **Visibility Only**, as you did for win-01.
+- **Skipped Part 4?** Pair **lnx-02** too (Test 3 needs it): run the **Linux** pairing script from `Support-Web` in the **lnx-02** tab.
 - **Your PCE** is `partner100.illum.io`. The tests below already use it.
 
 > [!NOTE]
