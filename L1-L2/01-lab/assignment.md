@@ -208,13 +208,15 @@ Set **win-01** to **Visibility Only**: **Servers & Endpoints → Workloads → w
 
 **3) Create a Deny policy**
 
-**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`. Add a **Deny Rule**:
+**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`.
+
+Click **Add Rule**. It opens with **Override Deny Rule** selected: change it to **Deny Rule**, then choose **Intra-Scope Rule**:
 
 - Source: IP list **Any (0.0.0.0/0 and ::/0)** (so it also covers workloads with no VEN)
 - Destination: Role `db`
-- Service: `RDP` (TCP 3389)
+- Service: `rdp` (TCP 3389), not `S-RDP`
 
-**Save**, then **Provision**.
+**Save**, then **Provision → Confirm & Provision**.
 
 ---
 
@@ -255,7 +257,11 @@ check-baseline
 > [!NOTE]
 > Traffic takes **15-30 minutes** to appear after pairing. Workloads show up sooner. If you see no flows yet, carry on with **L1 - Part 2: Workloads and VEN states** (the next section below), then come back here. Check the **Timestamp** at the top right of the Map and click **Run** to refresh.
 
-**Explore → Map**, filter by Application `support`, then click the **db** group (or the Web → db line) and open its **Traffic** tab:
+**Explore → Map**. The Map opens empty:
+
+1. Set **Destination** to Application `support`, then click **Run**.
+2. Double-click **lab → Production → support** to open each group until you reach **db**.
+3. Click the **db** group (or the Web → db line) and open its **Traffic** tab:
 
 - **Web → db, TCP 22**: lnx-01's app checking its database every 30 s. Still allowed: Selective only enforces Deny Rules.
 - **IP List (rfc1918) → db, TCP 3389**: this is **lnx-02** attempting RDP to win-01 every minute.
@@ -546,11 +552,11 @@ What type is INC-1001? Within **VEN**: is it installation, pairing or activation
 
 **5) Support**
 
-- Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html
+- Check the error against Illumio's public **VEN OS Support and Package Dependencies** page: https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html (use the default version it opens on)
 - Take two **screenshots** for the case: the pairing script's FAILED output, and the pairing script itself (on the `Support-Web` page).
 - **Rule out the pairing profile.** Open **Servers & Endpoints → Pairing Profiles → Support-Web** and check what the script was made from:
   - **Labels**: Role `Web`, Application `support`, Environment `Production`, Location `lab`. A wrong label here pairs the workload with the wrong labels, so the wrong rules apply.
-  - **Enforcement**: Visibility Only. A profile set to Selective or Full can block traffic the moment a workload pairs.
+  - **Enforcement**: Visibility Only. A profile set to Selective can block traffic the moment a workload pairs.
   - **Key**: Uses Per Key and Key Lifespan. A key that has expired or been used up fails at **activation**, after the install has worked.
   - Here the profile is fine and the install itself failed, so the profile isn't the cause.
 - Find what is stopping dnf. dnf's settings are in `/etc/dnf/dnf.conf`:
@@ -658,9 +664,9 @@ Read the VEN logs:
 Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat|Timeout' | Select-Object -Last 10
 ```
 
-You'll see `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. Only look at lines from after you broke DNS: older, unrelated errors (such as an HTTP 400) may be there too.
+You'll see `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT .../heartbeat (internal error 28)`. Error 28 means the connection **timed out**. **No errors yet?** They can take up to about 5 minutes to appear: wait a minute and run it again. Only look at lines from after you broke DNS: older, unrelated errors (such as an HTTP 400) may be there too.
 
-**5) Watch the Console.** About 5 minutes later, win-02 shows **Offline** in **Workloads**. That's only because this lab sets the offline timer to 5 minutes; with the default (1 hour), it would stay **Online** for up to an hour.
+**5) Watch the Console.** Within about 5 minutes, win-02 shows **Offline** in **Workloads**. That's only because this lab sets the offline timer to 5 minutes; with the default (1 hour), it would stay **Online** for up to an hour.
 
 **6) Fix it and prove it.** Remove the line, then test again. You should see the real address and **True**:
 
@@ -712,7 +718,7 @@ All four services show **Stopped**, but still **Enabled**, so they would start a
 >
 > **Why 15 minutes?** The VEN might just be rebooting, so the PCE waits for the **Decommission and IP Cleanup Timer** (15 minutes by default) before it shows **Offline**.
 >
-> **Want to see it go Offline?** Leave the VEN stopped, take a break or look back over your notes, and check **Workloads** again 15-17 minutes after the goodbye. Then do step 5.
+> **Want to see it go Offline?** Leave the VEN stopped, take a break or look back over your notes, and check **Workloads** again 15-20 minutes after the goodbye. Then do step 5.
 
 **5) Fix it.** Start the VEN. If you didn't wait, win-02 simply stays **Online**; if you did, it shows **Online** again within about a minute:
 
