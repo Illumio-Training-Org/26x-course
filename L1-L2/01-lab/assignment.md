@@ -916,7 +916,7 @@ lnx-02 → lnx-01 on TCP 8080 (the web page) is blocked too. Two things broke, a
 
 Pick the existing labels from the list: don't create new ones. **Save**. A label change is applied straight away: there is nothing to provision.
 
-**d) Prove it.** Wait about **2 minutes**, then check the log in the **lnx-01** tab. It shows **OK** again:
+**d) Prove it.** Wait about **2 minutes**, then check the log in the **lnx-01** tab. Wait until it shows **OK** again before you click **Check my fix**, which only checks the labels and your notes:
 
 ```run
 tail -3 /var/log/app-check.log
@@ -1151,6 +1151,8 @@ grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -10
 ```
 
 **Not every ERROR is your problem.** A healthy VEN logs some too: on lnx-02, `'get_current_files_hash_impl' failed to open ... ipt.rules.v6` every ten minutes or so, a `FIPS is not enabled` warning, and `[file_based_cache] Can't get mod time` just after pairing. Look for errors that **start when the problem started**, and that **stop when you fix it**. An error that was there all along is background noise.
+
+If you did Part 2, you'll also see INC-2002's connection errors in `agentmgr.log`. They stopped when you fixed it.
 
 **b) Generate a support report.** It's the VEN's own evidence package:
 
