@@ -405,3 +405,4 @@ iframe (View all notes is the fallback).
 - **OPEN (2026-12-16): simulated policies stay live.** `disable-all-rulesets` only changes the DRAFT and never provisions, so 15 Crystal policies are still ON in
   active. No effect on the Day 1 RDP result. To check on Day 2: `3. Dev Prod Separation` is an Override Deny Development -> Production, All Services, and
   INC-2001 relabels lnx-01 to Development.
+- **Console Enforcement menus hide `Full` until you scroll** (workload Edit and pairing profile, seen 2026-12-16). Pairing profiles DO offer Full.

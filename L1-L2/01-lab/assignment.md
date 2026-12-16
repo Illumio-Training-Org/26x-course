@@ -234,7 +234,7 @@ It says **OPEN**: the Deny Rule is provisioned, but win-01 is still in Visibilit
 
 **b) Change the mode.** Set **lnx-01** and **win-01** to **Selective**.
 
-**c) Wait for the policy to reach win-01.** This takes a couple of minutes. On **Servers & Endpoints → Workloads**, win-01's **Policy Sync** shows **Syncing**, then back to **Active**, and its **Last Applied Policy** time updates: that's when it started blocking.
+**c) Wait for the policy to reach win-01.** This takes a couple of minutes. On **Servers & Endpoints → Workloads**, win-01's **Policy Sync** shows **Active (Syncing)**, then back to **Active**, and its **Last Applied Policy** time updates: that's when it started blocking.
 
 **d) Test RDP again** in the **lnx-02** tab:
 
@@ -336,7 +336,7 @@ What each mode does:
 
 **3) Connectivity and policy sync states**
 
-On the workload page, find the **Connectivity** state (Online / Offline / Suspended) and the **Policy Sync** state (Active, Active Syncing, Staged, Error, Warning, Suspended).
+On the workload page, find the **Connectivity** state (Online / Offline) and the **Policy Sync** state (Active, Active (Syncing), Staged, Error, Warning, Suspended).
 
 **Settings → Servers & Endpoints → Offline Timers → Server** tab: check that **Disconnect and Quarantine Timer** shows a **Custom timeout** of **5 minutes** (300 seconds, the minimum). If it still says 1 hour, click **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**.
 
@@ -380,7 +380,7 @@ On **lnx-01**:
 /opt/illumio_ven/illumio-ven-ctl suspend
 ```
 
-In the Console, lnx-01 shows **Suspended**: its rules are removed and an event is raised (**Settings → Troubleshoot → Events**, then click **Run** once). Suspension is how support takes the VEN's firewall out of the picture during an outage. Now restore it:
+In the Console, lnx-01's **Policy Sync** shows **Suspended** (its Connectivity stays **Online**): its rules are removed and an event is raised (**Settings → Troubleshoot → Events**, then click **Run** once). Suspension is how support takes the VEN's firewall out of the picture during an outage. Now restore it:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl unsuspend
@@ -556,7 +556,7 @@ What type is INC-1001? Within **VEN**: is it installation, pairing or activation
 - Take two **screenshots** for the case: the pairing script's FAILED output, and the pairing script itself (on the `Support-Web` page).
 - **Rule out the pairing profile.** Open **Servers & Endpoints → Pairing Profiles → Support-Web** and check what the script was made from:
   - **Labels**: Role `Web`, Application `support`, Environment `Production`, Location `lab`. A wrong label here pairs the workload with the wrong labels, so the wrong rules apply.
-  - **Enforcement**: Visibility Only. A profile set to Selective can block traffic the moment a workload pairs.
+  - **Enforcement**: Visibility Only. A profile set to Selective or Full can block traffic the moment a workload pairs.
   - **Key**: Uses Per Key and Key Lifespan. A key that has expired or been used up fails at **activation**, after the install has worked.
   - Here the profile is fine and the install itself failed, so the profile isn't the cause.
 - Find what is stopping dnf. dnf's settings are in `/etc/dnf/dnf.conf`:
@@ -668,7 +668,7 @@ You'll see `DIRECT connection failed`, `Timeout was reached` and `Failed to PUT 
 
 **5) Watch the Console.** Within about 5 minutes, win-02 shows **Offline** in **Workloads**. That's only because this lab sets the offline timer to 5 minutes; with the default (1 hour), it would stay **Online** for up to an hour.
 
-**6) Fix it and prove it.** Remove the line, then test again. You should see the real address and **True**:
+**6) Fix it and prove it.** Remove the line, then test again. You should see a real address and **True**. The PCE has two real addresses, so it may not be the one you saw in step 2:
 
 ```run
 (Get-Content $h) | Where-Object { $_ -notmatch '192.0.2.10' } | Set-Content $h -Encoding ascii
@@ -788,13 +788,13 @@ All four workloads now show **Online**, in **Visibility Only**.
 - Name: `Support-Lab-Policy`
 - Scope: Application `support`, Environment `Production`, Location `lab`
 
-Add a **Deny Rule**:
+Click **Add Rule**. It opens with **Override Deny Rule** selected: change it to **Deny Rule**, then choose **Intra-Scope Rule**:
 
 - Source: IP list **Any (0.0.0.0/0 and ::/0)**
 - Destination: Role `db`
-- Service: `RDP` (TCP 3389)
+- Service: `rdp` (TCP 3389), not `S-RDP`
 
-**Save**, then **Provision**.
+**Save**, then **Provision → Confirm & Provision**.
 
 **e) Set lnx-01 and win-01 to Selective**, the same way as in step c. **Leave lnx-02 and win-02 in Visibility Only.**
 
