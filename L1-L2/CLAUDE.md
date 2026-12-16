@@ -402,7 +402,11 @@ iframe (View all notes is the fallback).
   Text fixed (Nathan approved): Add Rule opens on Override Deny Rule, service `rdp` not `S-RDP`, Confirm & Provision, Map opens empty (Destination + Run +
   double-click), log errors can take ~5 min, 15-20 min. Pairing-profile field names and label creation: Nathan said don't bother. Dependency page: use its
   default version (26.2.21 lists libnfnetlink and bind-utils for Rocky 9).
-- **OPEN (2026-12-16): simulated policies stay live.** `disable-all-rulesets` only changes the DRAFT and never provisions, so 15 Crystal policies are still ON in
-  active. No effect on the Day 1 RDP result. To check on Day 2: `3. Dev Prod Separation` is an Override Deny Development -> Production, All Services, and
-  INC-2001 relabels lnx-01 to Development.
+- **Simulated policies are now really off (2026-12-16, Nathan approved).** `disable-all-rulesets` used to change only the DRAFT, so 15 Crystal policies stayed
+  live and Pending: in INC-2001 Policy Check said "blocked by override deny rules" (`3. Dev Prod Separation`) instead of no rule, and Drafts & Versions was
+  never empty. The job now also provisions exactly those policies (never `Support-Lab-Policy` or `Instruqt Lab Access`); marker `CHECK-OK: simulated-policies-off` in
+  /var/log/disable-all-rulesets.log. Same API request tested by hand on org 5704282: 15 -> 0 live. The setup job itself is NOT yet seen on a fresh boot.
 - **Console Enforcement menus hide `Full` until you scroll** (workload Edit and pairing profile, seen 2026-12-16). Pairing profiles DO offer Full.
+- **`status` in Full says `Agent state: enforced`** (lnx-01, seen 2026-12-16), NOT `full` as noted on 12-14. Selective = `selective`, Visibility Only = `illuminated`.
+- **INC-2001 timed (2026-12-16):** start 10:49:41 -> first FAIL 10:50:59; labels fixed ~10:52 -> OK 10:53:14. Check my fix passes before the app recovers.
+- Rule service field: typing a port finds nothing until **Port/Port Range** is chosen in the menu.

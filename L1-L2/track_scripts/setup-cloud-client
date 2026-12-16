@@ -877,16 +877,46 @@ for i in range(90):
 else:
     print("WARNING: Crystal import did not look complete after 30 min - continuing anyway", flush=True)
 
+# Never touch the learner's own policy or the lab's ruleset.
+KEEP = ("Support-Lab-Policy", "Instruqt Lab Access")
+
+def policies(version):
+    r = call("GET", org + "/sec_policy/" + version + "/rule_sets?max_results=1000")
+    return [x for x in r if isinstance(x, dict) and x.get("href")
+            and not (x.get("name") or "").startswith(KEEP)] if isinstance(r, list) else None
+
 def disable_all():
-    for rs in call("GET", org + "/sec_policy/draft/rule_sets?max_results=1000") or []:
-        if isinstance(rs, dict) and rs.get("enabled") and rs.get("href"):
+    for rs in policies("draft") or []:
+        if rs.get("enabled"):
             call("PUT", rs["href"], {"enabled": False})
             print(time.strftime("%H:%M:%S"), "Disabled:", rs.get("name"), flush=True)
 
+# Disabling only changes the draft: the VENs keep enforcing the active version
+# and Drafts & Versions lists every policy as Pending. Provision exactly the
+# policies that are off in draft but still on in active. True = none left.
+def provision_disabled():
+    for i in range(10):
+        draft, active = policies("draft"), policies("active")
+        if draft is not None and active is not None:
+            live = {x["href"].split("/")[-1] for x in active if x.get("enabled")}
+            todo = [x["href"] for x in draft if not x.get("enabled") and x["href"].split("/")[-1] in live]
+            if not todo:
+                return True
+            out = call("POST", org + "/sec_policy", {
+                "update_description": "Lab setup: simulated policies off",
+                "change_subset": {"rule_sets": [{"href": h} for h in todo]}})
+            print(time.strftime("%H:%M:%S"), "Provisioning", len(todo), "disabled policies:", str(out)[:200], flush=True)
+        time.sleep(15)
+    return False
+
 disable_all()
+provision_disabled()
 for wait in (300, 300):
     time.sleep(wait)
     disable_all()
+    ok = provision_disabled()
+print(time.strftime("%H:%M:%S"), "CHECK-OK: simulated-policies-off" if ok else
+      "CHECK-FAIL: simulated-policies-off - some are still live", flush=True)
 print("Disable all rulesets done", flush=True)
 
 # Only now add the lab's own ruleset ("Instruqt Lab Access", TCP 15778-15779

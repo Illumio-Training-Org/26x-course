@@ -824,6 +824,8 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Open **S
 | Role `Web` | Role `db` | TCP 22 | The app's database check |
 | Role `Web` | Role `Web` | TCP 8080 | lnx-02 browsing lnx-01's web page |
 
+In **Destination Services**, choose **Port/Port Range** on the right of the menu, then type the port, for example `22 TCP`.
+
 > [!NOTE]
 > **Management access.** In Full, anything without an Allow Rule is blocked, and that includes the tools you use to manage the workload. In this lab, a ruleset named **`Instruqt Lab Access - do not change`** is already in place: it allows Instruqt's `sandbox-agent` (TCP 15778-15779), which serves your terminal tabs, into every workload.
 >
@@ -836,7 +838,7 @@ In **Full**, a workload only allows traffic that an Allow Rule permits. Open **S
 > [!IMPORTANT]
 > **Check that both Allow Rules are provisioned before you go to Full.** A rule that is only saved does nothing, and in Full the app would be blocked. **Segmentation → Drafts & Versions** should show nothing left to provision.
 
-Now set **lnx-01** to **Full**. Wait for its **Policy Sync** to show **Active**, then check in the **lnx-01** tab that the app still works:
+Now set **lnx-01** to **Full** (scroll down in the **Enforcement** menu to see it). Wait for its **Policy Sync** to show **Active**, then check in the **lnx-01** tab that the app still works:
 
 ```run
 tail -5 /var/log/app-check.log
@@ -853,7 +855,7 @@ Then run on **lnx-01**:
 The last line, **Agent state**, shows the enforcement mode.
 
 > [!NOTE]
-> **Visibility Only** appears as **`illuminated`** on the VEN side.
+> The VEN uses its own names for two of the modes: **Visibility Only** appears as **`illuminated`**, and **Full** as **`enforced`**.
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl --help
