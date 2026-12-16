@@ -11,7 +11,8 @@ description: |-
   This lab provides access to:
 
   - The Illumio Console (unified Console, magic link)
-  - Two Linux workloads (lnx-01, lnx-02) and two Windows workloads (win-01, win-02)
+  - Four VMs: two Linux (lnx-01, lnx-02) and two Windows (win-01, win-02)
+  - A Support Pages dashboard for your tickets, case notes and fix checks
   - A CloudCLI terminal with the lab's scenario and check commands
 icon: ./assets/logo.png
 tags:
@@ -29,5 +30,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
-checksum: "17730576579320682362"
+checksum: "6670199582213699435"
 enhanced_loading: false
