@@ -582,7 +582,7 @@ $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
 $a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -EncodedCommand $enc"
 Register-ScheduledTask -TaskName l1l2-nic -Action $a -User SYSTEM -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask -TaskName l1l2-nic
-'started - win-02 loses its network in a few seconds, for 10 minutes'
+'started'
 PS
 }
 do_check() {
