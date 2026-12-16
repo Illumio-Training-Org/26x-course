@@ -2,6 +2,10 @@
 # No set -x: the curls below carry CRYSTAL_API_KEY, a shared team-level
 # secret, and xtrace would print it into the Instruqt track logs.
 
+# How far the learner got, for the track log (see lab-progress in
+# setup-cloud-client). Must come before anything is torn down.
+[ -x /usr/local/bin/lab-progress ] && timeout 100 /usr/local/bin/lab-progress --once
+
 echo "===== PROJECT CRYSTAL TEARDOWN START ====="
 
 # Deletes the Crystal deployment created in setup-cloud-client so it

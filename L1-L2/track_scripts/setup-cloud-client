@@ -440,6 +440,12 @@ else:
         fails.append('the Deny Rule should use Service RDP (TCP 3389)')
     elif not any(rdp(x) and to_db(x) for x in deny):
         fails.append('the Deny Rule Destination should be Role db')
+try:  # history for lab-progress
+    import time
+    with open('/root/.l1l2-state/history', 'a') as h:
+        h.write('%s check baseline-%s %d\n' % (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'L2' if l2 else 'L1', 1 if fails else 0))
+except OSError:
+    pass
 if fails:
     print('FAIL')
     for f in fails:
@@ -737,12 +743,83 @@ case "$1" in
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown scenario '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
+    # History for lab-progress: time, action, ticket, exit code (check: 0 PASS,
+    # 3 fixed but not documented, other = not fixed). do_check exits by itself.
+    trap 'rc=$?; echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) '"$1 $2"' $rc" >> "$STATE/history" 2>/dev/null; exit $rc' EXIT
     [ "$1" = start ] && { echo "$TICKET"; echo; }
     "do_$1" ;;
   *) echo "usage: scenario list | start <name> | check <name> | reset <name>"; exit 2 ;;
 esac
 SCENEOF
 chmod 755 /usr/local/bin/scenario
+
+# lab-progress: how far this lab got, one "PROGRESS:" line per item. The
+# cleanup scripts run it with --once just before the lab is destroyed, so the
+# lines stay in the Instruqt track log (read them with progress-report.sh).
+# Never prints the case notes themselves, only their length.
+cat > /usr/local/bin/lab-progress << 'PROGEOF'
+#!/usr/bin/env python3
+import json, os, subprocess, sys
+STATE = os.environ.get('L1L2_STATE', '/root/.l1l2-state')
+CASES = os.environ.get('L1L2_CASES', '/root/cases')
+DONE = os.path.join(STATE, 'progress-written')
+if '--once' in sys.argv:          # both cleanup scripts can run in one session
+    if os.path.exists(DONE):
+        sys.exit(0)
+    open(DONE, 'w').close()
+
+def out(line):
+    print('PROGRESS: ' + line, flush=True)
+
+hist = {}
+try:
+    for line in open(os.path.join(STATE, 'history')):
+        f = line.split()
+        if len(f) == 4:
+            hist.setdefault((f[1], f[2]), []).append((f[0], f[3]))
+except OSError:
+    pass
+
+def passed(name):
+    return next((t for t, rc in hist.get(('check', name), []) if rc == '0'), None)
+
+hm = lambda t: t[11:16] + ' UTC'
+for name, what in (('baseline-L1', 'L1 baseline check'), ('baseline-L2', 'L2 Part 1 baseline check')):
+    runs = hist.get(('check', name), [])
+    out('%s: %s' % (what, 'PASSED ' + hm(passed(name)) if passed(name) else 'run %d times, not passed' % len(runs) if runs else 'not run'))
+
+closed = 0
+TICKETS = [('install', 'INC-1001')] + [('T%d' % i, 'INC-200%d' % i) for i in range(1, 8)]
+for name, inc in TICKETS:
+    try:
+        d = json.load(open(os.path.join(CASES, name + '.json')))
+    except (OSError, ValueError):
+        d = {}
+    starts = [t for t, rc in hist.get(('start', name), []) if rc == '0']
+    checks = hist.get(('check', name), [])
+    ok = passed(name)
+    closed += bool(ok)
+    result = 'PASSED ' + hm(ok) if ok else 'fixed, not documented' if any(rc == '3' for _, rc in checks) else 'not passed' if checks else 'never checked'
+    out('%s (%s): %s | %s, %d checks | status %s | notes %d characters' % (
+        inc, name, 'started ' + hm(starts[0]) if starts else 'NOT started', result, len(checks),
+        d.get('status', 'New'), len(d.get('notes', '').strip())))
+
+# Where the four VMs ended up (shows the L1 pairing and labelling work)
+for host in ('lnx-01', 'win-01', 'lnx-02', 'win-02'):
+    try:
+        r = subprocess.run(['l1l2-api', 'workload', host], capture_output=True, text=True, timeout=20)
+        if r.returncode:
+            out(host + ': ' + ('not paired' if 'not found' in r.stderr else 'could not be read'))
+            continue
+        w = json.loads(r.stdout)
+        labels = ', '.join(sorted('%s=%s' % (l['key'], l.get('value')) for l in w.get('labels', [])))
+        out('%s: paired, %s, %s, labels: %s' % (host, 'online' if w.get('online') else 'offline', w.get('enforcement_mode'), labels or 'none'))
+    except Exception:
+        out(host + ': could not be read')
+out('SUMMARY %d of %d tickets passed' % (closed, len(TICKETS)))
+PROGEOF
+chmod 755 /usr/local/bin/lab-progress
+[ -x /usr/local/bin/lab-progress ] && echo "CHECK-OK: lab-progress-installed"
 
 # vm-ssh-test: first-boot check that the scenario transport works.
 cat > /usr/local/bin/vm-ssh-test << 'TESTEOF'

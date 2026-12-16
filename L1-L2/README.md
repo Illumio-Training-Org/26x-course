@@ -29,3 +29,15 @@ Tabs: **Illumio** (the Console link page), **Support Pages** (tickets, case note
 
 Tested on fresh labs on 2026-12-15: INC-1001 and INC-2001 to INC-2007 all pass **Check my fix**.
 Test results and open items are in `CLAUDE.md`.
+
+## Checking how far someone got
+
+When a lab shuts down it writes a short progress summary to the Instruqt track log. I read it on my Mac with:
+
+```
+./progress-report.sh                  # every session in the last 24 hours
+./progress-report.sh 72h              # the last 72 hours
+./progress-report.sh 24h <session>    # one session (Session ID in Instruqt)
+```
+
+It shows the baseline checks, each ticket and the state of the four VMs. It never includes the case notes. To see it while a lab is running, type `lab-progress` in CloudCLI.
