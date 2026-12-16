@@ -410,3 +410,7 @@ iframe (View all notes is the fallback).
 - **`status` in Full says `Agent state: enforced`** (lnx-01, seen 2026-12-16), NOT `full` as noted on 12-14. Selective = `selective`, Visibility Only = `illuminated`.
 - **INC-2001 timed (2026-12-16):** start 10:49:41 -> first FAIL 10:50:59; labels fixed ~10:52 -> OK 10:53:14. Check my fix passes before the app recovers.
 - Rule service field: typing a port finds nothing until **Port/Port Range** is chosen in the menu.
+- **Day 2 full run by Claude in Chrome (2026-12-16, org 5704282): INC-2001 to INC-2007 all PASS**, INC-2007 worked from the lab text (walkthrough followed step by step).
+  Timings: T2+T3 started 10:59:06-16 -> offline events 11:02:08 and 11:05:15 (win-02), win-02 `workload.online` 11:09:48, no goodbye; T4 needed the second
+  `chronyc makestep`; T6 start 11:30:25 -> RDP OPEN 11:31:05, BLOCKED again 11:35:21; T7 start takes ~21 s. The HAR exercise was not repeated (confirmed 12-15).
+  Run on the Day 1 lab, not a fresh Day 2 lab. Part 3's warm-up calls lnx-02 healthy, but agentmgr.log still shows INC-2002's connection errors.
