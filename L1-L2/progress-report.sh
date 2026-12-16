@@ -22,4 +22,4 @@ done
 [ $quiet -ge 6 ] || echo "(stopped while log lines were still arriving: the list may be incomplete)"
 kill $PID 2>/dev/null; wait $PID 2>/dev/null
 grep -a 'PROGRESS: ' "$OUT" | awk '{id=$2; t=$1; sub(/.*PROGRESS: /,""); if(id!=last){print "\nSession " id "  (ended " t ")"; last=id} print "  " $0}' | grep . \
-  || { echo "No PROGRESS lines found."; grep -ai error "$OUT" | head -3; }
+  || { echo "No PROGRESS lines found."; grep -aiE '^.{0,3}error' "$OUT" | head -3; }
