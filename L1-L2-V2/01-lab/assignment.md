@@ -201,7 +201,7 @@ Compare the **Draft** and **Reported** Policy Decision columns, and click **Run*
 
 **1) VEN deployment requirements**
 
-**a) Packages.** Open [VEN OS Support and Package Dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) and find the packages the VEN needs on **Rocky Linux 9** and on **Windows Server**.
+**a)** To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
 
 **b) Connection to the PCE.** The VEN must reach the PCE on **TCP 443**.
 
