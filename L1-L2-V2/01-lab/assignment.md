@@ -91,11 +91,11 @@ Onboard the Linux and Windows VMs.
 
 **Servers & Endpoints → Pairing Profiles → Add**:
 
-- Name: `ordering | Production | db`
+- Name: `iah | Production | ordering`
 - Enforcement: **Idle**
 - Node Type: Server VEN
 - Initial VEN Version: Current Default
-- Labels: `db`, `ordering`, `Production`, `iah`
+- Labels: Location `iah`, Environment `Production`, Application `ordering`. **`iah` is a new Location label:** create it in **Label Management → Labels → Add** (Type **Location**, Name `iah`) first.
 - Uses Per Key: Unlimited Uses
 - Key Lifespan: 6 Hours
 
@@ -115,7 +115,16 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 ---
 
-**4) Check the workloads**
+**4) Add the Roles**
+
+**Servers & Endpoints → Workloads**, open each workload, click **Edit**, set its **Role** and **Save**:
+
+- **lnx-01**: Role `Web`
+- **win-01**: Role `db`
+
+---
+
+**5) Check the workloads**
 
 **Servers & Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
 
@@ -125,7 +134,7 @@ Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, 
 
 ---
 
-**5) Create a Deny policy**
+**6) Create a Deny policy**
 
 **Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `ordering`, Environment `Production`, Location `iah`.
 
@@ -148,7 +157,7 @@ You now have two Deny Rules: **Any → All Workloads** and **All Workloads → A
 
 ---
 
-**6) Enforce: Selective**
+**7) Enforce: Selective**
 
 **a) Test VNC before enforcing.** In the **Linux** tab:
 
@@ -178,7 +187,7 @@ check-baseline
 
 ---
 
-**7) Analyse on the Map**
+**8) Analyse on the Map**
 
 > [!NOTE]
 > Traffic takes **15-30 minutes** after pairing to appear. If the Map is empty, carry on with the next section and come back.
@@ -186,8 +195,8 @@ check-baseline
 **Explore → Map**:
 
 1. Set **Destination** to Application `ordering`, then click **Run**.
-2. Double-click **iah → Production → ordering → db** until you see **lnx-01** and **win-01**.
-3. Click the **lnx-01 → win-01** line and open its **Traffic** tab:
+2. Double-click **iah → Production → ordering** until you reach **Web** and **db**.
+3. Click the **Web → db** line and open its **Traffic** tab:
 
 - **TCP 22**: lnx-01 connecting to win-01 every 30 s. Allowed.
 - **TCP 5900**: lnx-01 trying VNC every minute. **Denied** by your Deny Rules.
@@ -337,7 +346,7 @@ scenario start install
 
 It unpairs lnx-01 and makes it behave like the customer's server (**INC-1001**).
 
-**2) Reproduce it.** Copy the **Linux** pairing script from `ordering | Production | db` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
+**2) Reproduce it.** Copy the **Linux** pairing script from `iah | Production | ordering` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
 
 **3) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
 
@@ -353,7 +362,7 @@ tail -30 /var/log/illumio_install.log
 
 **5) Support.**
 
-- Check the pairing profile: **Servers & Endpoints → Pairing Profiles → ordering | Production | db** (labels, enforcement, key uses and lifespan).
+- Check the pairing profile: **Servers & Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
 - Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
 - Take two screenshots: the FAILED output, and the pairing script.
 - Find and fix the cause:
@@ -387,7 +396,7 @@ scenario check install
 
 ```
 INC-1001 - lnx-01
-C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the ordering | Production | db
+C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
               pairing script: "Illumio Package installation ...FAILED".
 A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
 S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
@@ -399,7 +408,7 @@ E - Escalate: No. Fixed. Ask the customer who added the exclude.
 
 </details>
 
-**Finally:** lnx-01 re-paired in **Idle**. Set it back to **Selective**.
+**Finally:** lnx-01 re-paired in **Idle**, without its Role. **Edit** it: Role `Web`, Enforcement **Selective**, **Save**.
 
 ---
 

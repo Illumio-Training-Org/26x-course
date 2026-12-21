@@ -351,7 +351,7 @@ cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 [ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 # PLAN Sprint 1 (L1 and L2): lnx-01 + win-01 paired with the
-# profile's labels (db | ordering | Production | iah), both Selective or Full, and a provisioned Support-Lab-Policy
+# profile's labels (ordering | Production | iah) plus Role Web / db, both Selective or Full, and a provisioned Support-Lab-Policy
 # with two Deny Rules: IP list Any -> All Workloads and All Workloads -> Any,
 # both for Telnet, NetBIOS and VNC.
 clear
@@ -366,7 +366,7 @@ import json, sys
 d = sys.argv[1]
 MODE = {'visibility_only': 'Visibility Only', 'selective': 'Selective', 'full': 'Full', 'idle': 'Idle'}
 ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(d + '/w'))}
-want = {'lnx-01': 'db', 'win-01': 'db'}
+want = {'lnx-01': 'web', 'win-01': 'db'}
 base = {'app': 'ordering', 'env': 'production', 'loc': 'iah'}
 fails = []
 for host, role in want.items():
@@ -377,7 +377,7 @@ for host, role in want.items():
     labels = {l['key']: (l.get('value') or '').lower() for l in w.get('labels', [])}
     for k, v in dict(base, role=role).items():
         if labels.get(k) != v:
-            fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k)))
+            fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k) or 'none (Edit the workload to add it)'))
 for host in want:
     w = ws.get(host)
     if w and w.get('enforcement_mode') not in ('selective', 'full'):
@@ -446,7 +446,7 @@ if fails:
 else:
     m = lambda h: MODE.get(ws[h].get('enforcement_mode'), ws[h].get('enforcement_mode'))
     print('PASS')
-    print(' - lnx-01 and win-01 paired and labelled db | ordering | Production | iah')
+    print(' - lnx-01 (Web) and win-01 (db) paired and labelled ordering | Production | iah')
     print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
     print(' - Support-Lab-Policy Deny Rules (Telnet, NetBIOS, VNC; Any <-> All Workloads) provisioned')
 PYEOF
@@ -515,11 +515,11 @@ EOF
 do_check() {
   on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-01 is still missing a package the VEN needs"
   on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "lnx-01 still has something stopping dnf from installing that package"
-  online $HOST || fail "the VEN on lnx-01 is not paired and online yet - run the ordering | Production | db pairing script again"
+  online $HOST || fail "the VEN on lnx-01 is not paired and online yet - run the iah | Production | ordering pairing script again"
   on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on lnx-01 yet"
   pass "lnx-01 has the library it needs, its VEN is paired and online, and a support report has been generated"
 }
-do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair lnx-01 with the ordering | Production | db pairing script'"; }
+do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair lnx-01 with the iah | Production | ordering pairing script'"; }
 SCEOF
 
 # T1 incorrect labels on win-01 (L2 PLAN Sprint 1, "troubleshooting
