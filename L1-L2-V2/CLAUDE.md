@@ -13,6 +13,13 @@ Console paths in V2 are all taken from it.
   26x-course (skip .DS_Store); class is online (no pair work).
 - Ignore `! 26.x L1 & L2` (slug 26x-l1l2, id ww60zr7x2eiz, someone else's copy of V1).
 
+## Status: STARTING POINT (Nathan, 2026-12-21)
+V2 as pushed on 12-21 (commit 71fc9f4) is a **starting point**, not final. It was built from the 12-21
+baseline of the Structure sheet + decks. The author is changing both on 12-21. Once Nathan accepts the
+review, V2 gets changed to match. Workflow: run `../../source-snapshots/compare-sources.sh --save`,
+log the changes in `source-snapshots/L1-L2 source change log.md` (sources only), then list the lab changes
+each source change implies for Nathan to approve, then edit V2.
+
 ## Brief (Nathan, 2026-12-21)
 Simpler, smaller, for people new to Illumio. 2 VMs, no Support Pages. Still 2 x 4 h (may become 4 h):
 Day 1 = L1, Day 2 = L2. Later the same day:
