@@ -307,10 +307,6 @@ In the **Linux** tab:
 ```
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl status
-```
-
-```run
 /opt/illumio_ven/illumio-ven-ctl status -v
 ```
 
