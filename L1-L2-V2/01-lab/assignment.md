@@ -142,22 +142,37 @@ Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, 
 
 **6) Create a Deny policy**
 
-**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `ordering`, Environment `Production`, Location `iah`.
+**Segmentation → All Policies → Add → Add from Scratch**:
 
-Click **Add Rule**. It opens with **Override Deny Rule** selected: change it to **Deny Rule**, then choose **Intra-Scope Rule**:
+- Name: `Support-Lab-Policy`
+- Scope:
+  - Application: `ordering`
+  - Environment: `Production`
+  - Location: `iah`
 
+**Add Rule**:
+
+- Rule type: **Deny Rule** (it opens on **Override Deny Rule**: change it)
+- Choose **Intra-Scope Rule**
 - Source: IP list **Any (0.0.0.0/0 and ::/0)** and **All Workloads**
 - Destination: **All Workloads**
 - Services: **Telnet**, **NetBIOS**, **VNC**
-
-**Save**.
+- **Save**
 
 **Split the rule into two:**
 
-1. **Edit** the rule, remove **All Workloads** from the **Source**, **Save**.
-2. **Edit → Duplicate**, **Save**. Then **Reverse** the new rule and **Save** again.
+- **Edit** the rule
+- Remove **All Workloads** from the **Source**
+- **Save**
+- **Edit → Duplicate**
+- **Save**
+- **Reverse** the new rule
+- **Save**
 
-You now have two Deny Rules: **Any → All Workloads** and **All Workloads → Any**.
+You now have two Deny Rules:
+
+- **Any → All Workloads**
+- **All Workloads → Any**
 
 **Provision → Confirm & Provision**.
 
