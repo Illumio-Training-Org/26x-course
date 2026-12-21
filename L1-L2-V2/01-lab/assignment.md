@@ -350,30 +350,6 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 
 ---
 
-**3) Tamper with the firewall**
-
-lnx-01 is in **Selective**. In the **Linux** tab, look at the rules, then flush them:
-
-```run
-nft list ruleset | head -40
-```
-
-```run
-nft flush ruleset
-```
-
-Wait a minute and list the ruleset again: the VEN has put its rules back. Find the evidence in two places:
-
-- **Console:** **Settings → Troubleshoot → Events** (click **Run**): a firewall tampering event for lnx-01.
-- **Workload:**
-
-```run
-grep -i tamper /opt/illumio_ven_data/log/platform.log | tail
-```
-
-Compare the times.
-
----
 
 📘 L1 - Evidence Collection (CASE)
 ==========
