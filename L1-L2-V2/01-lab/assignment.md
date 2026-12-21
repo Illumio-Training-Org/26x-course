@@ -322,12 +322,6 @@ In the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-Port 443 to the PCE:
-
-```run
-timeout 5 bash -c '</dev/tcp/partner100.illum.io/443' && echo "Open" || echo "Closed"
-```
-
 Certificate check:
 
 ```run
@@ -342,12 +336,6 @@ In the **Windows** tab:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' connectivity-test -v
-```
-
-Port 443 to the PCE:
-
-```run
-Test-NetConnection -ComputerName partner100.illum.io -Port 443
 ```
 
 Certificate check:
