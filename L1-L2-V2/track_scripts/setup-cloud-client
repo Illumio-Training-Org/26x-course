@@ -352,7 +352,8 @@ cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 [ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
 # PLAN Sprint 1 (Day 1 and Day 2): lnx-01 (Web) + win-01 (db) paired with the
 # right labels, both Selective or Full, and a provisioned Support-Lab-Policy
-# with a Deny Rule for RDP to Role db.
+# with two Deny Rules: IP list Any -> All Workloads and All Workloads -> Any,
+# both for Telnet, NetBIOS and VNC.
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 AUTH=$(pce-auth)
@@ -387,15 +388,15 @@ if not rs:
 elif not rs[0].get('deny_rules'):
     fails.append('Support-Lab-Policy has no provisioned Deny Rule')
 else:
-    # One Deny Rule must cover TCP 3389 to win-01's Role. Anything this can't
-    # read (unknown service or destination type) is accepted, never failed.
+    # Two Deny Rules (the split): IP list -> All Workloads, and the reverse.
+    # Both must cover Telnet (23), NetBIOS (137-139) and VNC (5900). Anything
+    # this can't read (unknown service) is accepted, never failed.
     key = lambda h: (h or '').rstrip('/').split('/')[-1]
     try:
         svcs = {key(x.get('href')): x for x in json.load(open(d + '/svc'))}
     except (ValueError, AttributeError):
         svcs = {}
-    role_href = [key(l.get('href')) for l in (ws.get('win-01') or {}).get('labels', []) if l['key'] == 'role']
-    def rdp(rule):
+    def covers(rule, ports):
         entries = []
         for x in rule.get('ingress_services') or []:
             if not x.get('href'):
@@ -410,19 +411,28 @@ else:
             return True
         for e in entries:
             lo = e.get('port')
-            if e.get('proto') in (None, -1, 6) and (lo in (None, -1) or lo <= 3389 <= (e.get('to_port') or lo)):
+            if lo in (None, -1):
+                return True
+            if any(lo <= p <= (e.get('to_port') or lo) for p in ports):
                 return True
         return False
-    def to_db(rule):
-        roles = [key(x['label'].get('href')) for x in rule.get('providers') or [] if x.get('label')]
-        return not roles or not role_href or role_href[0] in roles
+    ams = lambda side: any(x.get('actors') == 'ams' for x in side or [])
+    ipl = lambda side: any(x.get('ip_list') for x in side or [])
     deny = [x for x in rs[0]['deny_rules'] if x.get('enabled', True)]
+    inbound = [x for x in deny if ipl(x.get('consumers')) and ams(x.get('providers'))]
+    outbound = [x for x in deny if ams(x.get('consumers')) and ipl(x.get('providers'))]
     if not deny:
-        fails.append('the Deny Rule in Support-Lab-Policy is disabled')
-    elif not any(rdp(x) for x in deny):
-        fails.append('the Deny Rule should use Service RDP (TCP 3389)')
-    elif not any(rdp(x) and to_db(x) for x in deny):
-        fails.append('the Deny Rule Destination should be Role db')
+        fails.append('the Deny Rules in Support-Lab-Policy are disabled')
+    if deny and not inbound:
+        fails.append('missing Deny Rule: Source IP list Any, Destination All Workloads')
+    if inbound and all(ams(x.get('consumers')) for x in inbound):
+        fails.append('split the rule: remove All Workloads from the Source of the Any -> All Workloads rule')
+    if deny and not outbound:
+        fails.append('missing reversed Deny Rule: Source All Workloads, Destination IP list Any (Duplicate, then Reverse)')
+    for name, ports in (('Telnet (TCP 23)', [23]), ('NetBIOS (137-139)', [137, 138, 139]), ('VNC (TCP 5900)', [5900])):
+        for label, group in (('Any -> All Workloads', inbound), ('All Workloads -> Any', outbound)):
+            if group and not any(covers(x, ports) for x in group):
+                fails.append('the %s Deny Rule should include %s' % (label, name))
 try:  # history for lab-progress
     import time
     with open('/root/.l1l2-state/history', 'a') as h:
@@ -438,7 +448,7 @@ else:
     print('PASS')
     print(' - lnx-01 (Web) and win-01 (DB) paired and labelled')
     print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
-    print(' - Support-Lab-Policy Deny Rule (RDP to Role db) provisioned')
+    print(' - Support-Lab-Policy Deny Rules (Telnet, NetBIOS, VNC; Any <-> All Workloads) provisioned')
 PYEOF
 rm -rf "$T"
 CHECKEOF

@@ -119,32 +119,41 @@ Then set **win-01** to **Visibility Only**: **Servers & Endpoints → Workloads 
 
 Click **Add Rule**. It opens with **Override Deny Rule** selected: change it to **Deny Rule**, then choose **Intra-Scope Rule**:
 
-- Source: IP list **Any (0.0.0.0/0 and ::/0)**
-- Destination: Role `db`
-- Service: `rdp` (TCP 3389), not `S-RDP`
+- Source: IP list **Any (0.0.0.0/0 and ::/0)** and **All Workloads**
+- Destination: **All Workloads**
+- Services: **Telnet**, **NetBIOS**, **VNC**
 
-**Save**, then **Provision → Confirm & Provision**.
+**Save**.
+
+**Split the rule into two:**
+
+1. **Edit** the rule, remove **All Workloads** from the **Source**, **Save**.
+2. **Edit → Duplicate**, **Save**. Then **Reverse** the new rule and **Save** again.
+
+You now have two Deny Rules: **Any → All Workloads** and **All Workloads → Any**.
+
+**Provision → Confirm & Provision**.
 
 ---
 
 **4) Enforce: Selective**
 
-**a) Test RDP before enforcing.** In the **lnx-01** tab:
+**a) Test VNC before enforcing.** In the **lnx-01** tab:
 
 ```run
-timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
 ```
 
-**OPEN**: the rule is provisioned, but win-01 is still in Visibility Only.
+**OPEN**: the rules are provisioned, but the workloads are still in Visibility Only.
 
-**b) Set lnx-01 and win-01 to Selective.**
+**b) Move lnx-01 and win-01 to Selective.**
 
 **c) Wait** until win-01's **Policy Sync** goes from **Active (Syncing)** back to **Active** (a couple of minutes).
 
 **d) Test again** in the **lnx-01** tab:
 
 ```run
-timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
+timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
 ```
 
 **BLOCKED**. Still OPEN? Wait a minute and try again.
@@ -169,7 +178,7 @@ check-baseline
 3. Click the **Web → db** line and open its **Traffic** tab:
 
 - **TCP 22**: lnx-01's app checking its database every 30 s. Allowed.
-- **TCP 3389**: lnx-01 trying RDP every minute. **Denied** by your Deny Rule.
+- **TCP 5900**: lnx-01 trying VNC every minute. **Denied** by your Deny Rules.
 
 Compare the **Draft** and **Reported** Policy Decision columns, and click **Run** again after a few minutes.
 
@@ -217,7 +226,7 @@ Tick **lnx-01** in **Workloads** and open the **Enforcement** menu above the lis
 Which mode would you choose for each of these? Discuss with your instructor:
 
 1. A new customer wants to see their traffic before blocking anything.
-2. Block RDP to the database servers, and nothing else.
+2. Block Telnet, NetBIOS and VNC, and allow everything else.
 3. Only allow the traffic the application needs.
 4. Install the VEN now, but leave the server's firewall exactly as it is.
 
@@ -441,10 +450,10 @@ For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recordin
 
 - Source: Workloads `lnx-01`
 - Destination: Workloads `win-01`
-- Destination Port and Protocol: `3389 TCP`
+- Destination Port and Protocol: `5900 TCP`
 - **Check**
 
-Read the **Result** banner and **Match Rules**: your Deny Rule from PLAN Sprint 1.
+Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint 1 (**Any → All Workloads** and **All Workloads → Any**).
 
 **2) Open the tools.** On the same page, in **that same browser tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network**.
 

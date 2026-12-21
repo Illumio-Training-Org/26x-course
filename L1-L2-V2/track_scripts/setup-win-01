@@ -14,4 +14,25 @@ if (Test-Path $f) {
 } else {
   Write-Output "CHECK-FAIL: win-01 no administrators_authorized_keys after 5 min"
 }
+
+# VNC listener (TCP 5900) for the PLAN Sprint 1 Deny Rule test: lnx-01 tests
+# win-01:5900 - OPEN in Visibility Only, BLOCKED in Selective. It only accepts
+# and closes connections. Scheduled task so it survives a reboot.
+$ps = @'
+$l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, 5900)
+$l.Start()
+while ($true) { try { $c = $l.AcceptTcpClient(); $c.Close() } catch { Start-Sleep -Seconds 1 } }
+'@
+Set-Content -Path C:\lab-vnc-listener.ps1 -Value $ps -Encoding ascii
+New-NetFirewallRule -DisplayName 'Lab VNC 5900' -Direction Inbound -Protocol TCP -LocalPort 5900 -Action Allow -ErrorAction SilentlyContinue | Out-Null
+$act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\lab-vnc-listener.ps1'
+$set = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero)
+Register-ScheduledTask -TaskName 'LabVNC' -Action $act -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $set -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+Start-ScheduledTask -TaskName 'LabVNC'
+Start-Sleep -Seconds 10
+if (Get-NetTCPConnection -LocalPort 5900 -State Listen -ErrorAction SilentlyContinue) {
+  Write-Output "CHECK-OK: win-01 listening on TCP 5900 (VNC test)"
+} else {
+  Write-Output "CHECK-FAIL: win-01 not listening on TCP 5900"
+}
 Stop-Transcript | Out-Null
