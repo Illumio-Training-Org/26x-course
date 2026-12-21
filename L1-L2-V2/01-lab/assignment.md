@@ -208,8 +208,10 @@ Compare the **Draft** and **Reported** Policy Decision columns, and click **Run*
 In the **Linux** tab:
 
 ```run
-nc -zv -w 5 partner100.illum.io 443
+curl -v --connect-timeout 5 --max-time 5 telnet://partner100.illum.io:443
 ```
+
+`Connected to partner100.illum.io` means port 443 is open. The timeout message after it is normal.
 
 In the **Windows** tab:
 
