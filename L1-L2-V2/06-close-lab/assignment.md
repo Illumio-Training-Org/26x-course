@@ -17,7 +17,7 @@ enhanced_loading: null
 > [!WARNING]
 > **ONLY CONTINUE IF YOU WANT TO CLOSE THE LAB**
 
-If you got here by mistake, go back: click **Overview** at the top of the screen, then re-open **Illumio L1/L2 Lab**.
+If you got here by mistake, go back: click **Overview** at the top of the screen, then re-open the lab you were working on.
 
 Closing the lab permanently ends this session. The PCE org and both VMs are destroyed, and there is no way to resume. Make sure your case notes are saved in a document on your own computer first.
 

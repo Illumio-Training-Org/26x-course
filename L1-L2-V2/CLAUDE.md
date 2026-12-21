@@ -14,29 +14,31 @@ Console paths in V2 are all taken from it.
 - Ignore `! 26.x L1 & L2` (slug 26x-l1l2, id ww60zr7x2eiz, someone else's copy of V1).
 
 ## Brief (Nathan, 2026-12-21)
-Too complicated → much simpler and smaller. **2 VMs. No Support Pages. No policy labs.** Easier
-to run and follow: brand-new people, possibly no earlier Illumio training. Still 2 x 4 h (may
-become 4 h only): Day 1 = L1, Day 2 = L2.
+Simpler, smaller, for people new to Illumio. 2 VMs, no Support Pages. Still 2 x 4 h (may become 4 h):
+Day 1 = L1, Day 2 = L2. Later the same day:
+- **Keep Crystal.** **HAR files in L1.** Policy Check is fine.
+- **Match the Structure sheet ("L1 L2" tab):** 3 labs on Day 1 and 2 on Day 2, named from the
+  **Block** column: Day 1 PLAN Sprint 1 / Onboarding: Workloads & VEN States / VEN Troubleshooting &
+  Tampering; Day 2 PLAN Sprint 1 / Logs & Support Reports. One Instruqt challenge each.
+- **Minimal explanation:** concepts are taught in the slides. Lab text = steps only.
+- **Policy:** "remove the datacenter stuff" = no Troubleshooting - Datacenter Policy lab. PLAN Sprint 1
+  KEEPS the Deny policy + Selective + RDP test (Day 2 adds Full and the wrong-label ticket).
 
-## Design decisions (Claude, 2026-12-21, for Nathan to confirm)
-- VM names kept as `lnx-01` and `win-01` so the tested scenario code runs unchanged.
-- **Crystal KEPT (Nathan 12-21)**: simulated datacenter as in V1, with `disable-all-rulesets`
-  (simulated policies off + provisioned) and the Crystal teardown in both cleanup scripts. The
-  lab-access ruleset is NOT created (V2 never enforces). Lab text explains the simulated
-  workloads in Day 1 Part 1 and tells learners to search for their own two.
-- One pairing profile `Support-Lab` (Idle; App support, Env Production, Loc lab), no Role labels.
-  Both workloads then go to Visibility Only together (bulk Enforcement menu).
-- Install fault started by the learner (`scenario start install`), not at boot, so Day 2's
-  fresh lab pairs cleanly.
-- Tickets renumbered: V1 T2→T1, T3→T2, T4→T3, T5→T4, T7→T5 (now INC-2001..2005). V1 T1 (labels)
-  and T6 (enforcement mode) dropped as policy content. HAR exercise + Policy Check are IN Day 1 Part 5 step 6 (Nathan 12-21:
-  "need HAR files in L1, Policy Check is fine"), on lnx-01 -> win-01 3389 TCP.
-- Checks are `scenario check <name>` (no notes/Resolved). CASE notes go in the learner's own
-  document; each ticket ends with a CASE prompt.
-- Day 1 Part 6 (DNS, stopped VEN) moved from win-02 to win-01.
+## Design decisions (Claude, 2026-12-21)
+- `lnx-01` = Web, `win-01` = db (V1 profiles `Support-Web` / `Support-DB`, V1 labels, V1 policy).
+  `setup-lnx-01` runs `app-check`: win-01 TCP 22 every 30 s and TCP 3389 every 60 s
+  (/var/log/app-check.log), for the Map and the RDP test.
+- Crystal + `disable-all-rulesets` + the `Instruqt Lab Access` ruleset (TCP 15778-15779) restored from V1.
+  Full is on **win-01** (Day 2), so the lnx-01 tickets' SSH is never blocked.
+- Tickets: `install` (INC-1001, Day 1 lab 3: unpairs lnx-01 first, as V1 T7 did, then V1's
+  libnfnetlink fault; check needs a support report), `T1` INC-2001 wrong labels on win-01 (V1 T1 code),
+  `T2` INC-2002 blackhole (V1 T2), `T3` INC-2003 clock (V1 T4), `T4` INC-2004 stopped VEN (V1 T5).
+  Dropped: V1 T3 adapter outage, T6 mode, T7 layered case. DNS = guided exercise on win-01 (Day 2 lab 5).
+- Checks are `scenario check <name>`; CASE notes go in the learner's own document.
+- 2026-12-21 bug found + fixed before the restructure push: the first V2 push had `else` without a colon
+  in l1l2-api (Python syntax error). All embedded Python blocks are now compile-tested before a push.
 
 ## Not tested yet
-Everything on a live lab. In particular: `check-setup`, the bulk Enforcement change for two
-workloads, the T2 adapter outage on win-01 (the only Windows VM: its tab drops ~10 min), and
-which Crystal labels already exist (the text says create any missing), and the exact Policy Check
-  Result wording for lnx-01 -> win-01 with no learner rules (the text doesn't quote it).
+Everything on a live lab. In particular: `scenario start install` on a PAIRED lnx-01 (unpair saved,
+then the fault), `T1` on win-01 (does RDP open within a few minutes of the relabel?), win-01 in Full
+(tab and TCP 22), app-check traffic on the Map, and Policy Check with lnx-01 as source.

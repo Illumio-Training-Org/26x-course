@@ -192,7 +192,7 @@ date
 # ---------------------------------------
 # Everything the lab calls from the CloudCLI tab:
 #   l1l2-api      small PCE API helper (python) used by the tools below
-#   check-setup   checks both VMs are paired, Online, labelled, Visibility Only
+#   check-baseline  checks the PLAN Sprint 1 build (labels, Selective/Full, Deny Rule)
 #   scenario      starts, checks and resets the support-ticket faults
 #   lab-progress  progress summary for the track log (peer review)
 # The fault details live in /usr/local/lib/l1l2/ (root only). They are
@@ -212,6 +212,7 @@ first, magic-link key second).
   l1l2-api save-labels <hostname> <file>
   l1l2-api restore-labels <hostname> <file>
   l1l2-api offline-timer <seconds>         -> Disconnect & Quarantine timer
+  l1l2-api lab-access                      -> ruleset allowing the Instruqt tabs (TCP 15778-15779)
 Only hrefs are sent back on PUT - never a re-PUT of an array read by GET
 (the 2026-09-07 Select Exam lesson)."""
 import json, os, subprocess, sys, urllib.parse
@@ -296,66 +297,153 @@ elif cmd == "offline-timer":
            if e.get("ven_type") == "server" and not e.get("scope")]
     print("server timer now: %s" % got)
     sys.exit(0 if got == [s] else 1)
-else
+elif cmd == "lab-access":
+    # Keeps the Instruqt terminal tabs working whatever the learner does to
+    # labels or enforcement: Instruqt's sandbox-agent serves them on TCP
+    # 15778-15779 on every VM (ss / netstat, 2026-12-10). One ruleset
+    # scoped to All workloads, one Allow Rule Any -> All Workloads, then
+    # provision just this ruleset. Safe to re-run.
+    NAME = "Instruqt Lab Access - do not change"
+    code, ipl = call("GET", BASE + "/sec_policy/active/ip_lists?max_results=500")
+    anyl = [i for i in (ipl or []) if isinstance(i, dict) and (i.get("name") or "").startswith("Any (0.0.0.0/0")]
+    if not anyl:
+        sys.exit("no Any (0.0.0.0/0 and ::/0) IP list (HTTP %s)" % code)
+    anyhref = anyl[0]["href"].replace("/active/", "/draft/")
+    code, rss = call("GET", BASE + "/sec_policy/draft/rule_sets?max_results=1000")
+    if code >= 300:
+        sys.exit("list rulesets: HTTP %s" % code)
+    rs = [r for r in rss if r.get("name") == NAME]
+    if rs:
+        rs = rs[0]
+    else:
+        code, rs = call("POST", BASE + "/sec_policy/draft/rule_sets",
+                        {"name": NAME, "scopes": [[]], "description":
+                         "Lab infrastructure: lets Instruqt's sandbox-agent (TCP 15778-15779) serve the terminal tabs. Not part of any exercise."})
+        if code >= 300:
+            sys.exit("create ruleset: HTTP %s %s" % (code, rs))
+    if not rs.get("enabled", True):
+        call("PUT", ROOT + rs["href"], {"enabled": True})
+    if not rs.get("rules"):
+        code, out = call("POST", ROOT + rs["href"] + "/sec_rules", {
+            "enabled": True,
+            "consumers": [{"ip_list": {"href": anyhref}}],
+            "providers": [{"actors": "ams"}],
+            "ingress_services": [{"port": 15778, "to_port": 15779, "proto": 6}],
+            "resolve_labels_as": {"consumers": ["workloads"], "providers": ["workloads"]},
+            "description": "Instruqt terminal tabs"})
+        if code >= 300:
+            sys.exit("create rule: HTTP %s %s" % (code, out))
+    code, out = call("POST", BASE + "/sec_policy", {
+        "update_description": "Instruqt lab access (terminal tabs)",
+        "change_subset": {"rule_sets": [{"href": rs["href"]}]}})
+    print("provision HTTP %s" % code)
+    # 406 = nothing to provision (already active)
+    code2, act = call("GET", BASE + "/sec_policy/active/rule_sets?max_results=1000")
+    ok = any(r.get("name") == NAME and r.get("enabled") and r.get("rules") for r in (act or []) if isinstance(r, dict))
+    print("active: %s" % ok)
+    sys.exit(0 if ok else 1)
+else:
     sys.exit(__doc__)
 APIEOF
 chmod 755 /usr/local/bin/l1l2-api
 
-# check-setup: the lab's starting point, checked from CloudCLI (Day 1 Part 4,
-# Day 2 Part 1). Both VMs paired, Online, in Visibility Only, with the
-# Support-Lab profile's labels (App support, Env Production, Loc lab).
-cat > /usr/local/bin/check-setup << 'CHECKEOF'
+cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 [ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
+# PLAN Sprint 1 (Day 1 and Day 2): lnx-01 (Web) + win-01 (db) paired with the
+# right labels, both Selective or Full, and a provisioned Support-Lab-Policy
+# with a Deny Rule for RDP to Role db.
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 AUTH=$(pce-auth)
-T=$(mktemp)
-curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T"
+T=$(mktemp -d)
+curl -s -u "$AUTH" "$BASE/workloads?max_results=1000" > "$T/w"
+curl -s -u "$AUTH" "$BASE/sec_policy/active/rule_sets?max_results=1000" > "$T/rs"
+curl -s -u "$AUTH" "$BASE/sec_policy/active/services?max_results=1000" > "$T/svc"
 python3 - "$T" << 'PYEOF'
-import json, sys, time
+import json, sys
+d = sys.argv[1]
 MODE = {'visibility_only': 'Visibility Only', 'selective': 'Selective', 'full': 'Full', 'idle': 'Idle'}
-try:
-    ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(sys.argv[1]))}
-except (ValueError, AttributeError):
-    print('FAIL - the PCE did not answer. Wait a minute and run check-setup again.')
-    sys.exit(1)
-want = {'app': 'support', 'env': 'production', 'loc': 'lab'}
+ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(d + '/w'))}
+want = {'lnx-01': 'web', 'win-01': 'db'}
+base = {'app': 'support', 'env': 'production', 'loc': 'lab'}
 fails = []
-for host in ('lnx-01', 'win-01'):
+for host, role in want.items():
     w = ws.get(host)
     if not w:
-        fails.append('%s is not paired yet' % host)
+        fails.append(host + ' is not paired')
         continue
-    if not w.get('online'):
-        fails.append('%s is paired but not Online' % host)
     labels = {l['key']: (l.get('value') or '').lower() for l in w.get('labels', [])}
-    for k, v in want.items():
+    for k, v in dict(base, role=role).items():
         if labels.get(k) != v:
-            fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k) or 'none'))
-    m = w.get('enforcement_mode')
-    if m != 'visibility_only':
-        fails.append('%s should be in Visibility Only, found %s' % (host, MODE.get(m, m)))
+            fails.append('%s label %s should be %s, found %s' % (host, k, v, labels.get(k)))
+for host in want:
+    w = ws.get(host)
+    if w and w.get('enforcement_mode') not in ('selective', 'full'):
+        fails.append('%s enforcement should be Selective, found %s' % (host, MODE.get(w.get('enforcement_mode'), w.get('enforcement_mode'))))
+rs = [r for r in json.load(open(d + '/rs')) if (r.get('name') or '').strip().lower() == 'support-lab-policy']
+if not rs:
+    fails.append('no provisioned policy named Support-Lab-Policy (saved but not provisioned?)')
+elif not rs[0].get('deny_rules'):
+    fails.append('Support-Lab-Policy has no provisioned Deny Rule')
+else:
+    # One Deny Rule must cover TCP 3389 to win-01's Role. Anything this can't
+    # read (unknown service or destination type) is accepted, never failed.
+    key = lambda h: (h or '').rstrip('/').split('/')[-1]
+    try:
+        svcs = {key(x.get('href')): x for x in json.load(open(d + '/svc'))}
+    except (ValueError, AttributeError):
+        svcs = {}
+    role_href = [key(l.get('href')) for l in (ws.get('win-01') or {}).get('labels', []) if l['key'] == 'role']
+    def rdp(rule):
+        entries = []
+        for x in rule.get('ingress_services') or []:
+            if not x.get('href'):
+                entries.append(x)
+                continue
+            v = svcs.get(key(x['href'])) or {}
+            found = (v.get('service_ports') or []) + (v.get('windows_services') or [])
+            if not found:
+                return True
+            entries += found
+        if not entries:
+            return True
+        for e in entries:
+            lo = e.get('port')
+            if e.get('proto') in (None, -1, 6) and (lo in (None, -1) or lo <= 3389 <= (e.get('to_port') or lo)):
+                return True
+        return False
+    def to_db(rule):
+        roles = [key(x['label'].get('href')) for x in rule.get('providers') or [] if x.get('label')]
+        return not roles or not role_href or role_href[0] in roles
+    deny = [x for x in rs[0]['deny_rules'] if x.get('enabled', True)]
+    if not deny:
+        fails.append('the Deny Rule in Support-Lab-Policy is disabled')
+    elif not any(rdp(x) for x in deny):
+        fails.append('the Deny Rule should use Service RDP (TCP 3389)')
+    elif not any(rdp(x) and to_db(x) for x in deny):
+        fails.append('the Deny Rule Destination should be Role db')
 try:  # history for lab-progress
+    import time
     with open('/root/.l1l2-state/history', 'a') as h:
-        h.write('%s check setup %d\n' % (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 1 if fails else 0))
+        h.write('%s check baseline %d\n' % (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 1 if fails else 0))
 except OSError:
     pass
 if fails:
     print('FAIL')
     for f in fails:
         print(' - ' + f)
-    sys.exit(1)
-print('PASS')
-print(' - lnx-01 and win-01 are paired and Online')
-print(' - both have the labels support / Production / lab')
-print(' - both are in Visibility Only')
+else:
+    m = lambda h: MODE.get(ws[h].get('enforcement_mode'), ws[h].get('enforcement_mode'))
+    print('PASS')
+    print(' - lnx-01 (Web) and win-01 (DB) paired and labelled')
+    print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
+    print(' - Support-Lab-Policy Deny Rule (RDP to Role db) provisioned')
 PYEOF
-rc=$?
-rm -f "$T"
-exit $rc
+rm -rf "$T"
 CHECKEOF
-chmod +x /usr/local/bin/check-setup
+chmod +x /usr/local/bin/check-baseline
+
 
 # ---- scenario library -------------------------------------------------
 # Transport: cloud-client -> VM over SSH (Instruqt shares a key across
@@ -387,23 +475,28 @@ fail() { echo "FAIL - $*"; exit 1; }
 COMMONEOF
 
 # Each scenario is one file: <name>.sh with HOST, TICKET, NEEDS and the
-# functions do_start, do_check, do_reset. V2 (2026-12-21): two VMs, so every
-# fault lands on lnx-01 or win-01. The faults themselves are the ones tested
-# live in V1 (old name in brackets): install, T1 (T2), T2 (T3), T3 (T4),
-# T4 (T5), T5 (T7). No Support Pages, so no "documented" step.
+# functions do_start, do_check, do_reset. Restructured 2026-12-21 to the
+# Structure sheet's lab blocks. The faults are V1's live-tested ones (V1 name
+# in brackets): install (install, now unpairs lnx-01 first, as V1 T7 did),
+# T1 (T1, moved to win-01), T2 (T2), T3 (T4), T4 (T5), all lnx-01 unless noted.
 
-# L1 Day 1 Part 3: the VEN install fails (missing required library).
+# Day 1 lab 3: the VEN install fails (missing required library). lnx-01 is
+# paired by then (PLAN Sprint 1), so the VEN is unpaired and removed first.
 cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-1001 (lnx-01): \"We tried to install the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
-NEEDS="lnx-01 NOT paired yet"
+TICKET="INC-1001 (lnx-01): \"Our admin re-installed the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
+NEEDS="Day 1 lab 3"
 # Fault: the VEN rpm needs libnfnetlink.so.0 (rpm -qR illumio-ven, VEN 25.2 on
 # Rocky 9). Remove it, and exclude it in dnf.conf so the pairing script's
 # 'dnf localinstall' can't fetch it again.
 DEP=libnfnetlink
 do_start() {
   on_lnx $HOST << EOF
-if [ -d /opt/illumio_ven ]; then echo "lnx-01 already has a VEN - unpair it from the Console first"; exit 1; fi
+if rpm -q illumio-ven >/dev/null 2>&1; then
+  timeout 300 /opt/illumio_ven/illumio-ven-ctl unpair saved >/dev/null 2>&1
+  rpm -q illumio-ven >/dev/null 2>&1 && rpm -e illumio-ven >/dev/null 2>&1
+fi
+if rpm -q illumio-ven >/dev/null 2>&1; then echo "NOT BROKEN - the VEN is still installed"; exit 2; fi
 rpm -q $DEP >/dev/null 2>&1 && rpm -e --nodeps $DEP
 grep -q '^exclude=$DEP' /etc/dnf/dnf.conf || echo 'exclude=$DEP*' >> /etc/dnf/dnf.conf
 echo started
@@ -412,18 +505,39 @@ EOF
 do_check() {
   on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-01 is still missing a package the VEN needs"
   on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "lnx-01 still has something stopping dnf from installing that package"
-  online $HOST || fail "the VEN on lnx-01 is not paired and online yet - run the pairing script again"
-  pass "lnx-01 has the library it needs and its VEN is paired and online"
+  online $HOST || fail "the VEN on lnx-01 is not paired and online yet - run the Support-Web pairing script again"
+  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on lnx-01 yet"
+  pass "lnx-01 has the library it needs, its VEN is paired and online, and a support report has been generated"
 }
-do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo reset"; }
+do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair lnx-01 with the Support-Web pairing script'"; }
 SCEOF
 
-# T1 PCE unreachable: blackhole routes (V1 T2). A blackhole route also kills
-# the VEN's open connection, so no restart and no agent.goodbye: the 5-min
-# Disconnect timer applies.
+# T1 incorrect labels on win-01 (Day 2 PLAN Sprint 1, "troubleshooting
+# incorrect label"). Role db -> Web and Env Production -> Development, so the
+# Deny Rule (Destination Role db) no longer matches win-01: RDP gets through.
 cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
+HOST=win-01
+TICKET="INC-2001 (win-01): \"RDP to our database server win-01 is getting through again. Nobody changed the policy.\""
+NEEDS="Day 2 PLAN Sprint 1 built (check-baseline PASS)"
+do_start() {
+  l1l2-api save-labels $HOST $STATE/T1.json || fail "pair win-01 first"
+  l1l2-api set-label $HOST role Web && l1l2-api set-label $HOST env Development && echo started
+}
+do_check() {
+  L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
+  echo "$L" | grep -qx 'role=db' || fail "win-01 does not have the right Role label"
+  echo "$L" | grep -qx 'env=production' || fail "win-01 does not have the right Environment label"
+  pass "win-01 is labelled db / Production again, so the Deny Rule applies to it"
+}
+do_reset() { [ -f $STATE/T1.json ] && l1l2-api restore-labels $HOST $STATE/T1.json && echo reset; }
+SCEOF
+
+# T2 PCE unreachable on port 443: blackhole routes (V1 T2). A blackhole route
+# also kills the VEN's open connection, so no restart and no agent.goodbye:
+# the 5-min Disconnect timer applies.
+cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-2001 (lnx-01): \"lnx-01 stopped talking to the Illumio Console after last night's change window.\""
+TICKET="INC-2002 (lnx-01): \"lnx-01 stopped talking to the Illumio Console after last night's change window.\""
 NEEDS="lnx-01 paired"
 do_start() {
   online $HOST || fail "pair lnx-01 first"
@@ -441,33 +555,6 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; echo reset"; }
 SCEOF
 
-# T2 win-01 network outage, investigated in the Console only (V1 T3). A SYSTEM
-# scheduled task turns the Ethernet adapter off for 10 minutes, then on again.
-# Nothing can reach win-01 meanwhile (its tab, our SSH). It runs ON win-01, so
-# the restore needs nothing from outside. No agent.goodbye (silent loss), so
-# the 5-min Disconnect timer applies. Log: C:\l1l2-nic.log
-cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
-HOST=win-01
-TICKET="INC-2002 (win-01): \"win-01 dropped off the Illumio Console this morning and came back by itself. We can't see why. Did the VEN fail?\""
-NEEDS="win-01 paired"
-do_start() {
-  online $HOST || fail "pair win-01 first"
-  on_win $HOST << 'PS'
-$cmd = 'Start-Sleep 5; Add-Content C:\l1l2-nic.log "off $(Get-Date)"; Disable-NetAdapter -Name Ethernet -Confirm:$false; Start-Sleep 600; Enable-NetAdapter -Name Ethernet -Confirm:$false; Add-Content C:\l1l2-nic.log "on $(Get-Date)"'
-$enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
-$a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -EncodedCommand $enc"
-Register-ScheduledTask -TaskName l1l2-nic -Action $a -User SYSTEM -RunLevel Highest -Force | Out-Null
-Start-ScheduledTask -TaskName l1l2-nic
-'started'
-PS
-}
-do_check() {
-  online $HOST || fail "win-01 is not back online yet - it reconnects up to about 15 minutes after the ticket started"
-  pass "win-01 is back online"
-}
-do_reset() { on_win $HOST <<< 'Enable-NetAdapter -Name Ethernet -Confirm:$false; Unregister-ScheduledTask -TaskName l1l2-nic -Confirm:$false -ErrorAction SilentlyContinue; "reset"'; }
-SCEOF
-
 # T3 certificate / clock skew (V1 T4). The VEN keeps its open TLS connection
 # and the certificate is only checked on a NEW one: cut its connections to the
 # PCE (ss -K, no VEN stop, so no goodbye) so it reconnects at once and logs
@@ -475,7 +562,7 @@ SCEOF
 cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
 HOST=lnx-01
 TICKET="INC-2003 (lnx-01): \"lnx-01 was restored from an old snapshot this morning and now the VEN can't connect.\""
-NEEDS="lnx-01 paired, INC-2001 fixed"
+NEEDS="lnx-01 paired, INC-2002 fixed"
 do_start() {
   online $HOST || fail "pair lnx-01 first"
   on_lnx $HOST <<< "P=$PCE_HOST"'
@@ -496,7 +583,7 @@ SCEOF
 # T4 VEN services stopped and disabled (V1 T5)
 cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-2004 (lnx-01): \"Changes aren't reaching lnx-01 any more, and we think the VEN has stopped.\""
+TICKET="INC-2004 (lnx-01): \"Policy changes aren't reaching lnx-01 any more, and we think the VEN has stopped.\""
 NEEDS="lnx-01 paired, INC-2003 fixed"
 do_start() {
   online $HOST || fail "pair lnx-01 first"
@@ -510,41 +597,6 @@ do_check() {
 }
 do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
 SCEOF
-
-# T5 layered case (V1 T7), Day 2 final case. Three faults, met in the order the
-# pairing script hits them:
-#  1 VEN unpaired + uninstalled (unpair needs the PCE, so it runs first)
-#  2 blackhole routes to the PCE -> the pairing script can't download the VEN
-#  3 bind-utils removed + AppStream disabled -> the install can't resolve it
-#    (illumio-ven 25.2 on EL9 requires bind-utils by package name)
-cat > /usr/local/lib/l1l2/T5.sh << 'SCEOF'
-HOST=lnx-01
-TICKET="INC-2005 (lnx-01): \"lnx-01 has vanished from the Illumio Console. Our admin ran the pairing script again and it fails. We need it back today.\""
-NEEDS="lnx-01 paired, INC-2001 to INC-2004 fixed"
-REPO=/etc/yum.repos.d/rocky.repo
-do_start() {
-  online $HOST || fail "lnx-01 must be paired and online first (fix the other lnx-01 tickets)"
-  on_lnx $HOST <<< "P=$PCE_HOST; R=$REPO"'
-timeout 300 /opt/illumio_ven/illumio-ven-ctl unpair saved >/dev/null 2>&1
-rpm -q illumio-ven >/dev/null 2>&1 && rpm -e illumio-ven >/dev/null 2>&1
-if rpm -q illumio-ven >/dev/null 2>&1; then echo "NOT BROKEN - the VEN is still installed"; exit 2; fi
-rm -f /opt/illumio_ven_data/reports/illumio-agent-report.tgz
-dnf -y -q remove bind-utils >/dev/null 2>&1
-sed -i "/^\[appstream\]/,/^\[/ s/^enabled=1/enabled=0/" $R
-for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
-echo started'
-}
-do_check() {
-  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "lnx-01 still has blackhole routes"
-  on_lnx $HOST <<< "dnf -q repolist --enabled 2>/dev/null | grep -qw appstream" || fail "a package repository lnx-01 needs is still disabled"
-  on_lnx $HOST <<< "rpm -q bind-utils >/dev/null" || fail "lnx-01 is still missing a package the VEN needs"
-  online $HOST || fail "lnx-01 is not paired and online yet - run the Support-Lab pairing script again"
-  # T5's start deletes any older report, so one that exists now was made for this case
-  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "lnx-01 is back, but there is no support report for your evidence package yet (illumio-ven-ctl gen-supportreport -y)"
-  pass "lnx-01 reaches the PCE, has its packages, is paired and online, and a support report is ready"
-}
-do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; sed -i '/^\[appstream\]/,/^\[/ s/^enabled=0/enabled=1/' $REPO; dnf -y -q install bind-utils >/dev/null 2>&1; echo 'reset - now re-pair lnx-01 with the Support-Lab pairing script'"; }
-SCEOF
 chmod 600 /usr/local/lib/l1l2/*.sh
 
 cat > /usr/local/bin/scenario << 'SCENEOF'
@@ -556,10 +608,10 @@ case "$1" in
   list|"")
     echo "Support tickets (run: scenario start <name>, then scenario check <name>)"
     show() { ( . "$LIB/$1.sh"; printf '  %-8s %s\n           [needs: %s]\n\n' "$1" "$TICKET" "$NEEDS" ); }
-    echo; echo "Day 1 (L1)"; echo
+    echo; echo "Day 1 (L1) - VEN Troubleshooting & Tampering"; echo
     show install
-    echo "Day 2 (L2) - pair both VMs first, then in this order"; echo
-    for t in T1 T2 T3 T4 T5; do show $t; done ;;
+    echo "Day 2 (L2) - T1 in PLAN Sprint 1, then T2-T4 in Logs & Support Reports"; echo
+    for t in T1 T2 T3 T4; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
@@ -601,11 +653,11 @@ def passed(name):
     return next((t for t, rc in hist.get(('check', name), []) if rc == '0'), None)
 
 hm = lambda t: t[11:16] + ' UTC'
-runs = hist.get(('check', 'setup'), [])
-out('check-setup: %s' % ('PASSED ' + hm(passed('setup')) if passed('setup') else 'run %d times, not passed' % len(runs) if runs else 'not run'))
+runs = hist.get(('check', 'baseline'), [])
+out('check-baseline: %s' % ('PASSED ' + hm(passed('baseline')) if passed('baseline') else 'run %d times, not passed' % len(runs) if runs else 'not run'))
 
 closed = 0
-TICKETS = [('install', 'INC-1001')] + [('T%d' % i, 'INC-200%d' % i) for i in range(1, 6)]
+TICKETS = [('install', 'INC-1001')] + [('T%d' % i, 'INC-200%d' % i) for i in range(1, 5)]
 for name, inc in TICKETS:
     starts = [t for t, rc in hist.get(('start', name), []) if rc == '0']
     checks = hist.get(('check', name), [])
@@ -705,7 +757,7 @@ else
   rm -f /root/.close-lab-confirmed
   echo
   echo "Cancelled - your lab is still running. Click Overview at the top of the"
-  echo "screen to go back to Illumio L1/L2 Lab."
+  echo "screen to go back to your lab."
 fi
 CLOSEEOF
 chmod +x /usr/local/bin/close-lab
@@ -759,7 +811,7 @@ for i in range(90):
 else:
     print("WARNING: Crystal import did not look complete after 30 min - continuing anyway", flush=True)
 
-# V1 names, kept harmless: V2 creates no policy of its own.
+# Never touch the learner's own policy or the lab's ruleset.
 KEEP = ("Support-Lab-Policy", "Instruqt Lab Access")
 
 def policies(version):
@@ -800,6 +852,17 @@ for wait in (300, 300):
 print(time.strftime("%H:%M:%S"), "CHECK-OK: simulated-policies-off" if ok else
       "CHECK-FAIL: simulated-policies-off - some are still live", flush=True)
 print("Disable all rulesets done", flush=True)
+
+# Only now add the lab's own ruleset ("Instruqt Lab Access", TCP 15778-15779
+# for the terminal tabs) - created any earlier, disable_all() would switch
+# it off. Retried: a new org can refuse writes for a while.
+for i in range(20):
+    if subprocess.run(["/usr/local/bin/l1l2-api", "lab-access"]).returncode == 0:
+        print(time.strftime("%H:%M:%S"), "CHECK-OK: lab-access-ruleset", flush=True)
+        break
+    time.sleep(30)
+else:
+    print(time.strftime("%H:%M:%S"), "CHECK-FAIL: lab-access-ruleset - run: l1l2-api lab-access", flush=True)
 DISABLEEOF
 chmod +x /usr/local/bin/disable-all-rulesets
 

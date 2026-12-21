@@ -7,7 +7,7 @@
 # typed YES, so an accidental click can't end the session.
 
 if [ ! -f /root/.close-lab-confirmed ]; then
-  fail-message "Your lab is still running. To end it, type close-lab in the CloudCLI tab, confirm with YES, then click Check again. Not finished? Click Overview at the top and re-open Illumio L1/L2 Lab."
+  fail-message "Your lab is still running. To end it, type close-lab in the CloudCLI tab, confirm with YES, then click Check again. Not finished? Click Overview at the top and re-open the lab you were working on."
   exit 1
 fi
 
