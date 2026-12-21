@@ -155,16 +155,13 @@ Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, 
 
 - Rule type: **Deny Rule** (it opens on **Override Deny Rule**: change it)
 - Choose **Intra-Scope Rule**
-- Source: IP list **Any (0.0.0.0/0 and ::/0)** and **All Workloads**
+- Source: IP list **Any (0.0.0.0/0 and ::/0)**
 - Destination: **All Workloads**
 - Services: **Telnet**, **NetBIOS**, **VNC**
 - **Save**
 
-**Split the rule into two:**
+**Duplicate and reverse it:**
 
-- **Edit** the rule
-- Remove **All Workloads** from the **Source**
-- **Save**
 - **Edit → Duplicate**
 - **Save**
 - **Reverse** the new rule

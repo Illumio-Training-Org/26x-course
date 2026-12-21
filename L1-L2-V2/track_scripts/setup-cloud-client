@@ -388,7 +388,7 @@ if not rs:
 elif not rs[0].get('deny_rules'):
     fails.append('Support-Lab-Policy has no provisioned Deny Rule')
 else:
-    # Two Deny Rules (the split): IP list -> All Workloads, and the reverse.
+    # Two Deny Rules: IP list Any -> All Workloads, and its reversed duplicate.
     # Both must cover Telnet (23), NetBIOS (137-139) and VNC (5900). Anything
     # this can't read (unknown service) is accepted, never failed.
     key = lambda h: (h or '').rstrip('/').split('/')[-1]
@@ -425,8 +425,6 @@ else:
         fails.append('the Deny Rules in Support-Lab-Policy are disabled')
     if deny and not inbound:
         fails.append('missing Deny Rule: Source IP list Any, Destination All Workloads')
-    if inbound and all(ams(x.get('consumers')) for x in inbound):
-        fails.append('split the rule: remove All Workloads from the Source of the Any -> All Workloads rule')
     if deny and not outbound:
         fails.append('missing reversed Deny Rule: Source All Workloads, Destination IP list Any (Duplicate, then Reverse)')
     for name, ports in (('Telnet (TCP 23)', [23]), ('NetBIOS (137-139)', [137, 138, 139]), ('VNC (TCP 5900)', [5900])):
