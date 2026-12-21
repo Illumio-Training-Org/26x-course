@@ -354,7 +354,10 @@ Compare the times.
 
 ---
 
-### Evidence collection: a failed install (CASE)
+📘 Day 1 - Evidence Collection (CASE)
+==========
+
+### A failed install
 
 **1) Start the ticket** in the **CloudCLI** tab:
 
@@ -430,7 +433,7 @@ E - Escalate: No. Fixed. Ask the customer who added the exclude.
 
 ---
 
-### Evidence collection: Policy Check and a HAR file
+### Policy Check and a HAR file
 
 For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
 

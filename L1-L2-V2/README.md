@@ -8,16 +8,17 @@ the lab text is kept to the steps.
 
 ## Lab layout
 
-Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page with a section per block, and
+Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page with a section per block (Evidence Collection split out of VEN Troubleshooting, Nathan 12-21), and
 **Close Lab**. The sections:
 
 | # | Section | What learners do | Ticket |
 |---|---|---|---|
 | 1 | Day 1 - PLAN Sprint 1 | Pair Web + DB, labels, `Support-Lab-Policy` Deny Rule (Any → Role db, RDP), Selective, RDP test, `check-baseline`, Map | |
 | 2 | Day 1 - Onboarding: Workloads & VEN States | VEN requirements, managed vs unmanaged, choosing a mode, suspend/unsuspend, offline timer, heartbeats | |
-| 3 | Day 1 - VEN Troubleshooting & Tampering | VEN CLI checks, support report, nft tamper; failed install worked through CASE; Policy Check + HAR file | INC-1001 `install` |
-| 4 | Day 2 - PLAN Sprint 1 | Rebuild + `check-baseline`, `--help` / `check-env`, wrong labels on win-01, Full on win-01 (TCP 22 blocked), back to Selective | INC-2001 `T1` |
-| 5 | Day 2 - Logs & Support Reports | Logs + report warm-up, DNS exercise on win-01, port 443, clock/certificate, stopped VEN | INC-2002..2004 `T2`-`T4` |
+| 3 | Day 1 - VEN Troubleshooting & Tampering | VEN CLI checks, support report, nft tamper | |
+| 4 | Day 1 - Evidence Collection (CASE) | Failed install worked through CASE; Policy Check + HAR file | INC-1001 `install` |
+| 5 | Day 2 - PLAN Sprint 1 | Rebuild + `check-baseline`, `--help` / `check-env`, wrong labels on win-01, Full on win-01 (TCP 22 blocked), back to Selective | INC-2001 `T1` |
+| 6 | Day 2 - Logs & Support Reports | Logs + report warm-up, DNS exercise on win-01, port 443, clock/certificate, stopped VEN | INC-2002..2004 `T2`-`T4` |
 
 Day 2 runs on a fresh lab: learners scroll down to Day 2 - PLAN Sprint 1. **Close Lab** (2nd challenge) = `close-lab`, YES, Check.
 
