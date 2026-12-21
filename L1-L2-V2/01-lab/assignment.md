@@ -67,9 +67,6 @@ difficulty: ""
 timelimit: 0
 enhanced_loading: null
 ---
-> [!NOTE]
-> **Day 2?** Day 2 starts on a new lab: scroll down to **📗 Day 2 - PLAN Sprint 1**.
-
 🔑 Console
 ==========
 
@@ -82,10 +79,6 @@ If the link doesn't open, copy this into a new browser tab:
 ```
 [[ Instruqt-Var key="MAGICURL" hostname="cloud-client" ]]
 ```
-
-**Your PCE** is `partner100.illum.io`. **Your workloads** are **lnx-01** (Web) and **win-01** (DB). The other workloads in the Console are simulated.
-
-**Lab tips:** **▶ run** buttons run in the tab that's open. In the **win-01** tab, use **Esc** or **Backspace**, not **Ctrl+C** (it adds `╚` characters). Keep your notes in a document on your own computer: the lab is deleted at the end of the day.
 
 ---
 
