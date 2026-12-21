@@ -206,24 +206,6 @@ check-baseline
 
 ---
 
-**8) Analyse on the Map**
-
-> [!NOTE]
-> Traffic takes **15-30 minutes** after pairing to appear. If the Map is empty, carry on with the next section and come back.
-
-**Explore → Map**:
-
-1. Set **Destination** to Application `ordering`, then click **Run**.
-2. Double-click **iah → Production → ordering** until you reach **Web** and **db**.
-3. Click the **Web → db** line and open its **Traffic** tab:
-
-- **TCP 22**: lnx-01 connecting to win-01 every 30 s. Allowed.
-- **TCP 5900**: lnx-01 trying VNC every minute. **Denied** by your Deny Rules.
-
-Compare the **Draft** and **Reported** Policy Decision columns, and click **Run** again after a few minutes.
-
----
-
 📘 L1 - Onboarding: Workloads & VEN States
 ==========
 
