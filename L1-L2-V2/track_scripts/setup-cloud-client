@@ -197,7 +197,7 @@ date
 #   lab-progress  progress summary for the track log (peer review)
 # The fault details live in /usr/local/lib/l1l2/ (root only). They are
 # not secret - the learner is root here - just not shown in the lab text,
-# so the Day 2 tickets have to be diagnosed, not read.
+# so the L2 tickets have to be diagnosed, not read.
 mkdir -p /usr/local/lib/l1l2 /root/.l1l2-state
 chmod 700 /usr/local/lib/l1l2 /root/.l1l2-state
 
@@ -350,7 +350,7 @@ chmod 755 /usr/local/bin/l1l2-api
 cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 [ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
-# PLAN Sprint 1 (Day 1 and Day 2): lnx-01 (Web) + win-01 (db) paired with the
+# PLAN Sprint 1 (L1 and L2): lnx-01 (Web) + win-01 (db) paired with the
 # right labels, both Selective or Full, and a provisioned Support-Lab-Policy
 # with two Deny Rules: IP list Any -> All Workloads and All Workloads -> Any,
 # both for Telnet, NetBIOS and VNC.
@@ -490,12 +490,12 @@ COMMONEOF
 # in brackets): install (install, now unpairs lnx-01 first, as V1 T7 did),
 # T1 (T1, moved to win-01), T2 (T2), T3 (T4), T4 (T5), all lnx-01 unless noted.
 
-# Day 1 lab 3: the VEN install fails (missing required library). lnx-01 is
+# L1 Evidence Collection (CASE): the VEN install fails (missing required library). lnx-01 is
 # paired by then (PLAN Sprint 1), so the VEN is unpaired and removed first.
 cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
 HOST=lnx-01
 TICKET="INC-1001 (lnx-01): \"Our admin re-installed the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
-NEEDS="Day 1 lab 3"
+NEEDS="L1 - Evidence Collection (CASE)"
 # Fault: the VEN rpm needs libnfnetlink.so.0 (rpm -qR illumio-ven, VEN 25.2 on
 # Rocky 9). Remove it, and exclude it in dnf.conf so the pairing script's
 # 'dnf localinstall' can't fetch it again.
@@ -522,13 +522,13 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair lnx-01 with the Support-Web pairing script'"; }
 SCEOF
 
-# T1 incorrect labels on win-01 (Day 2 PLAN Sprint 1, "troubleshooting
+# T1 incorrect labels on win-01 (L2 PLAN Sprint 1, "troubleshooting
 # incorrect label"). Role db -> Web and Env Production -> Development, so the
 # Deny Rule (Destination Role db) no longer matches win-01: RDP gets through.
 cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
 HOST=win-01
 TICKET="INC-2001 (win-01): \"RDP to our database server win-01 is getting through again. Nobody changed the policy.\""
-NEEDS="Day 2 PLAN Sprint 1 built (check-baseline PASS)"
+NEEDS="L2 - PLAN Sprint 1 built (check-baseline PASS)"
 do_start() {
   l1l2-api save-labels $HOST $STATE/T1.json || fail "pair win-01 first"
   l1l2-api set-label $HOST role Web && l1l2-api set-label $HOST env Development && echo started
@@ -618,9 +618,9 @@ case "$1" in
   list|"")
     echo "Support tickets (run: scenario start <name>, then scenario check <name>)"
     show() { ( . "$LIB/$1.sh"; printf '  %-8s %s\n           [needs: %s]\n\n' "$1" "$TICKET" "$NEEDS" ); }
-    echo; echo "Day 1 (L1) - VEN Troubleshooting & Tampering"; echo
+    echo; echo "L1 - Evidence Collection (CASE)"; echo
     show install
-    echo "Day 2 (L2) - T1 in PLAN Sprint 1, then T2-T4 in Logs & Support Reports"; echo
+    echo "L2 - T1 in PLAN Sprint 1, then T2-T4 in Logs & Support Reports"; echo
     for t in T1 T2 T3 T4; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }

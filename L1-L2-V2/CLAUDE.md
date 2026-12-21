@@ -28,7 +28,7 @@ Day 1 = L1, Day 2 = L2. Later the same day:
   **Block** column: Day 1 PLAN Sprint 1 / Onboarding: Workloads & VEN States / VEN Troubleshooting &
   Tampering; Day 2 PLAN Sprint 1 / Logs & Support Reports.
 - **ONE challenge with sections (Nathan, 2026-12-21, later):** `01-lab` "Illumio L1/L2 Lab" holds all five
-  blocks as sections (📘 Day 1 - ..., 📗 Day 2 - ...), then `02-close-lab`. NOT one challenge per block.
+  blocks as sections (📘 L1 - ..., 📗 L2 - ...), then `02-close-lab`. NOT one challenge per block.
 - **Minimal explanation:** concepts are taught in the slides. Lab text = steps only.
 - **Policy:** "remove the datacenter stuff" = no Troubleshooting - Datacenter Policy lab. PLAN Sprint 1
   KEEPS the Deny policy + Selective + RDP test (Day 2 adds Full and the wrong-label ticket).

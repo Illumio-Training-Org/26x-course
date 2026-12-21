@@ -3,8 +3,8 @@ slug: lab
 id: nnlehw0w7rbh
 type: challenge
 title: Illumio L1/L2 Lab
-teaser: 'Day 1 (L1) and Day 2 (L2) labs: PLAN Sprint 1, Onboarding, VEN Troubleshooting
-  & Tampering, Logs & Support Reports'
+teaser: 'L1 and L2 labs: PLAN Sprint 1, Onboarding, VEN Troubleshooting & Tampering,
+  Logs & Support Reports'
 notes:
 - type: text
   contents: |-
@@ -23,13 +23,13 @@ notes:
     <div class="splash-wrap">
       <img class="splash-logo" src="../assets/illumio-logo-splash.png" alt="Illumio" />
       <h1>Illumio Support Readiness for Partners - L1/L2</h1>
-      <p>Day 1 - L1:</p>
+      <p>L1:</p>
       <ul>
         <li>PLAN Sprint 1</li>
         <li>Onboarding: Workloads &amp; VEN States</li>
         <li>VEN Troubleshooting &amp; Tampering</li>
       </ul>
-      <p>Day 2 - L2:</p>
+      <p>L2:</p>
       <ul>
         <li>PLAN Sprint 1</li>
         <li>Logs &amp; Support Reports</li>
@@ -82,7 +82,7 @@ If the link doesn't open, copy this into a new browser tab:
 
 ---
 
-📘 Day 1 - PLAN Sprint 1
+📘 L1 - PLAN Sprint 1
 ==========
 
 **1) Pair lnx-01 (Web)**
@@ -184,7 +184,7 @@ Compare the **Draft** and **Reported** Policy Decision columns, and click **Run*
 
 ---
 
-📘 Day 1 - Onboarding: Workloads & VEN States
+📘 L1 - Onboarding: Workloads & VEN States
 ==========
 
 **1) VEN deployment requirements**
@@ -279,7 +279,7 @@ Compare its **Last Successful HB** with **Last Heartbeat Received** on lnx-01's 
 
 ---
 
-📘 Day 1 - VEN Troubleshooting & Tampering
+📘 L1 - VEN Troubleshooting & Tampering
 ==========
 
 **1) Basic checks from the command line**
@@ -363,7 +363,7 @@ Compare the times.
 
 ---
 
-📘 Day 1 - Evidence Collection (CASE)
+📘 L1 - Evidence Collection (CASE)
 ==========
 
 ### A failed install
@@ -476,16 +476,16 @@ Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint
 
 ---
 
-**Day 1 complete.** Save your notes. Day 2 starts on a new lab: when your instructor says so, click **Next** to reach **Close Lab**.
+**L1 complete.** Save your notes. L2 starts on a new lab: when your instructor says so, click **Next** to reach **Close Lab**.
 
 ---
 
-📗 Day 2 - PLAN Sprint 1
+📗 L2 - PLAN Sprint 1
 ==========
 
 **1) Rebuild the baseline**
 
-Today's lab is new. Repeat **Day 1 - PLAN Sprint 1** (above), steps 1 to 4:
+Today's lab is new. Repeat **L1 - PLAN Sprint 1** (above), steps 1 to 4:
 
 - Pairing profiles `Support-Web` (lnx-01, Visibility Only) and `Support-DB` (win-01, Idle, then Visibility Only), with the same labels
 - `Support-Lab-Policy`: Deny Rule, Source IP list **Any**, Destination Role `db`, Service `rdp`, provisioned
@@ -529,7 +529,7 @@ scenario start T1
 **Your task:** prove the customer is right, find why, fix it.
 
 **Clues** (use as few as you can):
-1. Test RDP from **lnx-01**, as in Day 1.
+1. Test RDP from **lnx-01**, as in L1.
 2. **Settings → Troubleshoot → Policy Check**, lnx-01 → win-01, `3389 TCP`. Does the Deny Rule still match?
 3. The Deny Rule's Destination is Role `db`. What are win-01's labels now?
 
@@ -602,7 +602,7 @@ tail -5 /var/log/app-check.log
 
 ---
 
-📗 Day 2 - Logs & Support Reports
+📗 L2 - Logs & Support Reports
 ==========
 
 **How the tickets work.** `scenario start <name>` breaks something; `scenario check <name>` tells you if it's fixed. Use the **Clues** first, the **Walkthrough** if you're stuck. Write each ticket up with **CASE** in your notes.
@@ -842,7 +842,7 @@ For each ticket, your notes should have: the customer's words, the evidence (com
 
 ---
 
-**Day 2 complete.** Save your notes. When your instructor says so, click **Next** to reach **Close Lab**.
+**L2 complete.** Save your notes. When your instructor says so, click **Next** to reach **Close Lab**.
 
 ---
 
