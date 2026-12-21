@@ -299,8 +299,19 @@ Compare its **Last Successful HB** with **Last Heartbeat Received** on lnx-01's 
 In the **Linux** tab:
 
 ```run
+/opt/illumio_ven/illumio-ven-ctl help
+```
+
+```run
 /opt/illumio_ven/illumio-ven-ctl version
+```
+
+```run
 /opt/illumio_ven/illumio-ven-ctl status
+```
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status -v
 ```
 
 ```run
@@ -311,6 +322,22 @@ In the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
 
+```run
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+Port 443 to the PCE:
+
+```run
+timeout 5 bash -c '</dev/tcp/partner100.illum.io/443' && echo "Open" || echo "Closed"
+```
+
+Certificate check:
+
+```run
+openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
+```
+
 In the **Windows** tab:
 
 ```run
@@ -319,6 +346,18 @@ In the **Windows** tab:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' connectivity-test -v
+```
+
+Port 443 to the PCE:
+
+```run
+Test-NetConnection -ComputerName partner100.illum.io -Port 443
+```
+
+Certificate check:
+
+```run
+curl.exe -vkI https://partner100.illum.io
 ```
 
 > [!NOTE]
