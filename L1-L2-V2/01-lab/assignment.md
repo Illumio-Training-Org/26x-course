@@ -258,20 +258,6 @@ Which mode would you choose for each of these? Discuss with your instructor:
 
 Open **lnx-01** in **Workloads**. Find **Connectivity**, **Policy Sync** and **Last Heartbeat Received**.
 
-Now suspend its VEN. In the **Linux** tab:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl suspend
-```
-
-Refresh lnx-01's page: **Policy Sync** shows **Suspended**, **Connectivity** stays **Online**. In **Settings → Troubleshoot → Events** (click **Run**), find the suspend event.
-
-Restore it:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl unsuspend
-```
-
 ---
 
 **5) Heartbeats and going Offline**
