@@ -26,7 +26,9 @@ Day 1 = L1, Day 2 = L2. Later the same day:
 - **Keep Crystal.** **HAR files in L1.** Policy Check is fine.
 - **Match the Structure sheet ("L1 L2" tab):** 3 labs on Day 1 and 2 on Day 2, named from the
   **Block** column: Day 1 PLAN Sprint 1 / Onboarding: Workloads & VEN States / VEN Troubleshooting &
-  Tampering; Day 2 PLAN Sprint 1 / Logs & Support Reports. One Instruqt challenge each.
+  Tampering; Day 2 PLAN Sprint 1 / Logs & Support Reports.
+- **ONE challenge with sections (Nathan, 2026-12-21, later):** `01-lab` "Illumio L1/L2 Lab" holds all five
+  blocks as sections (📘 Day 1 - ..., 📗 Day 2 - ...), then `02-close-lab`. NOT one challenge per block.
 - **Minimal explanation:** concepts are taught in the slides. Lab text = steps only.
 - **Policy:** "remove the datacenter stuff" = no Troubleshooting - Datacenter Policy lab. PLAN Sprint 1
   KEEPS the Deny policy + Selective + RDP test (Day 2 adds Full and the wrong-label ticket).
