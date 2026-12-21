@@ -1,0 +1,8 @@
+#!/bin/bash
+# lnx-01 = the Linux workload. Starts clean: Day 1 Part 3's install fault and
+# the Day 2 tickets are applied later from CloudCLI with `scenario start ...`.
+# Adds the troubleshooting tools the lab text uses (getent/dig, nc, openssl).
+set -x
+dnf -y -q install bind-utils nmap-ncat openssl >/dev/null 2>&1 || true
+rpm -q bind-utils nmap-ncat openssl >/dev/null && echo "CHECK-OK: lnx-01 tools installed" || echo "CHECK-FAIL: lnx-01 tools missing"
+echo "lnx-01 setup done"

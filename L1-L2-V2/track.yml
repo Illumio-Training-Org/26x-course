@@ -1,0 +1,32 @@
+slug: 26x-l1-l2-v2
+title: '! 26.x L1-L2 V2'
+description: |-
+  Lab Name: Illumio Support Readiness for Partners (L1/L2) - V2
+
+  Outcome:
+  In this lab you will successfully pair Illumio VENs on Linux and Windows,
+  check that they are healthy, and troubleshoot the most common VEN problems
+  using CASE. No previous Illumio training is needed.
+
+  This lab provides access to:
+
+  - The Illumio Console (unified Console, magic link)
+  - Two VMs: lnx-01 (Rocky Linux 9) and win-01 (Windows Server)
+  - A CloudCLI terminal with the lab's ticket and check commands
+icon: ./assets/logo.png
+tags:
+- ilt
+owner: illumio-training
+developers:
+- nathan.mitchell@illumio.com
+show_timer: true
+idle_timeout: 21600
+timelimit: 21600
+lab_config:
+  sidebar_enabled: true
+  feedback_recap_enabled: true
+  feedback_tab_enabled: false
+  loadingMessages: true
+  override_challenge_layout: false
+  hideStopButton: false
+enhanced_loading: false
