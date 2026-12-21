@@ -1,4 +1,5 @@
 slug: 26x-l1-l2-v2
+id: 8shiw5fxw5rl
 title: '! 26.x L1-L2 V2'
 description: |-
   Lab Name: Illumio Support Readiness for Partners (L1/L2) - V2
@@ -29,4 +30,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
+checksum: "17929397975817455023"
 enhanced_loading: false

@@ -1,5 +1,6 @@
 ---
 slug: lab
+id: pvzywlkvvvbf
 type: challenge
 title: Illumio L1/L2 Lab
 teaser: Pair Illumio VENs on Linux and Windows, check they are healthy, then troubleshoot
@@ -39,19 +40,23 @@ notes:
 - type: video
   url: https://www.youtube.com/embed/_QALLe3DJpk
 tabs:
-- title: Illumio
+- id: du4kujiv1dn9
+  title: Illumio
   type: service
   hostname: cloud-client
   path: /
   port: 80
-- title: lnx-01
+- id: yyyee8huo0w5
+  title: lnx-01
   type: terminal
   hostname: lnx-01
   cmd: bash
-- title: win-01
+- id: 0x4cfpagfqt5
+  title: win-01
   type: terminal
   hostname: win-01
-- title: CloudCLI
+- id: x18psdqi4dpu
+  title: CloudCLI
   type: terminal
   hostname: cloud-client
   cmd: bash

@@ -1,10 +1,12 @@
 ---
 slug: close-lab
+id: nupxixytoid1
 type: challenge
 title: Close Lab
 teaser: Read this before ending your session
 tabs:
-- title: CloudCLI
+- id: 1ymt9lul9ulc
+  title: CloudCLI
   type: terminal
   hostname: cloud-client
   cmd: bash
