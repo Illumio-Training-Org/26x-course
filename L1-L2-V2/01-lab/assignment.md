@@ -89,7 +89,7 @@ Onboard the Linux and Windows VMs.
 
 **1) Create a Pairing Profile**
 
-**Servers & Endpoints → Pairing Profiles → Add**:
+**Servers and Endpoints → Pairing Profiles → Add**:
 
 - Name: `iah | Production | ordering`
 - Enforcement: **Idle**
@@ -117,7 +117,7 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 **4) Add the Roles**
 
-**Servers & Endpoints → Workloads**, open each workload, click **Edit**, set its **Role** and **Save**:
+**Servers and Endpoints → Workloads**, open each workload, click **Edit**, set its **Role** and **Save**:
 
 - **lnx-01**: Role `Web`
 - **win-01**: Role `db`
@@ -126,7 +126,7 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 **5) Check the workloads**
 
-**Servers & Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
+**Servers and Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
 
 Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
 
@@ -362,7 +362,7 @@ tail -30 /var/log/illumio_install.log
 
 **5) Support.**
 
-- Check the pairing profile: **Servers & Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
+- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
 - Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
 - Take two screenshots: the FAILED output, and the pairing script.
 - Find and fix the cause:
@@ -522,7 +522,7 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 **b)** **Policy Check** lnx-01 → win-01, `3389 TCP`: no Deny Rule matches any more.
 
-**c)** **Servers & Endpoints → Workloads → win-01**: Role **Web**, Environment **Development**. The rule targets Role `db` in Environment `Production`, so it no longer applies to win-01.
+**c)** **Servers and Endpoints → Workloads → win-01**: Role **Web**, Environment **Development**. The rule targets Role `db` in Environment `Production`, so it no longer applies to win-01.
 
 **d)** **Edit** win-01's labels back to Role `db` and Environment `Production`, **Save**. Wait for **Policy Sync** to show **Active**, then test RDP again: **BLOCKED**.
 
