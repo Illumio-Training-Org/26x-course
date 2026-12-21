@@ -95,7 +95,7 @@ Onboard the Linux and Windows VMs.
 - Enforcement: **Idle**
 - Node Type: Server VEN
 - Initial VEN Version: Current Default
-- Labels: Location `iah`, Environment `Production`, Application `ordering`. **`iah` is a new Location label:** create it in **Label Management → Labels → Add** (Type **Location**, Name `iah`) first.
+- Labels: Environment `Production`, Application `ordering`, and a **new** Location label `iah`: type `iah` in **Labels**, click **+ iah (New Label)** and choose **Location** as its type.
 - Uses Per Key: Unlimited Uses
 - Key Lifespan: 6 Hours
 
