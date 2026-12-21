@@ -96,12 +96,12 @@ Onboard the Linux and Windows VMs.
 - Node Type: Server VEN
 - Initial VEN Version: Current Default
 - Labels:
-  - Environment: `Production`
-  - Application: `ordering`
   - Location: `iah` (new label)
     - Type `iah` in **Labels**
     - Click **+ iah (New Label)**
     - Choose **Location** as its type
+  - Environment: `Production`
+  - Application: `ordering`
 - Uses Per Key: Unlimited Uses
 - Key Lifespan: 6 Hours
 
@@ -146,9 +146,10 @@ Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, 
 
 - Name: `Support-Lab-Policy`
 - Scope:
-  - Application: `ordering`
-  - Environment: `Production`
   - Location: `iah`
+  - Environment: `Production`
+  - Application: `ordering`
+- **Save**
 
 **Add Rule**:
 
