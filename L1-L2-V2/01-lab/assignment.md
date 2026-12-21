@@ -50,12 +50,12 @@ tabs:
   path: /
   port: 80
 - id: eij83az6s2a1
-  title: lnx-01
+  title: Linux
   type: terminal
   hostname: lnx-01
   cmd: bash
 - id: aceuabg3w2wi
-  title: win-01
+  title: Windows
   type: terminal
   hostname: win-01
 - id: smyzfq90yvpd
@@ -85,37 +85,45 @@ If the link doesn't open, copy this into a new browser tab:
 📘 L1 - PLAN Sprint 1
 ==========
 
-**1) Pair lnx-01 (Web)**
+Onboard the Linux and Windows VMs.
+
+**1) Create a Pairing Profile**
 
 **Servers & Endpoints → Pairing Profiles → Add**:
 
-- Name: `Support-Web`, Enforcement: **Visibility Only**, Node Type: Server VEN, Initial VEN Version: Current Default
-- Labels: Role `Web`, Application `support`, Environment `Production`, Location `lab`. Create any that don't exist yet in **Label Management → Labels → Add**.
-- Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
+- Name: `ordering | Production | db`
+- Enforcement: **Idle**
+- Node Type: Server VEN
+- Initial VEN Version: Current Default
+- Labels: `db`, `ordering`, `Production`, `iah`
+- Uses Per Key: Unlimited Uses
+- Key Lifespan: 6 Hours
 
-Copy the **Linux** pairing script and run it in the **lnx-01** tab.
-
----
-
-**2) Pair win-01 (DB)**
-
-**Servers & Endpoints → Pairing Profiles → Add**:
-
-- Name: `Support-DB`, Enforcement: **Idle**, Node Type: Server VEN, Initial VEN Version: Current Default
-- Labels: Role **`db`**, Application `support`, Environment `Production`, Location `lab`
-- Uses Per Key: Unlimited Uses, Key Lifespan: 6 Hours → **Save → Generate Key**
-
-Copy the **Windows** pairing script and run it in the **win-01** tab.
-
-Then set **win-01** to **Visibility Only**: **Servers & Endpoints → Workloads → win-01 → Edit**, Enforcement **Visibility Only**, **Save**.
-
-**Check:** **Servers & Endpoints → Workloads** (search `-01`): both **Online**, **Visibility Only**, with their profile's labels.
+**Save → Generate Key**
 
 ---
 
-**3) Create a Deny policy**
+**2) Pair the Windows workload**
 
-**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `support`, Environment `Production`, Location `lab`.
+Copy the **Windows** pairing script from the profile. Run it in the **Windows** tab. Check the VEN pairs in **Idle** with the profile's labels.
+
+---
+
+**3) Pair the Linux workload**
+
+Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab. Check the VEN pairs in **Idle** with the profile's labels.
+
+---
+
+**4) Check the workloads**
+
+**Servers & Endpoints → Workloads**, filter Name contains `-01`. Click each workload and review its **Summary**, **Processes**, **Rules**, **Denied Traffic** and **Ransomware Protection** tabs.
+
+---
+
+**5) Create a Deny policy**
+
+**Segmentation → All Policies → Add → Add from Scratch**. Name: `Support-Lab-Policy`, scope: Application `ordering`, Environment `Production`, Location `iah`.
 
 Click **Add Rule**. It opens with **Override Deny Rule** selected: change it to **Deny Rule**, then choose **Intra-Scope Rule**:
 
@@ -136,21 +144,21 @@ You now have two Deny Rules: **Any → All Workloads** and **All Workloads → A
 
 ---
 
-**4) Enforce: Selective**
+**6) Enforce: Selective**
 
-**a) Test VNC before enforcing.** In the **lnx-01** tab:
+**a) Test VNC before enforcing.** In the **Linux** tab:
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
 ```
 
-**OPEN**: the rules are provisioned, but the workloads are still in Visibility Only.
+**OPEN**: the rules are provisioned, but the workloads are still in Idle.
 
 **b) Move lnx-01 and win-01 to Selective.**
 
 **c) Wait** until win-01's **Policy Sync** goes from **Active (Syncing)** back to **Active** (a couple of minutes).
 
-**d) Test again** in the **lnx-01** tab:
+**d) Test again** in the **Linux** tab:
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
@@ -166,16 +174,16 @@ check-baseline
 
 ---
 
-**5) Analyse on the Map**
+**7) Analyse on the Map**
 
 > [!NOTE]
 > Traffic takes **15-30 minutes** after pairing to appear. If the Map is empty, carry on with the next section and come back.
 
 **Explore → Map**:
 
-1. Set **Destination** to Application `support`, then click **Run**.
-2. Double-click **lab → Production → support** until you reach **Web** and **db**.
-3. Click the **Web → db** line and open its **Traffic** tab:
+1. Set **Destination** to Application `ordering`, then click **Run**.
+2. Double-click **iah → Production → ordering → db** until you see **lnx-01** and **win-01**.
+3. Click the **lnx-01 → win-01** line and open its **Traffic** tab:
 
 - **TCP 22**: lnx-01's app checking its database every 30 s. Allowed.
 - **TCP 5900**: lnx-01 trying VNC every minute. **Denied** by your Deny Rules.
@@ -193,13 +201,13 @@ Compare the **Draft** and **Reported** Policy Decision columns, and click **Run*
 
 **b) Connection to the PCE.** The VEN must reach the PCE on **TCP 443**.
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 nc -zv -w 5 partner100.illum.io 443
 ```
 
-In the **win-01** tab:
+In the **Windows** tab:
 
 ```run
 Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
@@ -246,7 +254,7 @@ Which mode would you choose for each of these? Discuss with your instructor:
 
 Open **lnx-01** in **Workloads**. Find **Connectivity**, **Policy Sync** and **Last Heartbeat Received**.
 
-Now suspend its VEN. In the **lnx-01** tab:
+Now suspend its VEN. In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl suspend
@@ -269,7 +277,7 @@ Restore it:
 > [!IMPORTANT]
 > **5 minutes is a lab setting, to speed things up.** The default is **1 hour**. Always check the customer's Offline Timers before you trust **Online** / **Offline** in their Console.
 
-**b) Last heartbeat from the VEN's side.** In the **lnx-01** tab:
+**b) Last heartbeat from the VEN's side.** In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
@@ -284,7 +292,7 @@ Compare its **Last Successful HB** with **Last Heartbeat Received** on lnx-01's 
 
 **1) Basic checks from the command line**
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl version
@@ -299,7 +307,7 @@ In the **lnx-01** tab:
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
 
-In the **win-01** tab:
+In the **Windows** tab:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' status
@@ -316,7 +324,7 @@ In the **win-01** tab:
 
 **2) Generate a support report**
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
@@ -340,7 +348,7 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 
 **3) Tamper with the firewall**
 
-lnx-01 is in **Selective**. In the **lnx-01** tab, look at the rules, then flush them:
+lnx-01 is in **Selective**. In the **Linux** tab, look at the rules, then flush them:
 
 ```run
 nft list ruleset | head -40
@@ -376,7 +384,7 @@ scenario start install
 
 It unpairs lnx-01 and makes it behave like the customer's server (**INC-1001**).
 
-**2) Reproduce it.** Copy the **Linux** pairing script from `Support-Web` and run it in the **lnx-01** tab. It ends with `Illumio Package installation ...FAILED`.
+**2) Reproduce it.** Copy the **Linux** pairing script from `ordering | Production | db` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
 
 **3) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
 
@@ -392,7 +400,7 @@ tail -30 /var/log/illumio_install.log
 
 **5) Support.**
 
-- Check the pairing profile: **Servers & Endpoints → Pairing Profiles → Support-Web** (labels, enforcement, key uses and lifespan).
+- Check the pairing profile: **Servers & Endpoints → Pairing Profiles → ordering | Production | db** (labels, enforcement, key uses and lifespan).
 - Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
 - Take two screenshots: the FAILED output, and the pairing script.
 - Find and fix the cause:
@@ -426,7 +434,7 @@ scenario check install
 
 ```
 INC-1001 - lnx-01
-C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the Support-Web
+C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the ordering | Production | db
               pairing script: "Illumio Package installation ...FAILED".
 A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
 S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
@@ -438,7 +446,7 @@ E - Escalate: No. Fixed. Ask the customer who added the exclude.
 
 </details>
 
-**Finally:** lnx-01 re-paired in **Visibility Only**. Set it back to **Selective**.
+**Finally:** lnx-01 re-paired in **Idle**. Set it back to **Selective**.
 
 ---
 
@@ -501,7 +509,7 @@ check-baseline
 
 **2) The VEN command line**
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 cd /opt/illumio_ven/
@@ -542,7 +550,7 @@ scenario check T1
 <details>
 <summary><b>🔓 Walkthrough</b></summary>
 
-**a)** In the **lnx-01** tab (allow a couple of minutes after the ticket started):
+**a)** In the **Linux** tab (allow a couple of minutes after the ticket started):
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
@@ -569,7 +577,7 @@ timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP p
 
 **4) Enforce: Full (win-01)**
 
-**a)** In the **lnx-01** tab, test SSH to win-01 (lnx-01's app uses it every 30 s):
+**a)** In the **Linux** tab, test SSH to win-01 (lnx-01's app uses it every 30 s):
 
 ```run
 timeout 5 bash -c "</dev/tcp/win-01/22" && echo "SSH port OPEN" || echo "SSH port BLOCKED"
@@ -596,7 +604,7 @@ tail -5 /var/log/app-check.log
 **e)** Set **win-01** back to **Selective**.
 
 > [!NOTE]
-> If the **win-01** tab stops responding while win-01 is in Full, set win-01 to **Selective** and wait for the tab to come back.
+> If the **Windows** tab stops responding while win-01 is in Full, set win-01 to **Selective** and wait for the tab to come back.
 
 **Optional - the Map.** **Explore → Map**, Destination Role `db`, **Run**: look for the blocked TCP 22 flows from Web (15-30 minutes to appear).
 
@@ -613,7 +621,7 @@ tail -5 /var/log/app-check.log
 
 **1) Warm-up: logs and a support report (nothing is broken)**
 
-In the **lnx-01** tab.
+In the **Linux** tab.
 
 **a) Search the logs for errors and warnings:**
 
@@ -648,7 +656,7 @@ tar -xzOf /opt/illumio_ven_data/reports/illumio-agent-report.tgz --wildcards '*/
 
 **2) Exercise: DNS failure (win-01)**
 
-In the **win-01** tab.
+In the **Windows** tab.
 
 ```run
 $P = "partner100.illum.io"
@@ -704,7 +712,7 @@ scenario start T2
 <details>
 <summary><b>🔓 Walkthrough</b></summary>
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 getent hosts partner100.illum.io
@@ -810,7 +818,7 @@ lnx-01 may stay **Online** in the Console for about 15 minutes: don't wait for O
 <details>
 <summary><b>🔓 Walkthrough</b></summary>
 
-In the **lnx-01** tab:
+In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl status
@@ -856,7 +864,7 @@ For each ticket, your notes should have: the customer's words, the evidence (com
 vm-ssh-test
 ```
 
-If win-01 fails, run this in the **win-01** tab:
+If win-01 fails, run this in the **Windows** tab:
 
 ```run
 icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F
