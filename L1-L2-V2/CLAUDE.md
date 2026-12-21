@@ -6,6 +6,9 @@ Built 2026-12-21 from `../L1-L2` (V1, `! 26.x L1-L2`, id 3luowq2xlc4f, which sta
 Console paths in V2 are all taken from it.
 
 ## Rules (from Nathan)
+- **This is THE L1/L2 lab from 2026-12-21.** All edits and pushes happen here (track id 8shiw5fxw5rl).
+  `../L1-L2` (V1) is FROZEN: don't edit, push or commit it without Nathan's specific instruction.
+  Reading it for tested facts is fine.
 - Same rules as V1: OneDrive is READ-ONLY; edit here → `instruqt track push` → commit and push
   26x-course (skip .DS_Store); class is online (no pair work).
 - Ignore `! 26.x L1 & L2` (slug 26x-l1l2, id ww60zr7x2eiz, someone else's copy of V1).
