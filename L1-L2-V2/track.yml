@@ -1,8 +1,8 @@
 slug: 26x-l1-l2-v2
 id: 8shiw5fxw5rl
-title: '! 26.x L1-L2 V2'
+title: '! 26.x L1-L2'
 description: |-
-  Lab Name: Illumio Support Readiness for Partners (L1/L2) - V2
+  Lab Name: Illumio Support Readiness for Partners (L1/L2)
 
   Outcome:
   In this lab you will successfully pair Illumio VENs on Linux and Windows,
@@ -30,5 +30,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
-checksum: "6390389634404140382"
+checksum: "2885638605385101926"
 enhanced_loading: false
