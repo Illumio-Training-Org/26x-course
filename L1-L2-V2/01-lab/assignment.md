@@ -260,14 +260,9 @@ Open **lnx-01** in **Workloads**. Find **Connectivity**, **Policy Sync** and **L
 
 ---
 
-**5) Heartbeats and going Offline**
+**5) Last heartbeat**
 
-**a) Offline timer.** **Settings → Servers & Endpoints → Offline Timers → Server**. **Disconnect and Quarantine Timer** should be a **Custom timeout** of **5 minutes**. If it says 1 hour: **Edit → Disconnect and Quarantine Timer → Custom timeout → Wait Time `5` Minutes → Save**.
-
-> [!IMPORTANT]
-> **5 minutes is a lab setting, to speed things up.** The default is **1 hour**. Always check the customer's Offline Timers before you trust **Online** / **Offline** in their Console.
-
-**b) Last heartbeat from the VEN's side.** In the **Linux** tab:
+From the VEN's side, in the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
