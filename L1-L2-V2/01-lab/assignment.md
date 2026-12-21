@@ -219,6 +219,20 @@ In the **Windows** tab:
 Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
+Certificate check commands:
+
+Linux:
+
+```run
+openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
+```
+
+Windows:
+
+```run
+curl.exe -vkI https://partner100.illum.io
+```
+
 ---
 
 **2) Managed or unmanaged?**
@@ -305,12 +319,6 @@ In the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-Certificate check:
-
-```run
-openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
-```
-
 In the **Windows** tab:
 
 ```run
@@ -319,12 +327,6 @@ In the **Windows** tab:
 
 ```run
 & 'C:\Program Files\Illumio\illumio-ven-ctl.exe' connectivity-test -v
-```
-
-Certificate check:
-
-```run
-curl.exe -vkI https://partner100.illum.io
 ```
 
 > [!NOTE]
