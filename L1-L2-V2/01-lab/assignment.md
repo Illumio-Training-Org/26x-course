@@ -235,48 +235,13 @@ curl.exe -vkI https://partner100.illum.io
 
 ---
 
-**2) Managed or unmanaged?**
-
-**Servers & Endpoints → Workloads**. Find a **managed** workload (lnx-01) and an **unmanaged** one (no VEN).
-
-Discuss with your instructor where rules are programmed when the VEN is:
-
-- on both the source and the destination
-- only on the source
-- only on the destination
-
----
-
-**3) Enforcement modes**
-
-Tick **lnx-01** in **Workloads** and open the **Enforcement** menu above the list. **Just look, don't change it.**
-
-Which mode would you choose for each of these? Discuss with your instructor:
-
-1. A new customer wants to see their traffic before blocking anything.
-2. Block Telnet, NetBIOS and VNC, and allow everything else.
-3. Only allow the traffic the application needs.
-4. Install the VEN now, but leave the server's firewall exactly as it is.
-
-<details>
-<summary><b>Suggested answers</b></summary>
-
-1. Visibility Only
-2. Selective
-3. Full
-4. Idle
-
-</details>
-
----
-
-**4) Connectivity and Policy Sync states**
+**2) Connectivity and Policy Sync states**
 
 Open **lnx-01** in **Workloads**. Find **Connectivity**, **Policy Sync** and **Last Heartbeat Received**.
 
 ---
 
-**5) Last heartbeat**
+**3) Last heartbeat**
 
 From the VEN's side, in the **Linux** tab:
 
