@@ -136,8 +136,6 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
 
-Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, **Deny Rules**, **Compatibility Report**, **Blocked Traffic** and **Ransomware Protection**.
-
 ---
 
 **6) Create a Deny policy**
