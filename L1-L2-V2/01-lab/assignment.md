@@ -117,7 +117,11 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 **4) Check the workloads**
 
-**Servers & Endpoints → Workloads**, filter Name contains `-01`. Click each workload and review its **Summary**, **Processes**, **Rules**, **Denied Traffic** and **Ransomware Protection** tabs.
+**Servers & Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
+
+Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
+
+Click each workload and review its tabs: **Summary**, **Processes**, **Rules**, **Deny Rules**, **Compatibility Report**, **Blocked Traffic** and **Ransomware Protection**.
 
 ---
 
@@ -154,9 +158,9 @@ timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC p
 
 **OPEN**: the rules are provisioned, but the workloads are still in Idle.
 
-**b) Move lnx-01 and win-01 to Selective.**
+**b) Move both workloads, lnx-01 and win-01, to Selective.**
 
-**c) Wait** until win-01's **Policy Sync** goes from **Active (Syncing)** back to **Active** (a couple of minutes).
+**c) Wait** until the **Policy Sync** of both lnx-01 and win-01 goes from **Active (Syncing)** back to **Active** (a couple of minutes).
 
 **d) Test again** in the **Linux** tab:
 
@@ -185,7 +189,7 @@ check-baseline
 2. Double-click **iah → Production → ordering → db** until you see **lnx-01** and **win-01**.
 3. Click the **lnx-01 → win-01** line and open its **Traffic** tab:
 
-- **TCP 22**: lnx-01's app checking its database every 30 s. Allowed.
+- **TCP 22**: lnx-01 connecting to win-01 every 30 s. Allowed.
 - **TCP 5900**: lnx-01 trying VNC every minute. **Denied** by your Deny Rules.
 
 Compare the **Draft** and **Reported** Policy Decision columns, and click **Run** again after a few minutes.
