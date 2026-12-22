@@ -327,7 +327,7 @@ tail -n 5 /opt/illumio_ven_data/log/report.log
 ls -l /opt/illumio_ven_data/reports/
 ```
 
-Done when the log shows `Successfully created report` and `successfully sent report`, and `illumio-agent-report.tgz` is listed.
+Creation is complete when the log shows `Successfully created report` and `successfully sent report`, and `illumio-agent-report.tgz` is listed.
 
 Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles**.
 
