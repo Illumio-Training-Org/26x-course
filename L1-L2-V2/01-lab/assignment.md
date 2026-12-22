@@ -435,7 +435,7 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 📗 L2 - VEN Troubleshooting
 ==========
 
-**1) DNS issue (windows-vm)**
+### 1) DNS issue (windows-vm)
 
 **a) Test it while it works.** In the **Windows** tab:
 
@@ -497,7 +497,7 @@ scenario check dns
 
 ---
 
-**2) Network issue (linux-vm)**
+### 2) Network issue (linux-vm)
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -555,7 +555,7 @@ scenario check routes
 
 ---
 
-**3) Clock issue (linux-vm)**
+### 3) Clock issue (linux-vm)
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -616,7 +616,7 @@ scenario check clock
 
 ---
 
-**4) VEN stopped (linux-vm)**
+### 4) VEN stopped (linux-vm)
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -673,7 +673,7 @@ scenario check stopped
 
 ---
 
-**5) Console issue: Policy Check and a HAR file**
+### 5) Console issue: Policy Check and a HAR file
 
 For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
 
