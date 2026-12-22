@@ -325,8 +325,6 @@ Before you pair anything, in the **CloudCLI** tab:
 scenario start install
 ```
 
-It makes lnx-01 behave like the customer's server.
-
 ---
 
 **2) Create the pairing profile**
