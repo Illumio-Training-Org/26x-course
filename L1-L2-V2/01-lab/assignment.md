@@ -194,7 +194,7 @@ timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC p
 timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
 ```
 
-**BLOCKED**. Still OPEN? Wait a minute and try again.
+**BLOCKED**. Still OPEN? Please allow a few minutes for the policy to sync and then retry.
 
 **e) Check your work** in the **CloudCLI** tab:
 
