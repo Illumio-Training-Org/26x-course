@@ -432,7 +432,7 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 
 ---
 
-📗 L2 - Troubleshooting
+📗 L2 - VEN Troubleshooting
 ==========
 
 **1) DNS issue (windows-vm)**
