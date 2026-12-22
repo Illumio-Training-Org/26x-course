@@ -247,6 +247,8 @@ curl -v --connect-timeout 5 --max-time 5 telnet://partner100.illum.io:443
 openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
 ```
 
+Near the end of the output, `Verify return code: 0 (ok)` means the PCE's certificate is valid and trusted. The certificate chain above it shows `CN=partner100.illum.io`, issued by DigiCert.
+
 In the **Windows** tab:
 
 ```run
