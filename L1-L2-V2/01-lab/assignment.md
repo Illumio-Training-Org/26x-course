@@ -379,14 +379,8 @@ E - ESCALATE: No. Fixed. Ask the customer who added the exclude.
 
 linux-vm is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective. `check-baseline` must PASS.
 
----
-
-📗 L2 - Moved from Day 1
-==========
-
-**1) VEN deployment requirements**
-
-To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
+> [!NOTE]
+> To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
 
 ---
 
