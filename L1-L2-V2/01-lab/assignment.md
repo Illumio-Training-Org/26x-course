@@ -249,7 +249,7 @@ Check the certificate:
 curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
 ```
 
-`SSL certificate verify ok` followed by `HTTP/1.1 200 OK` means the PCE's certificate is trusted and the secure connection works.
+Note the line `SSL certificate verify ok`.
 
 In the **Windows** tab, check the port:
 
