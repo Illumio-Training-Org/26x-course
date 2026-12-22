@@ -233,7 +233,7 @@ Repeat this exercise for the **win-01** workload.
 
 **4) Connection and certificate checks**
 
-The VEN must reach the PCE on **TCP 443** and trust its certificate. These checks use tools built into each operating system.
+The VEN must reach the PCE on **TCP 443** and trust its certificate.
 
 In the **Linux** tab, check the port:
 
