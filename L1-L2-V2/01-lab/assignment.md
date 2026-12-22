@@ -400,7 +400,13 @@ linux-vm is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the wor
 📗 L2 - Moved from Day 1
 ==========
 
-**1) Certificate checks**
+**1) VEN deployment requirements**
+
+To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
+
+---
+
+**2) Certificate checks**
 
 The VEN must trust the PCE's certificate.
 
