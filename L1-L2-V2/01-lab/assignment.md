@@ -233,23 +233,25 @@ Repeat this exercise for the **win-01** workload.
 
 **4) Connection and certificate checks**
 
-The VEN must reach the PCE on **TCP 443**.
+The VEN must reach the PCE on **TCP 443** and trust its certificate. These checks use tools built into each operating system.
 
-In the **Linux** tab:
-
-```run
-curl -v --connect-timeout 5 --max-time 5 telnet://partner100.illum.io:443
-```
-
-`Connected to partner100.illum.io` means port 443 is open. The timeout message after it is normal.
+In the **Linux** tab, check the port:
 
 ```run
-openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
+timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "443 OPEN" || echo "443 BLOCKED"
 ```
 
-Near the end of the output, `Verify return code: 0 (ok)` means the PCE's certificate is valid and trusted.
+`443 OPEN` means port 443 is open.
 
-In the **Windows** tab:
+Check the certificate:
+
+```run
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
+```
+
+`SSL certificate verify ok` followed by `HTTP/1.1 200 OK` means the PCE's certificate is trusted and the secure connection works.
+
+In the **Windows** tab, check the port:
 
 ```run
 Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
@@ -257,11 +259,13 @@ Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,Tcp
 
 `TcpTestSucceeded : True` means port 443 is open.
 
+Check the certificate:
+
 ```run
-curl.exe -vI https://partner100.illum.io
+Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
 ```
 
-`schannel: SSL/TLS handshake complete` followed by `HTTP/1.1 200 OK` means Windows trusts the PCE's certificate and the secure connection works.
+`StatusCode 200` means Windows trusts the PCE's certificate and the secure connection works.
 
 ---
 
