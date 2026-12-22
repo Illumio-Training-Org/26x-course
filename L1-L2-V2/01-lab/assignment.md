@@ -123,7 +123,7 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 **4) Add the Roles**
 
-**Servers and Endpoints → Workloads**, open each workload, click **Edit**, set its **Role** and **Save**:
+**Servers and Endpoints → Workloads**. Select each workload individually (tick its box), click **Edit Labels** and add the following:
 
 - **lnx-01**: Role `Web`
 - **win-01**: Role `db`
