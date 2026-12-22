@@ -714,10 +714,6 @@ Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint
 
 ---
 
-**L2 complete.** Save your notes. When your instructor says so, click **Next** to reach **Close Lab**.
-
----
-
 🛠️ Advanced
 ===
 
