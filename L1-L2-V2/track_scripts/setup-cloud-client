@@ -353,7 +353,7 @@ cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 # PLAN Sprint (L1 and L2): lnx-01 + win-01 paired with the
 # profile's labels (ordering | Production | iah) plus Roles Web and db (either way round), both Selective or Full, and a provisioned Support-Lab-Policy
 # with two Deny Rules: IP list Any -> All Workloads and All Workloads -> Any,
-# both for Telnet, NetBIOS and VNC.
+# both for telnet, netbios and vnc.
 clear
 BASE="https://$AUTOACCOUNT_PCE_FQDN/api/v2/orgs/$AUTOACCOUNT_ORG_ID"
 AUTH=$(pce-auth)
@@ -395,7 +395,7 @@ elif not rs[0].get('deny_rules'):
     fails.append('Support-Lab-Policy has no provisioned Deny Rule')
 else:
     # Two Deny Rules: IP list Any -> All Workloads, and its reversed duplicate.
-    # Both must cover Telnet (23), NetBIOS (137-139) and VNC (5900). Anything
+    # Both must cover telnet (23), netbios (137-139) and vnc (5900). Anything
     # this can't read (unknown service) is accepted, never failed.
     key = lambda h: (h or '').rstrip('/').split('/')[-1]
     try:
@@ -433,7 +433,7 @@ else:
         fails.append('missing Deny Rule: Source IP list Any, Destination All Workloads')
     if deny and not outbound:
         fails.append('missing reversed Deny Rule: Source All Workloads, Destination IP list Any (Duplicate, then Reverse)')
-    for name, ports in (('Telnet (TCP 23)', [23]), ('NetBIOS (137-139)', [137, 138, 139]), ('VNC (TCP 5900)', [5900])):
+    for name, ports in (('telnet (TCP 23)', [23]), ('netbios (137-139)', [137, 138, 139]), ('vnc (TCP 5900)', [5900])):
         for label, group in (('Any -> All Workloads', inbound), ('All Workloads -> Any', outbound)):
             if group and not any(covers(x, ports) for x in group):
                 fails.append('the %s Deny Rule should include %s' % (label, name))
@@ -452,7 +452,7 @@ else:
     print('PASS')
     print(' - lnx-01 (%s) and win-01 (%s) paired and labelled ordering | Production | iah' % (roles['lnx-01'], roles['win-01']))
     print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
-    print(' - Support-Lab-Policy Deny Rules (Telnet, NetBIOS, VNC; Any <-> All Workloads) provisioned')
+    print(' - Support-Lab-Policy Deny Rules (telnet, netbios, vnc; Any <-> All Workloads) provisioned')
 PYEOF
 rm -rf "$T"
 CHECKEOF

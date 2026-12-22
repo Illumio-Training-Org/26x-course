@@ -155,7 +155,7 @@ Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows*
 - Choose **Intra-Scope Rule**
 - Source: IP list **Any (0.0.0.0/0 and ::/0)**
 - Destination: **All Workloads**
-- Services: **Telnet**, **NetBIOS**, **VNC**
+- Services: `telnet`, `netbios`, `vnc`
 - **Save**
 
 **Duplicate and reverse it:**
