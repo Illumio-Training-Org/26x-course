@@ -191,13 +191,7 @@ check-baseline
 📘 L1 - Workloads and VEN States
 ==========
 
-**1) VEN deployment requirements**
-
-To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
-
----
-
-**2) Check your VENs in the Console**
+**1) Check your VENs in the Console**
 
 **Servers and Endpoints → Workloads** (keep the `-01` filter). For **lnx-01** and **win-01**, check:
 
@@ -207,7 +201,7 @@ To confirm compatibility and the libraries required for a VEN install, [click he
 
 ---
 
-**3) Last heartbeat**
+**2) Last heartbeat**
 
 Click the **lnx-01** workload in the **Name** column of the **Workloads** page to reveal the VEN **Summary** information. Review the information on this page, and then note the **Last Heartbeat Received** value at the bottom of the page.
 
@@ -215,7 +209,7 @@ Repeat this exercise for the **win-01** workload.
 
 ---
 
-**4) Connection and certificate checks**
+**3) Connection and certificate checks**
 
 The VEN must reach the PCE on **TCP 443** and trust its certificate.
 

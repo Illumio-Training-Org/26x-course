@@ -14,7 +14,7 @@ Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page wi
 | # | Section | What learners do | Ticket |
 |---|---|---|---|
 | 1 | L1 - PLAN Sprint | Profile `iah | Production | ordering` (new label iah), pair Windows + Linux, Roles Web/db by editing the workloads, `Support-Lab-Policy` Deny Rules (Any → All Workloads + reversed, telnet/netbios/vnc), Selective, `check-baseline` | |
-| 2 | L1 - Workloads and VEN States | VEN requirements link, Console check (Connectivity, Enforcement, Policy Sync), last heartbeat, 443 + certificate checks | |
+| 2 | L1 - Workloads and VEN States | Console check (Connectivity, Enforcement, Policy Sync), last heartbeat, 443 + certificate checks | |
 | 3 | L1 - VEN Troubleshooting | VEN CLI checks, support report (tamper step removed 12-21) | |
 | 4 | L2 - Evidence Collection (CASE) - TBC (moved from L1 12-22, last L2 section) | Failed install worked through CASE; Policy Check + HAR file | INC-1001 `install` |
 | 5 | L2 - PLAN Sprint | Rebuild + `check-baseline`, `--help` / `check-env`, wrong labels on win-01, Full on win-01 (TCP 22 blocked), back to Selective | INC-2001 `T1` |
