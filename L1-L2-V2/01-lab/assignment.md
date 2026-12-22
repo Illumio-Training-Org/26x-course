@@ -265,7 +265,7 @@ Check the certificate:
 Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
 ```
 
-`StatusCode 200` means Windows trusts the PCE's certificate and the secure connection works.
+`StatusCode 200` means Windows trusts the PCE's certificate.
 
 ---
 
