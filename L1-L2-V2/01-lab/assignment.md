@@ -225,7 +225,7 @@ To confirm compatibility and the libraries required for a VEN install, [click he
 
 **3) Last heartbeat**
 
-Click the **lnx-01** workload and review the **Last Heartbeat Received** value at the bottom of the **Summary** page.
+Click the **lnx-01** workload in the **Name** column of the **Workloads** page to reveal the VEN **Summary** information, and note the **Last Heartbeat Received** at the bottom of this page.
 
 You can also test this from the lnx-01 console (the **Linux** tab):
 
