@@ -435,7 +435,8 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 📗 L2 - VEN Troubleshooting
 ==========
 
-### 1) DNS issue (windows-vm)
+<details>
+<summary><b>1) DNS issue (windows-vm)</b></summary>
 
 **a) Test it while it works.** In the **Windows** tab:
 
@@ -495,9 +496,10 @@ scenario check dns
 > [!IMPORTANT]
 > **Remember:** wrong address = **DNS**. Right address but no connection = **network or firewall** (next issue).
 
----
+</details>
 
-### 2) Network issue (linux-vm)
+<details>
+<summary><b>2) Network issue (linux-vm)</b></summary>
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -553,9 +555,10 @@ You see `PORT 443 OPEN` again.
 scenario check routes
 ```
 
----
+</details>
 
-### 3) Clock issue (linux-vm)
+<details>
+<summary><b>3) Clock issue (linux-vm)</b></summary>
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -614,9 +617,10 @@ scenario check clock
 > [!IMPORTANT]
 > **Remember:** "certificate has expired" when the certificate is fine: **check the clock**.
 
----
+</details>
 
-### 4) VEN stopped (linux-vm)
+<details>
+<summary><b>4) VEN stopped (linux-vm)</b></summary>
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -671,9 +675,10 @@ scenario check stopped
 > [!IMPORTANT]
 > **Remember:** check the VEN is **running** and **enabled** before you test the network.
 
----
+</details>
 
-### 5) Console issue: Policy Check and a HAR file
+<details>
+<summary><b>5) Console issue: Policy Check and a HAR file</b></summary>
 
 For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
 
@@ -704,6 +709,8 @@ Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint
 
 > [!IMPORTANT]
 > A HAR file can contain your **session cookies**: only share it with Illumio Support.
+
+</details>
 
 ---
 
