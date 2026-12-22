@@ -292,10 +292,6 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 ---
 
 
-**L1 complete.** Save your notes. L2 starts on a new lab: when your instructor says so, click **Next** to reach **Close Lab**.
-
----
-
 📗 L2 - PLAN Sprint
 ==========
 
