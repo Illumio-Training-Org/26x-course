@@ -606,7 +606,7 @@ HOST=linux-vm
 TICKET="Certificate (linux-vm): \"After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error.\""
 NEEDS="linux-vm paired"
 ROOT="DigiCert Global Root G3"
-BL=/etc/pki/ca-trust/source/blocklist/lab-hardening.pem
+BL=/etc/pki/ca-trust/source/blocklist/block-digicert.pem
 do_start() {
   on_lnx $HOST << EOF
 awk -v l="# $ROOT" '\$0==l{f=1;next} f&&/BEGIN CERT/{p=1} p{print} p&&/END CERT/{exit}' /etc/pki/tls/certs/ca-bundle.crt > $BL

@@ -472,12 +472,12 @@ Now you see `SSL certificate problem`: Linux no longer trusts the PCE's certific
 ls /etc/pki/ca-trust/source/blocklist/
 ```
 
-You see `lab-hardening.pem`. That file blocks the certificate the PCE relies on.
+You see `block-digicert.pem`. That file blocks the DigiCert certificate the PCE relies on.
 
 **e) Fix it.** Delete the file and refresh Linux's list of trusted certificates:
 
 ```run
-rm /etc/pki/ca-trust/source/blocklist/lab-hardening.pem
+rm /etc/pki/ca-trust/source/blocklist/block-digicert.pem
 update-ca-trust
 ```
 
