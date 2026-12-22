@@ -18,7 +18,7 @@ Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page wi
 | 3 | L1 - VEN Troubleshooting | VEN CLI checks, support report (tamper step removed 12-21) | |
 | 4 | L2 - Evidence Collection (CASE) - TBC (last L2 section) | Policy Check + HAR file (the failed install moved to L2 PLAN Sprint 12-22) | |
 | 5 | L2 - PLAN Sprint | `scenario start install` BEFORE pairing; profile; windows-vm pairs; linux-vm install FAILS; CASE walkthrough + fix; finish L1 steps 4-7, `check-baseline` (12-22). T1 / Full on windows-vm removed (T1 script kept, unlisted) | INC-1001 `install` |
-| 6 | L2 - Logs & Support Reports | Logs + report warm-up, DNS exercise on windows-vm, port 443, clock/certificate, stopped VEN | INC-2002..2004 `T2`-`T4` |
+| 6 | L2 - Logs & Support Reports | Analyse a new support report (WARN/ERROR in agentmgr.log + platform.log); Certificate issue (`scenario start cert`, OS blocklist); Clock issue (`scenario start clock`); guided walkthroughs (12-22). DNS/T2/T4 removed | `cert`, `clock` |
 
 Day 2 runs on a fresh lab: learners scroll down to L2 - PLAN Sprint. **Close Lab** (2nd challenge) = `close-lab`, YES, Check.
 

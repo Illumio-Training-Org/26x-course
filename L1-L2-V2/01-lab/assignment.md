@@ -433,169 +433,126 @@ Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Se
 📗 L2 - Logs & Support Reports
 ==========
 
-**How the tickets work.** `scenario start <name>` breaks something; `scenario check <name>` tells you if it's fixed. Use the **Clues** first, the **Walkthrough** if you're stuck. Write each ticket up with **CASE** in your notes.
-
-**If a tab stops responding**, reach the server from **CloudCLI**: `ssh linux-vm`, or `ssh instruqt@windows-vm` (type `yes` the first time; `exit` to leave).
-
----
-
-**1) Warm-up: logs and a support report (nothing is broken)**
+**1) Analyse a support report**
 
 In the **Linux** tab.
 
-**a) Search the logs for errors and warnings:**
-
-```run
-grep -E "ERROR|WARN" /opt/illumio_ven_data/log/platform.log | tail -10
-grep -E "ERROR|WARN" /opt/illumio_ven_data/log/agentmgr.log | tail -10
-```
-
-These are from a **healthy** VEN: background noise. Look for errors that start when a problem starts.
-
-**b) Generate a support report:**
+**a) Generate a new support report**, and watch the log until it has been sent:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-**c) See what's inside** (if it says *No such file*, wait a minute):
-
 ```run
-tar -tzf /opt/illumio_ven_data/reports/illumio-agent-report.tgz | cut -d/ -f2 | sort -u
+L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); do tail -n 3 $L | grep -qi 'successfully sent report' && break; sleep 3; done; sleep 1; kill $!
 ```
 
-**d) Read one file**, the routing table when the report was made:
+**b) Unpack it:**
 
 ```run
-tar -xzOf /opt/illumio_ven_data/reports/illumio-agent-report.tgz --wildcards '*/system/route'
+rm -rf /tmp/report; mkdir -p /tmp/report
+tar -xzf /opt/illumio_ven_data/reports/illumio-agent-report.tgz -C /tmp/report
+find /tmp/report -name 'agentmgr.log' -o -name 'platform.log'
 ```
 
-**e) In the Console:** **Settings → Troubleshoot → VEN Support Bundles**. Note the report's time.
+**c) Find the WARNING and ERROR entries in agentmgr.log:**
+
+```run
+grep -hE 'WARN|ERROR' $(find /tmp/report -name agentmgr.log) | tail -10
+```
+
+**d) And in platform.log:**
+
+```run
+grep -hE 'WARN|ERROR' $(find /tmp/report -name platform.log) | tail -10
+```
+
+Note the **time** of each entry. This VEN is healthy, so these are background noise. In a real case, look for the entries that start when the problem started.
 
 ---
 
-**2) Exercise: DNS failure (windows-vm)**
+**2) Certificate issue**
 
-In the **Windows** tab.
+*Customer: "After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error."*
 
-```run
-$P = "partner100.illum.io"
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
-```
-
-**Break it:** point the PCE name at a wrong address.
+Start it in the **CloudCLI** tab:
 
 ```run
-$h = "$env:SystemRoot\System32\drivers\etc\hosts"
-Add-Content -Path $h -Value "`r`n192.0.2.10`t$P" -Encoding ascii
-Clear-DnsClientCache
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+scenario start cert
 ```
 
-**RemoteAddress 192.0.2.10**, **TcpTestSucceeded False**. Read the logs (errors can take up to 5 minutes to appear):
+**Walkthrough**, in the **Linux** tab:
+
+**a) See the error:**
 
 ```run
-Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat|Timeout' | Select-Object -Last 10
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -iE 'Connected to|certificate|error'
 ```
 
-Within about 5 minutes windows-vm shows **Offline** in **Workloads**.
+The port is open (`Connected to`), but the certificate check fails: `unable to get local issuer certificate`.
 
-**Fix it**, then restart the VEN:
+**b) Find the cause.** Linux keeps a list of certificate authorities it refuses to trust:
 
 ```run
-(Get-Content $h) | Where-Object { $_ -notmatch '192.0.2.10' } | Set-Content $h -Encoding ascii
-Clear-DnsClientCache
-Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
-& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
+ls -l /etc/pki/ca-trust/source/blocklist/
+for f in /etc/pki/ca-trust/source/blocklist/*.pem; do openssl x509 -in $f -noout -subject; done
 ```
 
-> [!IMPORTANT]
-> **Remember:** the logs say *timed out*, not *DNS*. **Wrong address = DNS. Right address but no connection = network or firewall.**
+A file has been added that blocks **DigiCert Global Root G3**, the root certificate the PCE's certificate is issued from.
+
+**c) Fix it:** remove the file and rebuild the trust list:
+
+```run
+rm -f /etc/pki/ca-trust/source/blocklist/lab-hardening.pem
+update-ca-trust extract
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'SSL certificate verify'
+```
+
+`SSL certificate verify ok`.
+
+**d) Check** in the **CloudCLI** tab:
+
+```run
+scenario check cert
+```
 
 ---
 
-**3) Ticket INC-2002 (linux-vm)**
-
-*Customer: "linux-vm stopped talking to the Illumio Console after last night's change window."*
-
-```run
-scenario start T2
-```
-
-**Clues** (use as few as you can):
-1. Name first: does `getent hosts partner100.illum.io` give the PCE's real address?
-2. Then the port: `nc -zv -w 5 partner100.illum.io 443`.
-3. Right address but no connection: look at linux-vm's routes (`ip route`).
-
-**Check** (CloudCLI): `scenario check T2`
-
-<details>
-<summary><b>🔓 Walkthrough</b></summary>
-
-In the **Linux** tab:
-
-```run
-getent hosts partner100.illum.io
-nc -zv -w 5 partner100.illum.io 443
-/opt/illumio_ven/illumio-ven-ctl connectivity-test
-```
-
-The name is right; the port fails (`Invalid argument`); the VEN's test fails.
-
-```run
-ip route
-```
-
-**Blackhole** routes for the PCE's addresses. Remove them, test, restart the VEN:
-
-```run
-ip route flush type blackhole
-nc -zv -w 5 partner100.illum.io 443
-/opt/illumio_ven/illumio-ven-ctl restart
-/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
-```
-
-`204 pass`. linux-vm is **Online** within about a minute. Then run `scenario check T2` in CloudCLI.
-
-</details>
-
----
-
-**4) Ticket INC-2003 (linux-vm)**
+**3) Clock issue**
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
+Start it in the **CloudCLI** tab:
+
 ```run
-scenario start T3
+scenario start clock
 ```
 
-> [!IMPORTANT]
-> Work this ticket from **CloudCLI** with `ssh linux-vm`: the linux-vm tab may stop responding.
-
-**Clues** (use as few as you can):
-1. The name and the port are fine. Test the certificate: `openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify`
-2. `grep -iE "certif|ssl|expired" /opt/illumio_ven_data/log/platform.log | tail -5`: look at the **dates** on the lines.
-3. `date` and `timedatectl`.
-
-**Check** (CloudCLI, after `exit`): `scenario check T3`
-
-<details>
-<summary><b>🔓 Walkthrough</b></summary>
-
-In **CloudCLI**:
+**Walkthrough.** The Linux tab may stop responding while the clock is wrong, so work from **CloudCLI**:
 
 ```run
 ssh linux-vm
 ```
 
+**a) See the error:**
+
 ```run
-openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify
-grep -iE "certif|ssl|expired" /opt/illumio_ven_data/log/platform.log | tail -5
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -iE 'certificate|expired'
+grep -iE "certif|expired" /opt/illumio_ven_data/log/platform.log | tail -5
+```
+
+`certificate has expired`, and the log lines are dated **3 years in the future**.
+
+**b) Check the clock:**
+
+```run
 date
 timedatectl
 ```
 
-`certificate has expired`, log lines **3 years in the future**, time sync off. Fix the clock (if `date` isn't today, wait 10 seconds and run `chronyc makestep` again), then restart the VEN:
+The date is wrong, and time sync is off.
+
+**c) Fix it:** turn time sync back on and correct the clock (if `date` isn't today yet, wait 10 seconds and run `chronyc makestep` again):
 
 ```run
 systemctl enable --now chronyd
@@ -604,69 +561,21 @@ chronyc makestep
 date
 ```
 
+**d) Restart the VEN** and leave linux-vm:
+
 ```run
 /opt/illumio_ven/illumio-ven-ctl restart
 exit
 ```
 
-Then run `scenario check T3`.
+**e) Check** in the **CloudCLI** tab (linux-vm is **Online** again within a minute or two):
+
+```run
+scenario check clock
+```
 
 > [!IMPORTANT]
 > **Remember:** "certificate has expired" when the certificate is fine: **check the clock**.
-
-</details>
-
----
-
-**5) Ticket INC-2004 (linux-vm)**
-
-*Customer: "Policy changes aren't reaching linux-vm any more, and we think the VEN has stopped."*
-
-```run
-scenario start T4
-```
-
-linux-vm may stay **Online** in the Console for about 15 minutes: don't wait for Offline.
-
-**Clues** (use as few as you can):
-1. Is the VEN running? `/opt/illumio_ven/illumio-ven-ctl status`
-2. **Events**: is there an `agent.goodbye` from linux-vm?
-3. Will it start again after a reboot? `systemctl is-enabled illumio-ven`
-
-**Check** (CloudCLI): `scenario check T4`
-
-<details>
-<summary><b>🔓 Walkthrough</b></summary>
-
-In the **Linux** tab:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl status
-systemctl is-enabled illumio-ven
-tail -20 /opt/illumio_ven_data/log/agentmgr.log
-```
-
-Stopped, and **disabled** at boot. Fix both:
-
-```run
-systemctl enable illumio-ven
-/opt/illumio_ven/illumio-ven-ctl start
-/opt/illumio_ven/illumio-ven-ctl status
-/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
-```
-
-Then run `scenario check T4`.
-
-> [!IMPORTANT]
-> **Remember:** check the VEN is **running** and **enabled** before you test the network.
-
-</details>
-
----
-
-**6) Document your findings**
-
-For each ticket, your notes should have: the customer's words, the evidence (commands, log lines with their times, the support report), the cause, the fix, and whether it needs escalating.
 
 ---
 

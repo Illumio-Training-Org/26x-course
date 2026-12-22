@@ -595,6 +595,58 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
 SCEOF
 
+# L2 Logs & Support Reports (Nathan 12-22): two simple scenarios, each with a
+# guided walkthrough in the lab text.
+# cert: linux-vm stops trusting the root CA that the PCE certificate chains to
+# (DigiCert Global Root G3, 12-22), via the OS blocklist - as a hardening change
+# might. curl / openssl to the PCE then fail with a certificate error.
+# NOT live-tested yet (12-22).
+cat > /usr/local/lib/l1l2/cert.sh << 'SCEOF'
+HOST=linux-vm
+TICKET="Certificate (linux-vm): \"After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error.\""
+NEEDS="linux-vm paired"
+ROOT="DigiCert Global Root G3"
+BL=/etc/pki/ca-trust/source/blocklist/lab-hardening.pem
+do_start() {
+  on_lnx $HOST << EOF
+awk -v l="# $ROOT" '\$0==l{f=1;next} f&&/BEGIN CERT/{p=1} p{print} p&&/END CERT/{exit}' /etc/pki/tls/certs/ca-bundle.crt > $BL
+[ -s $BL ] || { rm -f $BL; echo "NOT BROKEN - '$ROOT' not found in the CA bundle"; exit 2; }
+update-ca-trust extract
+curl -s -o /dev/null https://$PCE_HOST && { echo "NOT BROKEN - curl still trusts the PCE"; exit 2; }
+echo started
+EOF
+}
+do_check() {
+  on_lnx $HOST <<< "curl -s -o /dev/null https://$PCE_HOST" || fail "linux-vm still doesn't trust the PCE's certificate (curl fails)"
+  pass "linux-vm trusts the PCE's certificate again"
+}
+do_reset() { on_lnx $HOST <<< "rm -f $BL; update-ca-trust extract; echo reset"; }
+SCEOF
+
+# clock: linux-vm's clock 3 years ahead (V1 T4 / V2 T3), so the PCE certificate
+# looks expired. The VEN keeps its open TLS connection and the certificate is only
+# checked on a NEW one: cut its connections (ss -K) so it reconnects at once.
+cat > /usr/local/lib/l1l2/clock.sh << 'SCEOF'
+HOST=linux-vm
+TICKET="Clock (linux-vm): \"linux-vm was restored from an old snapshot this morning and now the VEN can't connect.\""
+NEEDS="linux-vm paired"
+do_start() {
+  online $HOST || fail "pair linux-vm first"
+  on_lnx $HOST <<< "P=$PCE_HOST"'
+systemctl stop chronyd; systemctl disable chronyd >/dev/null 2>&1; timedatectl set-ntp false 2>/dev/null
+date -s "$(date -d "+3 years")" >/dev/null
+for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ss -K dst $ip dport = 443 >/dev/null 2>&1; done
+echo started'
+}
+do_check() {
+  now=$(date +%s); vm=$(on_lnx $HOST <<< "date +%s")
+  [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "linux-vm's clock is still wrong, so the PCE certificate fails validation"
+  online $HOST || fail "the clock is right, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
+  pass "linux-vm's clock is correct and the VEN is online"
+}
+do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
+SCEOF
+
 # T4 VEN services stopped and disabled (V1 T5)
 cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
 HOST=linux-vm
@@ -626,7 +678,7 @@ case "$1" in
     echo; echo "L2 - PLAN Sprint (start it before pairing)"; echo
     show install
     echo "L2 - Logs & Support Reports"; echo
-    for t in T2 T3 T4; do show $t; done ;;
+    for t in cert clock; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
