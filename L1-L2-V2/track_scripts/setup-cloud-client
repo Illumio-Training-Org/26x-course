@@ -792,6 +792,8 @@ cat > /usr/local/bin/dedupe-services << 'DDEOF'
 Every lab org has each Service twice, with the same ports: the PCE's built-in
 "S-..." set and a lowercase copy made a few minutes later during setup (12-22).
 Nathan (12-22): keep the lowercase names. This tool
+  0. corrects Crystal's broken "icmp" copy (ICMPv6 entered as ICMP type 58)
+     and the metasploit description on its "oracle-sql",
   1. renames each lowercase copy to its S- name without "S-", in lower case
      (the copy step dropped every "s-": msql -> ms-sql, kerberocdc -> kerberos-cdc),
   2. points any rule that uses an S- service at its lowercase twin,
@@ -827,6 +829,33 @@ def ports(s):
 code, svc = call("GET", org + "/sec_policy/draft/services?max_results=1000")
 if code != 200 or not isinstance(svc, list):
     sys.exit("could not read services: HTTP %s" % code)
+changed = []
+# Crystal's "icmp" copy is wrong (12-22): it shows "ICMP, 58 ICMP" (58 as an
+# ICMP type) where the built-in S-ICMP has ICMP + ICMPv6 (protocol 58), so it
+# misses ICMPv6 and never pairs. Give it S-ICMP's protocols first.
+byname = {s["name"]: s for s in svc}
+ref, cp = byname.get("S-ICMP"), byname.get("icmp")
+if ref and cp and ports(ref) != ports(cp):
+    want = [{"proto": p["proto"]} for p in ref.get("service_ports") or [] if p.get("proto") is not None]
+    print("fix    icmp                   -> protocols %s (as S-ICMP)" % [p["proto"] for p in want])
+    if not DRY:
+        c, r = call("PUT", cp["href"], {"service_ports": want})
+        if c >= 300:
+            print("   icmp fix failed: HTTP %s %s" % (c, str(r)[:150]))
+        else:
+            changed.append(cp["href"]); cp["service_ports"] = want
+    else:
+        cp["service_ports"] = want
+# Crystal's "oracle-sql" carries metasploit's description (12-22).
+ora = byname.get("oracle-sql")
+if ora and "metasploit" in (ora.get("description") or "").lower():
+    print("fix    oracle-sql             -> description 'Oracle Database listener'")
+    if not DRY:
+        c, r = call("PUT", ora["href"], {"description": "Oracle Database listener"})
+        if c >= 300:
+            print("   oracle-sql fix failed: HTTP %s %s" % (c, str(r)[:150]))
+        else:
+            changed.append(ora["href"])
 upper = {}
 lower = {}
 for s in svc:
@@ -834,7 +863,7 @@ for s in svc:
         continue
     (upper if s["name"].startswith("S-") else lower).setdefault(ports(s), []).append(s)
 
-changed, renamed, deleted, skipped = [], 0, 0, []
+renamed, deleted, skipped = 0, 0, []
 pairs = []                            # (S- service, its lowercase twin)
 for key, ups in upper.items():
     lows = lower.get(key)
