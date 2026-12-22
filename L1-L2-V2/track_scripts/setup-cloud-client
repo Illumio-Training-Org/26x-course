@@ -676,7 +676,8 @@ SCEOF
 # cert: linux-vm stops trusting the root CA that the PCE certificate chains to
 # (DigiCert Global Root G3, 12-22), via the OS blocklist - as a hardening change
 # might. curl / openssl to the PCE then fail with a certificate error.
-# NOT live-tested yet (12-22).
+# Live-tested OK 12-22, then dropped from the lab text the same day (the clock
+# issue covers certificates more simply): kept, unlisted.
 cat > /usr/local/lib/l1l2/cert.sh << 'SCEOF'
 HOST=linux-vm
 TICKET="Certificate (linux-vm): \"After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error.\""
@@ -754,7 +755,7 @@ case "$1" in
     echo; echo "L2 - PLAN Sprint (start it before pairing)"; echo
     show install
     echo "L2 - VEN Troubleshooting"; echo
-    for t in dns routes cert clock stopped; do show $t; done ;;
+    for t in dns routes clock stopped; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"

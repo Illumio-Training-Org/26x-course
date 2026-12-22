@@ -555,72 +555,7 @@ scenario check routes
 
 ---
 
-**3) Certificate issue (linux-vm)**
-
-**a) Test it while it works.** In the **Linux** tab:
-
-```run
-curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
-```
-
-You see `CERTIFICATE OK`.
-
-In the **Windows** tab:
-
-```run
-Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
-```
-
-You see `200`: Windows trusts the certificate too.
-
-**b) Break it.** In the **CloudCLI** tab:
-
-```run
-scenario start cert
-```
-
-*Customer: "After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error."*
-
-**c) Test again** in the **Linux** tab (the prompt must say `root@linux-vm`):
-
-```run
-curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
-```
-
-Now you see `SSL certificate problem`: Linux no longer trusts the PCE's certificate.
-
-**d) Find the cause.** Linux keeps a folder of certificates it must **not** trust:
-
-```run
-ls /etc/pki/ca-trust/source/blocklist/
-```
-
-You see `block-digicert.pem`. That file blocks the DigiCert certificate the PCE relies on.
-
-**e) Fix it.** Delete the file and refresh Linux's list of trusted certificates:
-
-```run
-rm /etc/pki/ca-trust/source/blocklist/block-digicert.pem
-update-ca-trust
-```
-
-**f) Test again:**
-
-```run
-curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
-```
-
-You see `CERTIFICATE OK` again.
-
-**g) Check** in the **CloudCLI** tab:
-
-```run
-scenario check cert
-```
-
----
-
-**4) Clock issue (linux-vm)**
+**3) Clock issue (linux-vm)**
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -681,7 +616,7 @@ scenario check clock
 
 ---
 
-**5) VEN stopped (linux-vm)**
+**4) VEN stopped (linux-vm)**
 
 **a) Test it while it works.** In the **Linux** tab:
 
