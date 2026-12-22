@@ -494,12 +494,13 @@ COMMONEOF
 # in brackets): install (install, now unpairs lnx-01 first, as V1 T7 did),
 # T1 (T1, moved to win-01), T2 (T2), T3 (T4), T4 (T5), all lnx-01 unless noted.
 
-# L2 Evidence Collection (CASE, TBC): the VEN install fails (missing required library). lnx-01 is
-# paired by then (PLAN Sprint), so the VEN is unpaired and removed first.
+# L2 PLAN Sprint (Nathan 12-22): started BEFORE pairing on the fresh Day 2 lab, so
+# win-01 pairs fine and lnx-01's install fails (missing required library). If lnx-01
+# is already paired, the VEN is unpaired and removed first.
 cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
 HOST=lnx-01
-TICKET="INC-1001 (lnx-01): \"Our admin re-installed the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
-NEEDS="L2 - Evidence Collection (CASE)"
+TICKET="INC-1001 (lnx-01): \"Our admin installed the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
+NEEDS="L2 - PLAN Sprint, before pairing"
 # Fault: the VEN rpm needs libnfnetlink.so.0 (rpm -qR illumio-ven, VEN 25.2 on
 # Rocky 9). Remove it, and exclude it in dnf.conf so the pairing script's
 # 'dnf localinstall' can't fetch it again.
@@ -622,10 +623,10 @@ case "$1" in
   list|"")
     echo "Support tickets (run: scenario start <name>, then scenario check <name>)"
     show() { ( . "$LIB/$1.sh"; printf '  %-8s %s\n           [needs: %s]\n\n' "$1" "$TICKET" "$NEEDS" ); }
-    echo; echo "L2 - T1 in PLAN Sprint, then T2-T4 in Logs & Support Reports"; echo
-    for t in T1 T2 T3 T4; do show $t; done
-    echo "L2 - Evidence Collection (CASE)"; echo
-    show install ;;
+    echo; echo "L2 - PLAN Sprint (start it before pairing)"; echo
+    show install
+    echo "L2 - Logs & Support Reports"; echo
+    for t in T2 T3 T4; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"

@@ -321,122 +321,107 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 📗 L2 - PLAN Sprint
 ==========
 
-**1) Rebuild the baseline**
+Today's lab is new: nothing is paired yet. Today the Linux install fails, as it did for a customer (**INC-1001**), and you work through the fix.
 
-Today's lab is new. Repeat **L1 - PLAN Sprint** (above), steps 1 to 5:
+**1) Set up the customer's problem**
 
-- Pairing profiles `Support-Web` (lnx-01, Visibility Only) and `Support-DB` (win-01, Idle, then Visibility Only), with the same labels
-- `Support-Lab-Policy`: Deny Rule, Source IP list **Any**, Destination Role `db`, Service `rdp`, provisioned
-- lnx-01 and win-01 in **Selective**
-
-Check it in the **CloudCLI** tab:
+Before you pair anything, in the **CloudCLI** tab:
 
 ```run
-check-baseline
+scenario start install
 ```
+
+It makes lnx-01 behave like the customer's server.
 
 ---
 
-**2) The VEN command line**
+**2) Create the pairing profile**
 
-In the **Linux** tab:
-
-```run
-cd /opt/illumio_ven/
-./illumio-ven-ctl --help
-```
-
-```run
-./illumio-ven-ctl check-env
-```
-
-Review the `check-env` output: which checks pass, and what would a failure look like?
+Repeat **L1 - PLAN Sprint**, step 1: profile `iah | Production | ordering`, with the new Location label `iah`.
 
 ---
 
-**3) Ticket INC-2001 (win-01)**
+**3) Pair the Windows workload**
 
-*Customer: "RDP to our database server win-01 is getting through again. Nobody changed the policy."*
+Repeat **L1 - PLAN Sprint**, step 2. win-01 pairs as before.
 
-Start it in the **CloudCLI** tab:
+---
+
+**4) Pair the Linux workload**
+
+Repeat **L1 - PLAN Sprint**, step 3. This time it ends with `Illumio Package installation ...FAILED`.
+
+---
+
+**5) Work through the fix (CASE)**
+
+Run the commands in the **Linux** tab.
+
+**a) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
 
 ```run
-scenario start T1
+cat /etc/os-release
 ```
 
-**Your task:** prove the customer is right, find why, fix it.
+```run
+tail -30 /var/log/illumio_install.log
+```
 
-**Clues** (use as few as you can):
-1. Test RDP from **lnx-01**, as in L1.
-2. **Settings → Troubleshoot → Policy Check**, lnx-01 → win-01, `3389 TCP`. Does the Deny Rule still match?
-3. The Deny Rule's Destination is Role `db`. What are win-01's labels now?
+**b) Assign.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
 
-**Check** (CloudCLI):
+**c) Support.**
+
+- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
+- Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
+- Take two screenshots: the FAILED output, and the pairing script.
+- Find and fix the cause:
 
 ```run
-scenario check T1
+cat /etc/dnf/dnf.conf
+```
+
+```run
+sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
+dnf install -y libnfnetlink
+```
+
+- Run the pairing script again, and check lnx-01 is **Online**.
+- Generate a support report:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+```
+
+**d) Escalate?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
+
+**Check** (CloudCLI), after a minute for the report:
+
+```run
+scenario check install
 ```
 
 <details>
-<summary><b>🔓 Walkthrough</b></summary>
+<summary><b>Suggested CASE notes</b></summary>
 
-**a)** In the **Linux** tab (allow a couple of minutes after the ticket started):
-
-```run
-timeout 5 bash -c "</dev/tcp/win-01/3389" && echo "RDP port OPEN" || echo "RDP port BLOCKED"
 ```
-
-**OPEN**.
-
-**b)** **Policy Check** lnx-01 → win-01, `3389 TCP`: no Deny Rule matches any more.
-
-**c)** **Servers and Endpoints → Workloads → win-01**: Role **Web**, Environment **Development**. The rule targets Role `db` in Environment `Production`, so it no longer applies to win-01.
-
-**d)** **Edit** win-01's labels back to Role `db` and Environment `Production`, **Save**. Wait for **Policy Sync** to show **Active**, then test RDP again: **BLOCKED**.
-
-**e)** Run `scenario check T1`.
-
-> [!IMPORTANT]
-> **Remember:** policy follows **labels**. A wrong label on a workload changes which rules apply to it, without anyone touching the policy.
+INC-1001 - lnx-01
+C - Capture:  VEN install fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
+              pairing script: "Illumio Package installation ...FAILED".
+A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
+S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
+              exclude filtering". /etc/dnf/dnf.conf had exclude=libnfnetlink*.
+              Removed it, installed libnfnetlink, re-paired: SUCCESSFULLY paired,
+              Online. Support report generated. Profile checked: correct.
+E - Escalate: No. Fixed. Ask the customer who added the exclude.
+```
 
 </details>
 
-**Notes:** write it up with CASE (Capture, Assign, Support, Escalate).
-
 ---
 
-**4) Enforce: Full (win-01)**
+**6) Complete the build**
 
-**a)** In the **Linux** tab, test SSH to win-01 (lnx-01's app uses it every 30 s):
-
-```run
-timeout 5 bash -c "</dev/tcp/win-01/22" && echo "SSH port OPEN" || echo "SSH port BLOCKED"
-```
-
-**OPEN** in Selective: only Deny Rules are enforced.
-
-**b)** Set **win-01** to **Full**. (In the Enforcement menu, scroll down to see **Full**.) Wait for its **Policy Sync** to show **Active**.
-
-**c)** Test again:
-
-```run
-timeout 5 bash -c "</dev/tcp/win-01/22" && echo "SSH port OPEN" || echo "SSH port BLOCKED"
-```
-
-**BLOCKED**: no rule allows it. The app's own log shows it too:
-
-```run
-tail -5 /var/log/app-check.log
-```
-
-**d)** **Policy Check** lnx-01 → win-01, `22 TCP`: what does it say now?
-
-**e)** Set **win-01** back to **Selective**.
-
-> [!NOTE]
-> If the **Windows** tab stops responding while win-01 is in Full, set win-01 to **Selective** and wait for the tab to come back.
-
-**Optional - the Map.** **Explore → Map**, Destination Role `db`, **Run**: look for the blocked TCP 22 flows from Web (15-30 minutes to appear).
+lnx-01 is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective. `check-baseline` must PASS.
 
 ---
 
@@ -707,82 +692,6 @@ For each ticket, your notes should have: the customer's words, the evidence (com
 
 📗 L2 - Evidence Collection (CASE) - TBC
 ==========
-
-### A failed install
-
-**1) Start the ticket** in the **CloudCLI** tab:
-
-```run
-scenario start install
-```
-
-It unpairs lnx-01 and makes it behave like the customer's server (**INC-1001**).
-
-**2) Reproduce it.** Copy the **Linux** pairing script from `iah | Production | ordering` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
-
-**3) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
-
-```run
-cat /etc/os-release
-```
-
-```run
-tail -30 /var/log/illumio_install.log
-```
-
-**4) Assign.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
-
-**5) Support.**
-
-- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
-- Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
-- Take two screenshots: the FAILED output, and the pairing script.
-- Find and fix the cause:
-
-```run
-cat /etc/dnf/dnf.conf
-```
-
-```run
-sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
-dnf install -y libnfnetlink
-```
-
-- Run the pairing script again, and check lnx-01 is **Online**.
-- Generate a support report:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
-```
-
-**6) Escalate?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
-
-**Check** (CloudCLI), after a minute for the report:
-
-```run
-scenario check install
-```
-
-<details>
-<summary><b>Suggested CASE notes</b></summary>
-
-```
-INC-1001 - lnx-01
-C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
-              pairing script: "Illumio Package installation ...FAILED".
-A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
-S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
-              exclude filtering". /etc/dnf/dnf.conf had exclude=libnfnetlink*.
-              Removed it, installed libnfnetlink, re-paired: SUCCESSFULLY paired,
-              Online. Support report generated. Profile checked: correct.
-E - Escalate: No. Fixed. Ask the customer who added the exclude.
-```
-
-</details>
-
-**Finally:** lnx-01 re-paired in **Idle**, without its Role. **Edit** it: Role `Web`, Enforcement **Selective**, **Save**.
-
----
 
 ### Policy Check and a HAR file
 
