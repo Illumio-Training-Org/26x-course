@@ -15,7 +15,7 @@ if (Test-Path $f) {
   Write-Output "CHECK-FAIL: win-01 no administrators_authorized_keys after 5 min"
 }
 
-# VNC listener (TCP 5900) for the PLAN Sprint 1 Deny Rule test: lnx-01 tests
+# VNC listener (TCP 5900) for the PLAN Sprint Deny Rule test: lnx-01 tests
 # win-01:5900 - OPEN in Visibility Only, BLOCKED in Selective. It only accepts
 # and closes connections. Scheduled task so it survives a reboot.
 $ps = @'

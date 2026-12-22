@@ -3,7 +3,7 @@ slug: lab
 id: nnlehw0w7rbh
 type: challenge
 title: Illumio L1/L2 Lab
-teaser: 'L1 and L2 labs: PLAN Sprint 1, Workloads and VEN States, VEN Troubleshooting,
+teaser: 'L1 and L2 labs: PLAN Sprint, Workloads and VEN States, VEN Troubleshooting,
   Logs & Support Reports'
 notes:
 - type: text
@@ -25,13 +25,13 @@ notes:
       <h1>Illumio Support Readiness for Partners - L1/L2</h1>
       <p>L1:</p>
       <ul>
-        <li>PLAN Sprint 1</li>
+        <li>PLAN Sprint</li>
         <li>Workloads and VEN States</li>
         <li>VEN Troubleshooting</li>
       </ul>
       <p>L2:</p>
       <ul>
-        <li>PLAN Sprint 1</li>
+        <li>PLAN Sprint</li>
         <li>Logs &amp; Support Reports</li>
       </ul>
       <div class="splash-contact">
@@ -82,7 +82,7 @@ If the link doesn't open, copy this into a new browser tab:
 
 ---
 
-📘 L1 - PLAN Sprint 1
+📘 L1 - PLAN Sprint
 ==========
 
 Onboard the Linux and Windows VMs.
@@ -424,7 +424,7 @@ For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recordin
 - Destination Port and Protocol: `5900 TCP`
 - **Check**
 
-Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint 1 (**Any → All Workloads** and **All Workloads → Any**).
+Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint (**Any → All Workloads** and **All Workloads → Any**).
 
 **2) Open the tools.** On the same page, in **that same browser tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network**.
 
@@ -451,12 +451,12 @@ Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint
 
 ---
 
-📗 L2 - PLAN Sprint 1
+📗 L2 - PLAN Sprint
 ==========
 
 **1) Rebuild the baseline**
 
-Today's lab is new. Repeat **L1 - PLAN Sprint 1** (above), steps 1 to 4:
+Today's lab is new. Repeat **L1 - PLAN Sprint** (above), steps 1 to 4:
 
 - Pairing profiles `Support-Web` (lnx-01, Visibility Only) and `Support-DB` (win-01, Idle, then Visibility Only), with the same labels
 - `Support-Lab-Policy`: Deny Rule, Source IP list **Any**, Destination Role `db`, Service `rdp`, provisioned

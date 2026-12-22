@@ -1,5 +1,5 @@
 #!/bin/bash
-# lnx-01 = the Web workload (PLAN Sprint 1). Adds the troubleshooting tools the
+# lnx-01 = the Web workload (PLAN Sprint). Adds the troubleshooting tools the
 # lab uses, and "app-check": every 30 s the Web tier tests its database
 # (win-01, TCP 22) and every 60 s it tries VNC to win-01 (TCP 5900, listener in
 # setup-win-01), logged to /var/log/app-check.log. That gives real Web -> db
