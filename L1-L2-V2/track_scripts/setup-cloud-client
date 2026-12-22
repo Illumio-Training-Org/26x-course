@@ -350,7 +350,7 @@ chmod 755 /usr/local/bin/l1l2-api
 cat > /usr/local/bin/check-baseline << 'CHECKEOF'
 #!/bin/bash
 [ -r /root/.l1l2-env ] && . /root/.l1l2-env   # clean PCE values (see setup)
-# PLAN Sprint (L1 and L2): lnx-01 + win-01 paired with the
+# PLAN Sprint (L1 and L2): linux-vm + windows-vm paired with the
 # profile's labels (ordering | Production | iah) plus Roles Web and db (either way round), both Selective or Full, and a provisioned Support-Lab-Policy
 # with two Deny Rules: IP list Any -> All Workloads and All Workloads -> Any,
 # both for telnet, netbios and vnc.
@@ -366,7 +366,7 @@ import json, sys
 d = sys.argv[1]
 MODE = {'visibility_only': 'Visibility Only', 'selective': 'Selective', 'full': 'Full', 'idle': 'Idle'}
 ws = {(w.get('hostname') or '').lower(): w for w in json.load(open(d + '/w'))}
-want = {'lnx-01': 'web', 'win-01': 'db'}
+want = {'linux-vm': 'web', 'windows-vm': 'db'}
 base = {'app': 'ordering', 'env': 'production', 'loc': 'iah'}
 fails = []
 roles = {}
@@ -382,8 +382,8 @@ for host in want:
     roles[host] = labels.get('role')
 # Roles: one workload Web and the other db - either way round.
 if len(roles) == 2 and sorted(r or '' for r in roles.values()) != ['db', 'web']:
-    fails.append('Roles should be Web on one workload and db on the other, found lnx-01 %s, win-01 %s (Edit the workloads to set them)'
-                 % (roles.get('lnx-01') or 'none', roles.get('win-01') or 'none'))
+    fails.append('Roles should be Web on one workload and db on the other, found linux-vm %s, windows-vm %s (Edit the workloads to set them)'
+                 % (roles.get('linux-vm') or 'none', roles.get('windows-vm') or 'none'))
 for host in want:
     w = ws.get(host)
     if w and w.get('enforcement_mode') not in ('selective', 'full'):
@@ -450,8 +450,8 @@ if fails:
 else:
     m = lambda h: MODE.get(ws[h].get('enforcement_mode'), ws[h].get('enforcement_mode'))
     print('PASS')
-    print(' - lnx-01 (%s) and win-01 (%s) paired and labelled ordering | Production | iah' % (roles['lnx-01'], roles['win-01']))
-    print(' - lnx-01 in %s, win-01 in %s' % (m('lnx-01'), m('win-01')))
+    print(' - linux-vm (%s) and windows-vm (%s) paired and labelled ordering | Production | iah' % (roles['linux-vm'], roles['windows-vm']))
+    print(' - linux-vm in %s, windows-vm in %s' % (m('linux-vm'), m('windows-vm')))
     print(' - Support-Lab-Policy Deny Rules (telnet, netbios, vnc; Any <-> All Workloads) provisioned')
 PYEOF
 rm -rf "$T"
@@ -491,15 +491,15 @@ COMMONEOF
 # Each scenario is one file: <name>.sh with HOST, TICKET, NEEDS and the
 # functions do_start, do_check, do_reset. Restructured 2026-12-21 to the
 # Structure sheet's lab blocks. The faults are V1's live-tested ones (V1 name
-# in brackets): install (install, now unpairs lnx-01 first, as V1 T7 did),
-# T1 (T1, moved to win-01), T2 (T2), T3 (T4), T4 (T5), all lnx-01 unless noted.
+# in brackets): install (install, now unpairs linux-vm first, as V1 T7 did),
+# T1 (T1, moved to windows-vm), T2 (T2), T3 (T4), T4 (T5), all linux-vm unless noted.
 
 # L2 PLAN Sprint (Nathan 12-22): started BEFORE pairing on the fresh Day 2 lab, so
-# win-01 pairs fine and lnx-01's install fails (missing required library). If lnx-01
+# windows-vm pairs fine and linux-vm's install fails (missing required library). If linux-vm
 # is already paired, the VEN is unpaired and removed first.
 cat > /usr/local/lib/l1l2/install.sh << 'SCEOF'
-HOST=lnx-01
-TICKET="INC-1001 (lnx-01): \"Our admin installed the VEN on lnx-01 with the pairing script from the Console and it fails. Please help.\""
+HOST=linux-vm
+TICKET="INC-1001 (linux-vm): \"Our admin installed the VEN on linux-vm with the pairing script from the Console and it fails. Please help.\""
 NEEDS="L2 - PLAN Sprint, before pairing"
 # Fault: the VEN rpm needs libnfnetlink.so.0 (rpm -qR illumio-ven, VEN 25.2 on
 # Rocky 9). Remove it, and exclude it in dnf.conf so the pairing script's
@@ -518,31 +518,31 @@ echo started
 EOF
 }
 do_check() {
-  on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "lnx-01 is still missing a package the VEN needs"
-  on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "lnx-01 still has something stopping dnf from installing that package"
-  online $HOST || fail "the VEN on lnx-01 is not paired and online yet - run the VEN Pairing pairing script again"
-  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on lnx-01 yet"
-  pass "lnx-01 has the library it needs, its VEN is paired and online, and a support report has been generated"
+  on_lnx $HOST <<< "rpm -q $DEP >/dev/null" || fail "linux-vm is still missing a package the VEN needs"
+  on_lnx $HOST <<< "! grep -q '^exclude=$DEP' /etc/dnf/dnf.conf" || fail "linux-vm still has something stopping dnf from installing that package"
+  online $HOST || fail "the VEN on linux-vm is not paired and online yet - run the VEN Pairing pairing script again"
+  on_lnx $HOST <<< "test -s /opt/illumio_ven_data/reports/illumio-agent-report.tgz" || fail "the VEN is online, but there is no support report on linux-vm yet"
+  pass "linux-vm has the library it needs, its VEN is paired and online, and a support report has been generated"
 }
-do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair lnx-01 with the VEN Pairing pairing script'"; }
+do_reset() { on_lnx $HOST <<< "sed -i '/^exclude=$DEP/d' /etc/dnf/dnf.conf; dnf -y -q install $DEP >/dev/null && echo 'reset - now re-pair linux-vm with the VEN Pairing pairing script'"; }
 SCEOF
 
-# T1 incorrect labels on win-01 (L2 PLAN Sprint, "troubleshooting
+# T1 incorrect labels on windows-vm (L2 PLAN Sprint, "troubleshooting
 # incorrect label"). Role db -> Web and Env Production -> Development, so the
-# Deny Rule (Destination Role db) no longer matches win-01: RDP gets through.
+# Deny Rule (Destination Role db) no longer matches windows-vm: RDP gets through.
 cat > /usr/local/lib/l1l2/T1.sh << 'SCEOF'
-HOST=win-01
-TICKET="INC-2001 (win-01): \"RDP to our database server win-01 is getting through again. Nobody changed the policy.\""
+HOST=windows-vm
+TICKET="INC-2001 (windows-vm): \"RDP to our database server windows-vm is getting through again. Nobody changed the policy.\""
 NEEDS="L2 - PLAN Sprint built (check-baseline PASS)"
 do_start() {
-  l1l2-api save-labels $HOST $STATE/T1.json || fail "pair win-01 first"
+  l1l2-api save-labels $HOST $STATE/T1.json || fail "pair windows-vm first"
   l1l2-api set-label $HOST role Web && l1l2-api set-label $HOST env Development && echo started
 }
 do_check() {
   L=$(l1l2-api labels $HOST | tr 'A-Z' 'a-z')
-  echo "$L" | grep -qx 'role=db' || fail "win-01 does not have the right Role label"
-  echo "$L" | grep -qx 'env=production' || fail "win-01 does not have the right Environment label"
-  pass "win-01 is labelled db / Production again, so the Deny Rule applies to it"
+  echo "$L" | grep -qx 'role=db' || fail "windows-vm does not have the right Role label"
+  echo "$L" | grep -qx 'env=production' || fail "windows-vm does not have the right Environment label"
+  pass "windows-vm is labelled db / Production again, so the Deny Rule applies to it"
 }
 do_reset() { [ -f $STATE/T1.json ] && l1l2-api restore-labels $HOST $STATE/T1.json && echo reset; }
 SCEOF
@@ -551,21 +551,21 @@ SCEOF
 # also kills the VEN's open connection, so no restart and no agent.goodbye:
 # the 5-min Disconnect timer applies.
 cat > /usr/local/lib/l1l2/T2.sh << 'SCEOF'
-HOST=lnx-01
-TICKET="INC-2002 (lnx-01): \"lnx-01 stopped talking to the Illumio Console after last night's change window.\""
-NEEDS="lnx-01 paired"
+HOST=linux-vm
+TICKET="INC-2002 (linux-vm): \"linux-vm stopped talking to the Illumio Console after last night's change window.\""
+NEEDS="linux-vm paired"
 do_start() {
-  online $HOST || fail "pair lnx-01 first"
+  online $HOST || fail "pair linux-vm first"
   on_lnx $HOST <<< "P=$PCE_HOST"'
 for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
-if timeout 5 bash -c "</dev/tcp/$P/443" 2>/dev/null; then echo "NOT BROKEN - lnx-01 still reaches the PCE on 443"; exit 2; fi
+if timeout 5 bash -c "</dev/tcp/$P/443" 2>/dev/null; then echo "NOT BROKEN - linux-vm still reaches the PCE on 443"; exit 2; fi
 echo started'
 }
 do_check() {
-  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "lnx-01 still has blackhole routes"
-  on_lnx $HOST <<< "timeout 5 bash -c '</dev/tcp/$PCE_HOST/443'" 2>/dev/null || fail "lnx-01 still cannot reach the PCE on TCP 443"
+  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "linux-vm still has blackhole routes"
+  on_lnx $HOST <<< "timeout 5 bash -c '</dev/tcp/$PCE_HOST/443'" 2>/dev/null || fail "linux-vm still cannot reach the PCE on TCP 443"
   online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
-  pass "lnx-01 reaches the PCE on 443 and is online"
+  pass "linux-vm reaches the PCE on 443 and is online"
 }
 do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; echo reset"; }
 SCEOF
@@ -575,11 +575,11 @@ SCEOF
 # PCE (ss -K, no VEN stop, so no goodbye) so it reconnects at once and logs
 # "certificate has expired" with future dates.
 cat > /usr/local/lib/l1l2/T3.sh << 'SCEOF'
-HOST=lnx-01
-TICKET="INC-2003 (lnx-01): \"lnx-01 was restored from an old snapshot this morning and now the VEN can't connect.\""
-NEEDS="lnx-01 paired, INC-2002 fixed"
+HOST=linux-vm
+TICKET="INC-2003 (linux-vm): \"linux-vm was restored from an old snapshot this morning and now the VEN can't connect.\""
+NEEDS="linux-vm paired, INC-2002 fixed"
 do_start() {
-  online $HOST || fail "pair lnx-01 first"
+  online $HOST || fail "pair linux-vm first"
   on_lnx $HOST <<< "P=$PCE_HOST"'
 systemctl stop chronyd; systemctl disable chronyd >/dev/null 2>&1; timedatectl set-ntp false 2>/dev/null
 date -s "$(date -d "+3 years")" >/dev/null
@@ -588,27 +588,27 @@ echo started'
 }
 do_check() {
   now=$(date +%s); vm=$(on_lnx $HOST <<< "date +%s")
-  [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "lnx-01's clock is still wrong, so the PCE certificate fails validation"
+  [ "${vm:-0}" -gt $((now-120)) ] && [ "${vm:-0}" -lt $((now+120)) ] || fail "linux-vm's clock is still wrong, so the PCE certificate fails validation"
   online $HOST || fail "the clock is right, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
-  pass "lnx-01's clock is correct and the VEN is online"
+  pass "linux-vm's clock is correct and the VEN is online"
 }
 do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
 SCEOF
 
 # T4 VEN services stopped and disabled (V1 T5)
 cat > /usr/local/lib/l1l2/T4.sh << 'SCEOF'
-HOST=lnx-01
-TICKET="INC-2004 (lnx-01): \"Policy changes aren't reaching lnx-01 any more, and we think the VEN has stopped.\""
-NEEDS="lnx-01 paired, INC-2003 fixed"
+HOST=linux-vm
+TICKET="INC-2004 (linux-vm): \"Policy changes aren't reaching linux-vm any more, and we think the VEN has stopped.\""
+NEEDS="linux-vm paired, INC-2003 fixed"
 do_start() {
-  online $HOST || fail "pair lnx-01 first"
+  online $HOST || fail "pair linux-vm first"
   on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl stop >/dev/null 2>&1; systemctl disable illumio-ven >/dev/null 2>&1; echo started"
 }
 do_check() {
-  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on lnx-01 is not running"
+  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on linux-vm is not running"
   on_lnx $HOST <<< "systemctl is-enabled illumio-ven >/dev/null 2>&1" || fail "the VEN runs now, but won't start again after a reboot"
   online $HOST || fail "the VEN is running, but not online in the Console yet"
-  pass "the VEN on lnx-01 is running, starts at boot and is online"
+  pass "the VEN on linux-vm is running, starts at boot and is online"
 }
 do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
 SCEOF
@@ -681,7 +681,7 @@ for name, inc in TICKETS:
     result = 'PASSED ' + hm(ok) if ok else 'not passed' if checks else 'never checked'
     out('%s (%s): %s | %s, %d checks' % (inc, name, 'started ' + hm(starts[0]) if starts else 'NOT started', result, len(checks)))
 
-for host in ('lnx-01', 'win-01'):
+for host in ('linux-vm', 'windows-vm'):
     try:
         r = subprocess.run(['l1l2-api', 'workload', host], capture_output=True, text=True, timeout=20)
         if r.returncode:
@@ -701,8 +701,8 @@ chmod 755 /usr/local/bin/lab-progress
 cat > /usr/local/bin/vm-ssh-test << 'TESTEOF'
 #!/bin/bash
 . /usr/local/lib/l1l2/common.sh
-on_lnx lnx-01 <<< "echo lnx-01: ok \$(hostname)" || echo "lnx-01: SSH FAILED"
-on_win win-01 <<< "'win-01: ok ' + \$env:COMPUTERNAME" || echo "win-01: SSH FAILED"
+on_lnx linux-vm <<< "echo linux-vm: ok \$(hostname)" || echo "linux-vm: SSH FAILED"
+on_win windows-vm <<< "'windows-vm: ok ' + \$env:COMPUTERNAME" || echo "windows-vm: SSH FAILED"
 TESTEOF
 chmod 755 /usr/local/bin/vm-ssh-test
 

@@ -12,7 +12,7 @@ description: |-
   This lab provides access to:
 
   - The Illumio Console (unified Console, magic link)
-  - Two VMs: lnx-01 (Rocky Linux 9) and win-01 (Windows Server)
+  - Two VMs: linux-vm (Rocky Linux 9) and windows-vm (Windows Server)
   - A CloudCLI terminal with the lab's ticket and check commands
 icon: ./assets/logo.png
 tags:
@@ -30,5 +30,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
-checksum: "6588274852389750141"
+checksum: "10876085382954951564"
 enhanced_loading: false

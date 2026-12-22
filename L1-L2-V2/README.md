@@ -1,8 +1,8 @@
 # L1-L2-V2 - `! 26.x L1-L2 V2`
 
 The L1/L2 support class lab, **Illumio Support Readiness for Partners**. I built it on 2026-12-21 as a
-simpler, smaller version of `! 26.x L1-L2` (`../L1-L2`, frozen). Two VMs: `lnx-01` (Web, Rocky 9) and
-`win-01` (DB, Windows Server). Crystal supplies the simulated datacenter. The labs follow the "L1 L2"
+simpler, smaller version of `! 26.x L1-L2` (`../L1-L2`, frozen). Two VMs: `linux-vm` (Web, Rocky 9) and
+`windows-vm` (DB, Windows Server). Crystal supplies the simulated datacenter. The labs follow the "L1 L2"
 tab of `26.x Structure.xlsx`, named from its **Block** column. The explanations are in the slides, so
 the lab text is kept to the steps.
 
@@ -17,14 +17,14 @@ Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page wi
 | 2 | L1 - Workloads and VEN States | Console check (Connectivity, Enforcement, Policy Sync), 443 checks (certificate checks moved to L2 12-22) | |
 | 3 | L1 - VEN Troubleshooting | VEN CLI checks, support report (tamper step removed 12-21) | |
 | 4 | L2 - Evidence Collection (CASE) - TBC (last L2 section) | Policy Check + HAR file (the failed install moved to L2 PLAN Sprint 12-22) | |
-| 5 | L2 - PLAN Sprint | `scenario start install` BEFORE pairing; profile; win-01 pairs; lnx-01 install FAILS; CASE walkthrough + fix; finish L1 steps 4-7, `check-baseline` (12-22). T1 / Full on win-01 removed (T1 script kept, unlisted) | INC-1001 `install` |
-| 6 | L2 - Logs & Support Reports | Logs + report warm-up, DNS exercise on win-01, port 443, clock/certificate, stopped VEN | INC-2002..2004 `T2`-`T4` |
+| 5 | L2 - PLAN Sprint | `scenario start install` BEFORE pairing; profile; windows-vm pairs; linux-vm install FAILS; CASE walkthrough + fix; finish L1 steps 4-7, `check-baseline` (12-22). T1 / Full on windows-vm removed (T1 script kept, unlisted) | INC-1001 `install` |
+| 6 | L2 - Logs & Support Reports | Logs + report warm-up, DNS exercise on windows-vm, port 443, clock/certificate, stopped VEN | INC-2002..2004 `T2`-`T4` |
 
 Day 2 runs on a fresh lab: learners scroll down to L2 - PLAN Sprint. **Close Lab** (2nd challenge) = `close-lab`, YES, Check.
 
 ## CloudCLI commands
 
-- `check-baseline`: lnx-01 (Web) + win-01 (db) labelled, Selective or Full, Deny Rule for RDP to Role db provisioned
+- `check-baseline`: linux-vm (Web) + windows-vm (db) labelled, Selective or Full, Deny Rule for RDP to Role db provisioned
 - `scenario list | start | check | reset <name>`: `install`, `T1`-`T4`
 - `vm-ssh-test`, `check-pce-api`, `check-api-keys`, `close-lab`, `lab-progress`, `l1l2-api lab-access`
 

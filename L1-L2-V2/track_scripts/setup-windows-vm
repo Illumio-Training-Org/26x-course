@@ -1,4 +1,4 @@
-# win-01: let the scenario tool on cloud-client SSH in as 'instruqt'.
+# windows-vm: let the scenario tool on cloud-client SSH in as 'instruqt'.
 # Instruqt already puts CloudCLI's keys in administrators_authorized_keys,
 # but Windows OpenSSH ignores that file unless ONLY SYSTEM and
 # Administrators can access it (seen 2026-12-09: SSH refused on a fresh
@@ -10,13 +10,13 @@ for ($i = 0; $i -lt 60 -and -not (Test-Path $f); $i++) { Start-Sleep -Seconds 5 
 if (Test-Path $f) {
   icacls $f /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F' | Out-Null
   icacls $f
-  Write-Output "CHECK-OK: win-01 authorized_keys permissions fixed"
+  Write-Output "CHECK-OK: windows-vm authorized_keys permissions fixed"
 } else {
-  Write-Output "CHECK-FAIL: win-01 no administrators_authorized_keys after 5 min"
+  Write-Output "CHECK-FAIL: windows-vm no administrators_authorized_keys after 5 min"
 }
 
-# VNC listener (TCP 5900) for the PLAN Sprint Deny Rule test: lnx-01 tests
-# win-01:5900 - OPEN in Visibility Only, BLOCKED in Selective. It only accepts
+# VNC listener (TCP 5900) for the PLAN Sprint Deny Rule test: linux-vm tests
+# windows-vm:5900 - OPEN in Visibility Only, BLOCKED in Selective. It only accepts
 # and closes connections. Scheduled task so it survives a reboot.
 $ps = @'
 $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, 5900)
@@ -31,8 +31,8 @@ Register-ScheduledTask -TaskName 'LabVNC' -Action $act -Trigger (New-ScheduledTa
 Start-ScheduledTask -TaskName 'LabVNC'
 Start-Sleep -Seconds 10
 if (Get-NetTCPConnection -LocalPort 5900 -State Listen -ErrorAction SilentlyContinue) {
-  Write-Output "CHECK-OK: win-01 listening on TCP 5900 (VNC test)"
+  Write-Output "CHECK-OK: windows-vm listening on TCP 5900 (VNC test)"
 } else {
-  Write-Output "CHECK-FAIL: win-01 not listening on TCP 5900"
+  Write-Output "CHECK-FAIL: windows-vm not listening on TCP 5900"
 }
 Stop-Transcript | Out-Null

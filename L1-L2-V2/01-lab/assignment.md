@@ -52,12 +52,12 @@ tabs:
 - id: eij83az6s2a1
   title: Linux
   type: terminal
-  hostname: lnx-01
+  hostname: linux-vm
   cmd: bash
 - id: aceuabg3w2wi
   title: Windows
   type: terminal
-  hostname: win-01
+  hostname: windows-vm
 - id: smyzfq90yvpd
   title: CloudCLI
   type: terminal
@@ -123,9 +123,9 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 **4) Check the workloads**
 
-**Servers and Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
+**Servers and Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-vm` and press **Enter**.
 
-Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
+Your workloads are **linux-vm** (the **Linux** tab) and **windows-vm** (the **Windows** tab).
 
 ---
 
@@ -133,8 +133,8 @@ Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows*
 
 **Servers and Endpoints → Workloads**. Select each workload individually (tick its box), click **Edit Labels** and add the following:
 
-- **lnx-01**: Role `Web`
-- **win-01**: Role `db`
+- **linux-vm**: Role `Web`
+- **windows-vm**: Role `db`
 
 ---
 
@@ -176,7 +176,7 @@ You now have two Deny Rules:
 
 **7) Enforce: Selective**
 
-Move both workloads, lnx-01 and win-01, to **Selective**.
+Move both workloads, linux-vm and windows-vm, to **Selective**.
 
 ---
 
@@ -185,7 +185,7 @@ Move both workloads, lnx-01 and win-01, to **Selective**.
 
 **1) Check your VENs in the Console**
 
-**Servers and Endpoints → Workloads** (keep the `-01` filter). For **lnx-01** and **win-01**, check:
+**Servers and Endpoints → Workloads** (keep the `-vm` filter). For **linux-vm** and **windows-vm**, check:
 
 - **Connectivity**: **Online**
 - **Enforcement**: **Selective**
@@ -315,7 +315,7 @@ Repeat **L1 - PLAN Sprint**, step 1: profile `VEN Pairing`, with the new Locatio
 
 **3) Pair the Windows workload**
 
-Repeat **L1 - PLAN Sprint**, step 2. win-01 pairs as before.
+Repeat **L1 - PLAN Sprint**, step 2. windows-vm pairs as before.
 
 ---
 
@@ -357,7 +357,7 @@ sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
 dnf install -y libnfnetlink
 ```
 
-- Run the pairing script again, and check lnx-01 is **Online**.
+- Run the pairing script again, and check linux-vm is **Online**.
 - Generate a support report:
 
 ```run
@@ -376,8 +376,8 @@ scenario check install
 <summary><b>Suggested CASE notes</b></summary>
 
 ```
-INC-1001 - lnx-01
-C - CAPTURE:  VEN install fails on lnx-01 (Rocky Linux 9) with the VEN Pairing
+INC-1001 - linux-vm
+C - CAPTURE:  VEN install fails on linux-vm (Rocky Linux 9) with the VEN Pairing
               pairing script: "Illumio Package installation ...FAILED".
 A - ASSIGN:   VEN case, installation. Customer OS configuration, not a product fault.
 S - SUPPORT:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
@@ -393,7 +393,7 @@ E - ESCALATE: No. Fixed. Ask the customer who added the exclude.
 
 **6) Complete the build**
 
-lnx-01 is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective. `check-baseline` must PASS.
+linux-vm is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective. `check-baseline` must PASS.
 
 ---
 
@@ -427,7 +427,7 @@ Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Se
 
 **How the tickets work.** `scenario start <name>` breaks something; `scenario check <name>` tells you if it's fixed. Use the **Clues** first, the **Walkthrough** if you're stuck. Write each ticket up with **CASE** in your notes.
 
-**If a tab stops responding**, reach the server from **CloudCLI**: `ssh lnx-01`, or `ssh instruqt@win-01` (type `yes` the first time; `exit` to leave).
+**If a tab stops responding**, reach the server from **CloudCLI**: `ssh linux-vm`, or `ssh instruqt@windows-vm` (type `yes` the first time; `exit` to leave).
 
 ---
 
@@ -466,7 +466,7 @@ tar -xzOf /opt/illumio_ven_data/reports/illumio-agent-report.tgz --wildcards '*/
 
 ---
 
-**2) Exercise: DNS failure (win-01)**
+**2) Exercise: DNS failure (windows-vm)**
 
 In the **Windows** tab.
 
@@ -490,7 +490,7 @@ Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 Select-String -Path C:\ProgramData\Illumio\log\*.log -Pattern 'connect|heartbeat|Timeout' | Select-Object -Last 10
 ```
 
-Within about 5 minutes win-01 shows **Offline** in **Workloads**.
+Within about 5 minutes windows-vm shows **Offline** in **Workloads**.
 
 **Fix it**, then restart the VEN:
 
@@ -506,9 +506,9 @@ Test-NetConnection $P -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 
 ---
 
-**3) Ticket INC-2002 (lnx-01)**
+**3) Ticket INC-2002 (linux-vm)**
 
-*Customer: "lnx-01 stopped talking to the Illumio Console after last night's change window."*
+*Customer: "linux-vm stopped talking to the Illumio Console after last night's change window."*
 
 ```run
 scenario start T2
@@ -517,7 +517,7 @@ scenario start T2
 **Clues** (use as few as you can):
 1. Name first: does `getent hosts partner100.illum.io` give the PCE's real address?
 2. Then the port: `nc -zv -w 5 partner100.illum.io 443`.
-3. Right address but no connection: look at lnx-01's routes (`ip route`).
+3. Right address but no connection: look at linux-vm's routes (`ip route`).
 
 **Check** (CloudCLI): `scenario check T2`
 
@@ -547,22 +547,22 @@ nc -zv -w 5 partner100.illum.io 443
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
 
-`204 pass`. lnx-01 is **Online** within about a minute. Then run `scenario check T2` in CloudCLI.
+`204 pass`. linux-vm is **Online** within about a minute. Then run `scenario check T2` in CloudCLI.
 
 </details>
 
 ---
 
-**4) Ticket INC-2003 (lnx-01)**
+**4) Ticket INC-2003 (linux-vm)**
 
-*Customer: "lnx-01 was restored from an old snapshot this morning and now the VEN can't connect."*
+*Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
 ```run
 scenario start T3
 ```
 
 > [!IMPORTANT]
-> Work this ticket from **CloudCLI** with `ssh lnx-01`: the lnx-01 tab may stop responding.
+> Work this ticket from **CloudCLI** with `ssh linux-vm`: the linux-vm tab may stop responding.
 
 **Clues** (use as few as you can):
 1. The name and the port are fine. Test the certificate: `openssl s_client -connect partner100.illum.io:443 -servername partner100.illum.io </dev/null 2>&1 | grep -i verify`
@@ -577,7 +577,7 @@ scenario start T3
 In **CloudCLI**:
 
 ```run
-ssh lnx-01
+ssh linux-vm
 ```
 
 ```run
@@ -610,19 +610,19 @@ Then run `scenario check T3`.
 
 ---
 
-**5) Ticket INC-2004 (lnx-01)**
+**5) Ticket INC-2004 (linux-vm)**
 
-*Customer: "Policy changes aren't reaching lnx-01 any more, and we think the VEN has stopped."*
+*Customer: "Policy changes aren't reaching linux-vm any more, and we think the VEN has stopped."*
 
 ```run
 scenario start T4
 ```
 
-lnx-01 may stay **Online** in the Console for about 15 minutes: don't wait for Offline.
+linux-vm may stay **Online** in the Console for about 15 minutes: don't wait for Offline.
 
 **Clues** (use as few as you can):
 1. Is the VEN running? `/opt/illumio_ven/illumio-ven-ctl status`
-2. **Events**: is there an `agent.goodbye` from lnx-01?
+2. **Events**: is there an `agent.goodbye` from linux-vm?
 3. Will it start again after a reboot? `systemctl is-enabled illumio-ven`
 
 **Check** (CloudCLI): `scenario check T4`
@@ -671,8 +671,8 @@ For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recordin
 
 **1) Policy Check.** **Settings → Troubleshoot → Policy Check**:
 
-- Source: Workloads `lnx-01`
-- Destination: Workloads `win-01`
+- Source: Workloads `linux-vm`
+- Destination: Workloads `windows-vm`
 - Destination Port and Protocol: `5900 TCP`
 - **Check**
 
@@ -725,7 +725,7 @@ echo "Service-account secret: $SA_KEY_SECRET"
 vm-ssh-test
 ```
 
-If win-01 fails, run this in the **Windows** tab:
+If windows-vm fails, run this in the **Windows** tab:
 
 ```run
 icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F

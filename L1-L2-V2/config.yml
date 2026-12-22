@@ -7,11 +7,11 @@ containers:
   - 80
   memory: 2048
 virtualmachines:
-- name: lnx-01
+- name: linux-vm
   image: rocky-linux-cloud/rocky-linux-9-optimized-gcp-v20241009
   memory: 4096
   cpus: 1
-- name: win-01
+- name: windows-vm
   image: instruqt/windows-server
   memory: 4096
   cpus: 2
