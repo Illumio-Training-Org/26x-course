@@ -427,6 +427,15 @@ grep -hE 'WARN|ERROR' $(find /tmp/report -name platform.log) | tail -10
 
 Note the **time** of each entry. This VEN is healthy, so these are background noise. In a real case, look for the entries that start when the problem started.
 
+**Question:** which of these entries mark when the VEN was installed, and which repeat? Would you escalate any of them?
+
+<details>
+<summary><b>Answer</b></summary>
+
+The entries from the minute the VEN was installed (`FIPS is not enabled`, and the missing firewall files and directory) happen once, at its first start. The `failed to open … ipt.rules.v6` error repeats every 10 to 20 minutes without anything changing. None of them need escalating: they are all normal startup or background entries from a healthy VEN.
+
+</details>
+
 ---
 
 **2) Certificate issue**
