@@ -778,6 +778,95 @@ chmod +x /usr/local/bin/close-lab
 
 
 # ---------------------------------------
+# ONE SET OF SERVICES (Nathan, 2026-12-22)
+# ---------------------------------------
+# Each lab org gets every Service twice with the same ports: the PCE's
+# built-in "S-..." set (at org build) and a lowercase copy a few minutes later
+# (most likely Crystal's deployment). Nathan: keep the lowercase names; S- is
+# the legacy naming. dedupe-services runs from disable-all-rulesets (below),
+# after Crystal has finished. Trial on L1-L2 first, then the other ! 26.x tracks.
+cat > /usr/local/bin/dedupe-services << 'DDEOF'
+#!/usr/bin/env python3
+"""dedupe-services [--dry-run]
+Every lab org has each Service twice, with the same ports: the PCE's built-in
+"S-..." set and a lowercase copy made a few minutes later during setup (12-22).
+Nathan (12-22): keep the lowercase names. This tool
+  1. renames each lowercase copy to its S- name without "S-", in lower case
+     (the copy step dropped every "s-": msql -> ms-sql, kerberocdc -> kerberos-cdc),
+  2. deletes the S- service of each pair (skipped and logged if a rule uses it),
+  3. provisions those changes.
+Only pairs with identical ports are touched. Safe to run more than once."""
+import json, os, subprocess, sys
+for _l in open("/root/.l1l2-env") if os.path.exists("/root/.l1l2-env") else []:
+    _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
+    if _k: os.environ[_k] = _v
+DRY = "--dry-run" in sys.argv
+base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
+org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
+auth = "api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]
+
+def call(method, path, body=None):
+    cmd = ["curl", "-s", "-m", "60", "-u", auth, "-X", method, "-w", "\n%{http_code}", base + path]
+    if body is not None:
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    text, _, code = out.rpartition("\n")
+    try:
+        return int(code), (json.loads(text) if text.strip() else None)
+    except Exception:
+        return int(code or 0), text
+
+def ports(s):
+    return tuple(sorted((p.get("port"), p.get("to_port"), p.get("proto"))
+                        for p in s.get("service_ports") or []))
+
+code, svc = call("GET", org + "/sec_policy/draft/services?max_results=1000")
+if code != 200 or not isinstance(svc, list):
+    sys.exit("could not read services: HTTP %s" % code)
+upper = {}
+lower = {}
+for s in svc:
+    if not ports(s):
+        continue
+    (upper if s["name"].startswith("S-") else lower).setdefault(ports(s), []).append(s)
+
+changed, renamed, deleted, skipped = [], 0, 0, []
+for key, ups in upper.items():
+    lows = lower.get(key)
+    if not lows:
+        continue                      # no lowercase copy: keep the S- one
+    for up in ups:
+        want = up["name"][2:].lower()
+        low = next((l for l in lows if l["name"] == want), lows[0])
+        if low["name"] != want:
+            print("rename %-22s -> %s" % (low["name"], want))
+            if not DRY:
+                c, r = call("PUT", low["href"], {"name": want})
+                if c >= 300:
+                    print("   rename failed: HTTP %s %s" % (c, str(r)[:150])); continue
+                changed.append(low["href"])
+            renamed += 1
+        print("delete %-22s (kept %s)" % (up["name"], want))
+        if not DRY:
+            c, r = call("DELETE", up["href"])
+            if c >= 300:
+                skipped.append(up["name"])
+                print("   delete skipped: HTTP %s %s" % (c, str(r)[:150])); continue
+            changed.append(up["href"])
+        deleted += 1
+
+if changed:
+    c, r = call("POST", org + "/sec_policy", {
+        "update_description": "Lab setup: one set of Services (lowercase names)",
+        "change_subset": {"services": [{"href": h} for h in changed]}})
+    print("provision: HTTP %s %s" % (c, str(r)[:150]))
+print("%s%d renamed, %d S- services deleted, %d skipped%s" % (
+    "DRY RUN - nothing changed: " if DRY else "", renamed, deleted, len(skipped),
+    (" (" + ", ".join(skipped) + ")") if skipped else ""))
+DDEOF
+chmod 755 /usr/local/bin/dedupe-services
+
+# ---------------------------------------
 # DISABLE ALL RULESETS (lab start state)
 # ---------------------------------------
 # Learners start with every simulated (Crystal) policy off and provisioned,
@@ -877,6 +966,12 @@ for i in range(20):
     time.sleep(30)
 else:
     print(time.strftime("%H:%M:%S"), "CHECK-FAIL: lab-access-ruleset - run: l1l2-api lab-access", flush=True)
+
+# One set of Services: remove the S- duplicates (see dedupe-services above).
+r = subprocess.run(["/usr/local/bin/dedupe-services"], capture_output=True, text=True)
+print(r.stdout + r.stderr, flush=True)
+print(time.strftime("%H:%M:%S"), ("CHECK-OK: dedupe-services" if r.returncode == 0 else
+      "CHECK-FAIL: dedupe-services - run: dedupe-services"), flush=True)
 DISABLEEOF
 chmod +x /usr/local/bin/disable-all-rulesets
 
