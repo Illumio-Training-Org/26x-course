@@ -732,6 +732,8 @@ echo "Service-account key:    $SA_KEY_USER (role $SA_ROLE)"
 echo "Service-account secret: $SA_KEY_SECRET"
 ```
 
+The `scenario` commands reach linux-vm and windows-vm from CloudCLI over **SSH**. To test SSH to both:
+
 ```run
 vm-ssh-test
 ```
