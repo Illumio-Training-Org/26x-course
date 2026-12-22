@@ -432,7 +432,10 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 
 ---
 
-**2) DNS issue (windows-vm)**
+📗 L2 - Troubleshooting
+==========
+
+**1) DNS issue (windows-vm)**
 
 **a) Test it while it works.** In the **Windows** tab:
 
@@ -494,7 +497,7 @@ scenario check dns
 
 ---
 
-**3) Network issue (linux-vm)**
+**2) Network issue (linux-vm)**
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -552,7 +555,7 @@ scenario check routes
 
 ---
 
-**4) Certificate issue (linux-vm)**
+**3) Certificate issue (linux-vm)**
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -617,7 +620,7 @@ scenario check cert
 
 ---
 
-**5) Clock issue (linux-vm)**
+**4) Clock issue (linux-vm)**
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -678,7 +681,7 @@ scenario check clock
 
 ---
 
-**6) VEN stopped (linux-vm)**
+**5) VEN stopped (linux-vm)**
 
 **a) Test it while it works.** In the **Linux** tab:
 

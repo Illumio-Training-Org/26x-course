@@ -753,7 +753,7 @@ case "$1" in
     show() { ( . "$LIB/$1.sh"; printf '  %-8s %s\n           [needs: %s]\n\n' "$1" "$TICKET" "$NEEDS" ); }
     echo; echo "L2 - PLAN Sprint (start it before pairing)"; echo
     show install
-    echo "L2 - Logs & Support Reports"; echo
+    echo "L2 - Troubleshooting"; echo
     for t in dns routes cert clock stopped; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }

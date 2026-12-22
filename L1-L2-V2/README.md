@@ -16,9 +16,10 @@ Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page wi
 | 1 | L1 - PLAN Sprint | Profile `VEN Pairing` (labels iah | Production | ordering, new label iah), pair Windows + Linux, Roles Web/db by editing the workloads, `Support-Lab-Policy` Deny Rules (Any → All Workloads + reversed, telnet/netbios/vnc), Selective | |
 | 2 | L1 - Workloads and VEN States | Console check (Connectivity, Enforcement, Policy Sync), 443 checks (certificate checks moved to L2 12-22) | |
 | 3 | L1 - VEN Troubleshooting | VEN CLI checks, support report (tamper step removed 12-21) | |
-| 4 | L2 - Evidence Collection (CASE) - TBC (last L2 section) | Policy Check + HAR file (the failed install moved to L2 PLAN Sprint 12-22) | |
-| 5 | L2 - PLAN Sprint | `scenario start install` BEFORE pairing; profile; windows-vm pairs; linux-vm install FAILS; CASE walkthrough + fix; finish L1 steps 4-7, `check-baseline` (12-22). T1 / Full on windows-vm removed (T1 script kept, unlisted) | INC-1001 `install` |
-| 6 | L2 - Logs & Support Reports | Analyse a new support report (WARN/ERROR in agentmgr.log + platform.log), then 5 issues, each test → break → find → fix → test → check: DNS (windows-vm hosts file), Network (blackhole routes), Certificate (OS blocklist), Clock, VEN stopped (12-22) | `dns`, `routes`, `cert`, `clock`, `stopped` |
+| 4 | L2 - PLAN Sprint | `scenario start install` BEFORE pairing; profile; windows-vm pairs; linux-vm install FAILS; CASE walkthrough + fix; finish L1 steps 4-7, `check-baseline` (12-22). T1 / Full on windows-vm removed (T1 script kept, unlisted) | INC-1001 `install` |
+| 5 | L2 - Logs & Support Reports | Analyse a new support report (WARN/ERROR in agentmgr.log + platform.log) | - |
+| 6 | L2 - Troubleshooting | 5 issues, each test → break → find → fix → test → check: DNS (windows-vm hosts file), Network (blackhole routes), Certificate (OS blocklist), Clock, VEN stopped (12-22) | `dns`, `routes`, `cert`, `clock`, `stopped` |
+| 7 | L2 - Evidence Collection (CASE) - TBC | Policy Check + HAR file (the failed install moved to L2 PLAN Sprint 12-22) | |
 
 Day 2 runs on a fresh lab: learners scroll down to L2 - PLAN Sprint. **Close Lab** (2nd challenge) = `close-lab`, YES, Check.
 
