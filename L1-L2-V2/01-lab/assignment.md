@@ -341,6 +341,12 @@ ls -l /opt/illumio_ven_data/reports/
 
 Note that the file `illumio-agent-report.tgz` has been created.
 
+See what's inside it:
+
+```run
+tar -tzf /opt/illumio_ven_data/reports/illumio-agent-report.tgz | cut -d/ -f2 | sort -u
+```
+
 Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles**.
 
 ---
