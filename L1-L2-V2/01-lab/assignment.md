@@ -33,6 +33,7 @@ notes:
       <ul>
         <li>PLAN Sprint</li>
         <li>Logs &amp; Support Reports</li>
+        <li>VEN Troubleshooting</li>
       </ul>
       <div class="splash-contact">
         Illumio Training<br>
