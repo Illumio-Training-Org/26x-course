@@ -209,9 +209,35 @@ check-baseline
 
 **1) VEN deployment requirements**
 
-**a)** To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
+To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
 
-**b) Connection to the PCE.** The VEN must reach the PCE on **TCP 443**.
+---
+
+**2) Check your VENs in the Console**
+
+**Servers and Endpoints → Workloads** (keep the `-01` filter). For **lnx-01** and **win-01**, check:
+
+- **Connectivity**: **Online**
+- **Enforcement**: **Selective**
+- **Policy Sync**: **Active**
+
+---
+
+**3) Last heartbeat**
+
+Click the **lnx-01** workload and review the **Last Heartbeat Received** value at the bottom of the **Summary** page.
+
+You can also test this from the lnx-01 console (the **Linux** tab):
+
+```run
+/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
+```
+
+---
+
+**4) Connection and certificate checks**
+
+The VEN must reach the PCE on **TCP 443**.
 
 In the **Linux** tab:
 
@@ -221,36 +247,18 @@ curl -v --connect-timeout 5 --max-time 5 telnet://partner100.illum.io:443
 
 `Connected to partner100.illum.io` means port 443 is open. The timeout message after it is normal.
 
+```run
+openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
+```
+
 In the **Windows** tab:
 
 ```run
 Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
-Certificate check commands:
-
-Linux:
-
-```run
-openssl s_client -connect partner100.illum.io:443 -showcerts < /dev/null
-```
-
-Windows:
-
 ```run
 curl.exe -vkI https://partner100.illum.io
-```
-
----
-
-**2) Last heartbeat**
-
-**Servers and Endpoints → Workloads**, click the **lnx-01** workload and review the **Last Heartbeat Received** value at the bottom of the **Summary** page.
-
-You can also test this from the lnx-01 console (the **Linux** tab):
-
-```run
-/opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
 
 ---
