@@ -176,15 +176,7 @@ You now have two Deny Rules:
 
 **7) Enforce: Selective**
 
-**a) Move both workloads, lnx-01 and win-01, to Selective.**
-
-**b) Wait** until the **Policy Sync** of both lnx-01 and win-01 goes from **Active (Syncing)** back to **Active** (a couple of minutes).
-
-**c) Check your work** in the **CloudCLI** tab:
-
-```run
-check-baseline
-```
+Move both workloads, lnx-01 and win-01, to **Selective**.
 
 ---
 
