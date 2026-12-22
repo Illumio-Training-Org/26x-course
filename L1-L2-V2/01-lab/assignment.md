@@ -193,15 +193,7 @@ Move both workloads, lnx-01 and win-01, to **Selective**.
 
 ---
 
-**2) Last heartbeat**
-
-Click the **lnx-01** workload in the **Name** column of the **Workloads** page to reveal the VEN **Summary** information. Review the information on this page, and then note the **Last Heartbeat Received** value at the bottom of the page.
-
-Repeat this exercise for the **win-01** workload.
-
----
-
-**3) Connection checks**
+**2) Connection checks**
 
 The VEN must reach the PCE on **TCP 443**.
 
