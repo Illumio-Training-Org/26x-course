@@ -390,28 +390,6 @@ To confirm compatibility and the libraries required for a VEN install, [click he
 
 ---
 
-**2) Certificate checks**
-
-The VEN must trust the PCE's certificate.
-
-In the **Linux** tab:
-
-```run
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
-```
-
-Note the line `SSL certificate verify ok`.
-
-In the **Windows** tab:
-
-```run
-Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
-```
-
-`StatusCode 200` means Windows trusts the PCE's certificate.
-
----
-
 📗 L2 - Logs & Support Reports
 ==========
 
@@ -453,9 +431,27 @@ Note the **time** of each entry. This VEN is healthy, so these are background no
 
 **2) Certificate issue**
 
+**Before you start**, check that both workloads trust the PCE's certificate (the VEN must trust it).
+
+In the **Linux** tab:
+
+```run
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
+```
+
+Note the line `SSL certificate verify ok`.
+
+In the **Windows** tab:
+
+```run
+Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
+```
+
+`StatusCode 200` means Windows trusts the PCE's certificate.
+
 *Customer: "After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error."*
 
-Start it in the **CloudCLI** tab:
+Start the issue in the **CloudCLI** tab:
 
 ```run
 scenario start cert
