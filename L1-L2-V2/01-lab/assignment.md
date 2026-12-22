@@ -3,8 +3,8 @@ slug: lab
 id: nnlehw0w7rbh
 type: challenge
 title: Illumio L1/L2 Lab
-teaser: 'L1 and L2 labs: PLAN Sprint 1, Onboarding, VEN Troubleshooting, Logs & Support
-  Reports'
+teaser: 'L1 and L2 labs: PLAN Sprint 1, Workloads and VEN States, VEN Troubleshooting,
+  Logs & Support Reports'
 notes:
 - type: text
   contents: |-
@@ -26,7 +26,7 @@ notes:
       <p>L1:</p>
       <ul>
         <li>PLAN Sprint 1</li>
-        <li>Onboarding: Workloads &amp; VEN States</li>
+        <li>Workloads and VEN States</li>
         <li>VEN Troubleshooting</li>
       </ul>
       <p>L2:</p>
@@ -204,7 +204,7 @@ check-baseline
 
 ---
 
-📘 L1 - Onboarding: Workloads & VEN States
+📘 L1 - Workloads and VEN States
 ==========
 
 **1) VEN deployment requirements**
