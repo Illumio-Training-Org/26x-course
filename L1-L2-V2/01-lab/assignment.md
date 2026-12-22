@@ -841,6 +841,18 @@ Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint
 > [!WARNING]
 > Only if your instructor asks. All in the **CloudCLI** tab.
 
+To show all the lab's credentials:
+
+```run
+. /root/.l1l2-env; . /root/.pce-sa-key
+echo "PCE:                    $AUTOACCOUNT_PCE_FQDN"
+echo "Org ID:                 $AUTOACCOUNT_ORG_ID"
+echo "API key:                api_$AUTOACCOUNT_APIKEY_ID"
+echo "API secret:             $AUTOACCOUNT_APIKEY_SECRET"
+echo "Service-account key:    $SA_KEY_USER (role $SA_ROLE)"
+echo "Service-account secret: $SA_KEY_SECRET"
+```
+
 ```run
 vm-ssh-test
 ```
