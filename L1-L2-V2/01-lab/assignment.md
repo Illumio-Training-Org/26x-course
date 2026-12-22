@@ -434,15 +434,13 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 
 **2) Certificate issue**
 
-**Before you start**, check that both workloads trust the PCE's certificate (the VEN must trust it).
-
-In the **Linux** tab:
+**a) Test it while it works.** In the **Linux** tab:
 
 ```run
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
 ```
 
-Note the line `SSL certificate verify ok`.
+You see `CERTIFICATE OK`.
 
 In the **Windows** tab:
 
@@ -450,46 +448,48 @@ In the **Windows** tab:
 Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
 ```
 
-`StatusCode 200` means Windows trusts the PCE's certificate.
+You see `200`: Windows trusts the certificate too.
 
-*Customer: "After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error."*
-
-Start the issue in the **CloudCLI** tab:
+**b) Break it.** In the **CloudCLI** tab:
 
 ```run
 scenario start cert
 ```
 
-**Walkthrough**, in the **Linux** tab:
+*Customer: "After a security hardening change, HTTPS checks from linux-vm to the Illumio Console fail with a certificate error."*
 
-**a) See the error:**
-
-```run
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -iE 'Connected to|certificate|error'
-```
-
-The port is open (`Connected to`), but the certificate check fails: `unable to get local issuer certificate`.
-
-**b) Find the cause.** Linux keeps a list of certificate authorities it refuses to trust:
+**c) Test again** in the **Linux** tab (the prompt must say `root@linux-vm`):
 
 ```run
-ls -l /etc/pki/ca-trust/source/blocklist/
-for f in /etc/pki/ca-trust/source/blocklist/*.pem; do openssl x509 -in $f -noout -subject; done
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
 ```
 
-A file has been added that blocks **DigiCert Global Root G3**, the root certificate the PCE's certificate is issued from.
+Now you see `SSL certificate problem`: Linux no longer trusts the PCE's certificate.
 
-**c) Fix it:** remove the file and rebuild the trust list:
+**d) Find the cause.** Linux keeps a folder of certificates it must **not** trust:
 
 ```run
-rm -f /etc/pki/ca-trust/source/blocklist/lab-hardening.pem
-update-ca-trust extract
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'SSL certificate verify'
+ls /etc/pki/ca-trust/source/blocklist/
 ```
 
-`SSL certificate verify ok`.
+You see `lab-hardening.pem`. That file blocks the certificate the PCE relies on.
 
-**d) Check** in the **CloudCLI** tab:
+**e) Fix it.** Delete the file and refresh Linux's list of trusted certificates:
+
+```run
+rm /etc/pki/ca-trust/source/blocklist/lab-hardening.pem
+update-ca-trust
+```
+
+**f) Test again:**
+
+```run
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
+```
+
+You see `CERTIFICATE OK` again.
+
+**g) Check** in the **CloudCLI** tab:
 
 ```run
 scenario check cert
