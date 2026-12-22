@@ -323,7 +323,7 @@ In the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-It runs in the background. Watch its log: it updates by itself and stops when the report has been sent (up to 5 minutes):
+Watch the log update and generate the report:
 
 ```run
 L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); do tail -n 3 $L | grep -qi 'successfully sent report' && break; sleep 3; done; sleep 1; kill $!
