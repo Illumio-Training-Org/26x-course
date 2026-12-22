@@ -349,7 +349,7 @@ Repeat **L1 - PLAN Sprint**, step 3. This time it ends with `Illumio Package ins
 
 Run the commands in the **Linux** tab.
 
-**a) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
+**a) CAPTURE.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
 
 ```run
 cat /etc/os-release
@@ -359,9 +359,9 @@ cat /etc/os-release
 tail -30 /var/log/illumio_install.log
 ```
 
-**b) Assign.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
+**b) ASSIGN.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
 
-**c) Support.**
+**c) SUPPORT.**
 
 - Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
 - Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
@@ -384,7 +384,7 @@ dnf install -y libnfnetlink
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-**d) Escalate?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
+**d) ESCALATE?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
 
 **Check** (CloudCLI), after a minute for the report:
 
@@ -397,14 +397,14 @@ scenario check install
 
 ```
 INC-1001 - lnx-01
-C - Capture:  VEN install fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
+C - CAPTURE:  VEN install fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
               pairing script: "Illumio Package installation ...FAILED".
-A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
-S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
+A - ASSIGN:   VEN case, installation. Customer OS configuration, not a product fault.
+S - SUPPORT:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
               exclude filtering". /etc/dnf/dnf.conf had exclude=libnfnetlink*.
               Removed it, installed libnfnetlink, re-paired: SUCCESSFULLY paired,
               Online. Support report generated. Profile checked: correct.
-E - Escalate: No. Fixed. Ask the customer who added the exclude.
+E - ESCALATE: No. Fixed. Ask the customer who added the exclude.
 ```
 
 </details>
