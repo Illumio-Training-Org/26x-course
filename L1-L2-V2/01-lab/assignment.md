@@ -260,8 +260,6 @@ From the VEN's side, in the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
 ```
 
-Compare its **Last Successful HB** with the value in the Illumio Console: **Servers and Endpoints → Workloads**, select the **lnx-01** workload and review **Last Heartbeat Received** at the bottom of the **Summary** page.
-
 ---
 
 📘 L1 - VEN Troubleshooting & Tampering
