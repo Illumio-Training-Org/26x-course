@@ -91,7 +91,7 @@ Onboard the Linux and Windows VMs.
 
 **Servers and Endpoints → Pairing Profiles → Add**:
 
-- Name: `iah | Production | ordering`
+- Name: `VEN Pairing`
 - Enforcement: **Idle**
 - Node Type: Server VEN
 - Initial VEN Version: Current Default
@@ -309,7 +309,7 @@ scenario start install
 
 **2) Create the pairing profile**
 
-Repeat **L1 - PLAN Sprint**, step 1: profile `iah | Production | ordering`, with the new Location label `iah`.
+Repeat **L1 - PLAN Sprint**, step 1: profile `VEN Pairing`, with the new Location label `iah`.
 
 ---
 
@@ -343,7 +343,7 @@ tail -30 /var/log/illumio_install.log
 
 **c) SUPPORT.**
 
-- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
+- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → VEN Pairing** (labels, enforcement, key uses and lifespan).
 - Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
 - Take two screenshots: the FAILED output, and the pairing script.
 - Find and fix the cause:
@@ -377,7 +377,7 @@ scenario check install
 
 ```
 INC-1001 - lnx-01
-C - CAPTURE:  VEN install fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
+C - CAPTURE:  VEN install fails on lnx-01 (Rocky Linux 9) with the VEN Pairing
               pairing script: "Illumio Package installation ...FAILED".
 A - ASSIGN:   VEN case, installation. Customer OS configuration, not a product fault.
 S - SUPPORT:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by

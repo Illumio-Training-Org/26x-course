@@ -13,7 +13,7 @@ Two Instruqt challenges (Nathan, 2026-12-21): **Illumio L1/L2 Lab**, one page wi
 
 | # | Section | What learners do | Ticket |
 |---|---|---|---|
-| 1 | L1 - PLAN Sprint | Profile `iah | Production | ordering` (new label iah), pair Windows + Linux, Roles Web/db by editing the workloads, `Support-Lab-Policy` Deny Rules (Any → All Workloads + reversed, telnet/netbios/vnc), Selective | |
+| 1 | L1 - PLAN Sprint | Profile `VEN Pairing` (labels iah | Production | ordering, new label iah), pair Windows + Linux, Roles Web/db by editing the workloads, `Support-Lab-Policy` Deny Rules (Any → All Workloads + reversed, telnet/netbios/vnc), Selective | |
 | 2 | L1 - Workloads and VEN States | Console check (Connectivity, Enforcement, Policy Sync), 443 checks (certificate checks moved to L2 12-22) | |
 | 3 | L1 - VEN Troubleshooting | VEN CLI checks, support report (tamper step removed 12-21) | |
 | 4 | L2 - Evidence Collection (CASE) - TBC (last L2 section) | Policy Check + HAR file (the failed install moved to L2 PLAN Sprint 12-22) | |
