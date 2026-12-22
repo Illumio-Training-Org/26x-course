@@ -263,7 +263,9 @@ In the **Windows** tab:
 
 **2) Generate a support report**
 
-In the **Linux** tab:
+**a) From the Console.** **Servers and Endpoints → Workloads → VENs** tab, click **linux-vm** in the **Name** column, then click **Generate Support Bundle**.
+
+**b) From the command line.** In the **Linux** tab:
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
