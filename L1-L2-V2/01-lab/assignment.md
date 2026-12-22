@@ -271,24 +271,6 @@ In the **Windows** tab:
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-Watch the log update and generate the report:
-
-```run
-L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); do tail -n 3 $L | grep -qi 'successfully sent report' && break; sleep 3; done; sleep 1; kill $!
-```
-
-`ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored.
-
-Creation is complete when the log shows `Successfully created report`.
-
-Then check the file:
-
-```run
-ls -l /opt/illumio_ven_data/reports/
-```
-
-Note that the file `illumio-agent-report.tgz` has been created.
-
 Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles**.
 
 ---
@@ -435,17 +417,15 @@ Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Se
 
 **1) Analyse a support report**
 
-In the **Linux** tab.
+**a) Generate a new support report from the Console:** **Servers and Endpoints → Workloads → VENs** tab, click **linux-vm** in the **Name** column, then click **Generate Support Bundle**.
 
-**a) Generate a new support report**, and watch the log until it has been sent:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
-```
+Watch it being created in the **Linux** tab (the command stops when the report has been sent):
 
 ```run
 L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); do tail -n 3 $L | grep -qi 'successfully sent report' && break; sleep 3; done; sleep 1; kill $!
 ```
+
+`ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored. Creation is complete when the log shows `Successfully created report`.
 
 **b) Unpack it:**
 
