@@ -323,13 +323,15 @@ In the **Linux** tab:
 /opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
 ```
 
-It runs in the background. Watch its log, then check the file:
+It runs in the background. Watch its log: it updates by itself and stops when the report has been sent (up to 5 minutes):
 
 ```run
-tail -n 5 /opt/illumio_ven_data/log/report.log
+L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); do tail -n 3 $L | grep -qi 'successfully sent report' && break; sleep 3; done; sleep 1; kill $!
 ```
 
-`ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored. If you don't see `Successfully created report` yet, wait a minute and run `tail` again.
+`ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored.
+
+Then check the file:
 
 ```run
 ls -l /opt/illumio_ven_data/reports/
