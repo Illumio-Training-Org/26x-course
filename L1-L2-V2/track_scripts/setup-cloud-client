@@ -801,7 +801,8 @@ runs = hist.get(('check', 'baseline'), [])
 out('check-baseline: %s' % ('PASSED ' + hm(passed('baseline')) if passed('baseline') else 'run %d times, not passed' % len(runs) if runs else 'not run'))
 
 closed = 0
-TICKETS = [('install', 'INC-1001')] + [('T%d' % i, 'INC-200%d' % i) for i in range(1, 5)]
+# 12-22: the lab's current issues (T1-T4 and cert are kept but no longer in the lab text)
+TICKETS = [('install', 'INC-1001'), ('dns', 'DNS'), ('routes', 'Network'), ('clock', 'Clock'), ('stopped', 'VEN stopped')]
 for name, inc in TICKETS:
     starts = [t for t, rc in hist.get(('start', name), []) if rc == '0']
     checks = hist.get(('check', name), [])
