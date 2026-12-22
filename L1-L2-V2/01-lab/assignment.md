@@ -258,10 +258,10 @@ Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,Tcp
 `TcpTestSucceeded : True` means port 443 is open.
 
 ```run
-curl.exe -vkI https://partner100.illum.io
+curl.exe -vI https://partner100.illum.io
 ```
 
-`schannel: SSL/TLS handshake complete` followed by `HTTP/1.1 200 OK` means the secure connection to the PCE works.
+`schannel: SSL/TLS handshake complete` followed by `HTTP/1.1 200 OK` means Windows trusts the PCE's certificate and the secure connection works.
 
 ---
 
