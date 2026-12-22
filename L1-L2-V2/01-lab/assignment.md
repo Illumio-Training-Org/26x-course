@@ -315,7 +315,7 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 📗 L2 - PLAN Sprint
 ==========
 
-Today's lab is new: nothing is paired yet. Today the Linux install fails, as it did for a customer (**INC-1001**), and you work through the fix.
+Today's lab is new: nothing is paired yet. In today's sprint you will encounter an issue with the installation of the VEN.
 
 **1) Set up the customer's problem**
 
