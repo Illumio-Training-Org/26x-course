@@ -255,6 +255,8 @@ In the **Windows** tab:
 Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
 ```
 
+`TcpTestSucceeded : True` means port 443 is open.
+
 ```run
 curl.exe -vkI https://partner100.illum.io
 ```
