@@ -329,7 +329,7 @@ Repeat **L1 - PLAN Sprint**, step 3. This time it ends with `Illumio Package ins
 
 Run the commands in the **Linux** tab.
 
-**a) CAPTURE.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
+**a) CAPTURE.** Collect information: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
 
 ```run
 cat /etc/os-release
