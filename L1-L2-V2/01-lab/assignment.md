@@ -176,27 +176,11 @@ You now have two Deny Rules:
 
 **7) Enforce: Selective**
 
-**a) Test VNC before enforcing.** In the **Linux** tab:
+**a) Move both workloads, lnx-01 and win-01, to Selective.**
 
-```run
-timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
-```
+**b) Wait** until the **Policy Sync** of both lnx-01 and win-01 goes from **Active (Syncing)** back to **Active** (a couple of minutes).
 
-**OPEN**: the rules are provisioned, but the workloads are still in Idle.
-
-**b) Move both workloads, lnx-01 and win-01, to Selective.**
-
-**c) Wait** until the **Policy Sync** of both lnx-01 and win-01 goes from **Active (Syncing)** back to **Active** (a couple of minutes).
-
-**d) Test again** in the **Linux** tab:
-
-```run
-timeout 5 bash -c "</dev/tcp/win-01/5900" && echo "VNC port OPEN" || echo "VNC port BLOCKED"
-```
-
-**BLOCKED**. Still OPEN? Please allow a few minutes for the policy to sync and then retry.
-
-**e) Check your work** in the **CloudCLI** tab:
+**c) Check your work** in the **CloudCLI** tab:
 
 ```run
 check-baseline
