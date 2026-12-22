@@ -793,8 +793,9 @@ Every lab org has each Service twice, with the same ports: the PCE's built-in
 Nathan (12-22): keep the lowercase names. This tool
   1. renames each lowercase copy to its S- name without "S-", in lower case
      (the copy step dropped every "s-": msql -> ms-sql, kerberocdc -> kerberos-cdc),
-  2. deletes the S- service of each pair (skipped and logged if a rule uses it),
-  3. provisions those changes.
+  2. points any rule that uses an S- service at its lowercase twin,
+  3. deletes the S- service of each pair (skipped and logged if still refused),
+  4. provisions those changes.
 Only pairs with identical ports are touched. Safe to run more than once."""
 import json, os, subprocess, sys
 for _l in open("/root/.l1l2-env") if os.path.exists("/root/.l1l2-env") else []:
@@ -833,6 +834,7 @@ for s in svc:
     (upper if s["name"].startswith("S-") else lower).setdefault(ports(s), []).append(s)
 
 changed, renamed, deleted, skipped = [], 0, 0, []
+pairs = []                            # (S- service, its lowercase twin)
 for key, ups in upper.items():
     lows = lower.get(key)
     if not lows:
@@ -845,22 +847,53 @@ for key, ups in upper.items():
             if not DRY:
                 c, r = call("PUT", low["href"], {"name": want})
                 if c >= 300:
-                    print("   rename failed: HTTP %s %s" % (c, str(r)[:150])); continue
-                changed.append(low["href"])
+                    print("   rename failed: HTTP %s %s" % (c, str(r)[:150]))
+                else:
+                    changed.append(low["href"])
             renamed += 1
-        print("delete %-22s (kept %s)" % (up["name"], want))
-        if not DRY:
-            c, r = call("DELETE", up["href"])
-            if c >= 300:
-                skipped.append(up["name"])
-                print("   delete skipped: HTTP %s %s" % (c, str(r)[:150])); continue
-            changed.append(up["href"])
-        deleted += 1
+        pairs.append((up, low))
 
-if changed:
+# Rules that use an S- service (Crystal's, 12-22: S-SSH and S-RDP) block its
+# delete (HTTP 406 service_referenced): point them at the lowercase twin first.
+# Only hrefs and port objects are sent back (the 2026-09-07 lesson).
+twin = {up["href"]: low["href"] for up, low in pairs}
+rulesets_changed = []
+c, rsets = call("GET", org + "/sec_policy/draft/rule_sets?max_results=1000")
+for rs in rsets if isinstance(rsets, list) else []:
+    for kind in ("rules", "deny_rules"):
+        for rule in rs.get(kind) or []:
+            svcs = rule.get("ingress_services") or []
+            if not any(s.get("href") in twin for s in svcs):
+                continue
+            new = []
+            for s in svcs:
+                if s.get("href"):
+                    new.append({"href": twin.get(s["href"], s["href"])})
+                else:
+                    new.append({k: s[k] for k in ("port", "to_port", "proto") if s.get(k) is not None})
+            print("repoint %s: %s rule %s" % (rs.get("name"), kind, rule["href"].split("/")[-1]))
+            if not DRY:
+                c, r = call("PUT", rule["href"], {"ingress_services": new})
+                if c >= 300:
+                    print("   repoint failed: HTTP %s %s" % (c, str(r)[:150]))
+                elif rs["href"] not in rulesets_changed:
+                    rulesets_changed.append(rs["href"])
+
+for up, low in pairs:
+    print("delete %-22s (kept %s)" % (up["name"], low["name"] if DRY else up["name"][2:].lower()))
+    if not DRY:
+        c, r = call("DELETE", up["href"])
+        if c >= 300:
+            skipped.append(up["name"])
+            print("   delete skipped: HTTP %s %s" % (c, str(r)[:150])); continue
+        changed.append(up["href"])
+    deleted += 1
+
+if changed or rulesets_changed:
     c, r = call("POST", org + "/sec_policy", {
         "update_description": "Lab setup: one set of Services (lowercase names)",
-        "change_subset": {"services": [{"href": h} for h in changed]}})
+        "change_subset": {"services": [{"href": h} for h in changed],
+                          "rule_sets": [{"href": h} for h in rulesets_changed]}})
     print("provision: HTTP %s %s" % (c, str(r)[:150]))
 print("%s%d renamed, %d S- services deleted, %d skipped%s" % (
     "DRY RUN - nothing changed: " if DRY else "", renamed, deleted, len(skipped),
