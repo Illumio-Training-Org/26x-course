@@ -352,119 +352,6 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 ---
 
 
-📘 L1 - Evidence Collection (CASE)
-==========
-
-### A failed install
-
-**1) Start the ticket** in the **CloudCLI** tab:
-
-```run
-scenario start install
-```
-
-It unpairs lnx-01 and makes it behave like the customer's server (**INC-1001**).
-
-**2) Reproduce it.** Copy the **Linux** pairing script from `iah | Production | ordering` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
-
-**3) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
-
-```run
-cat /etc/os-release
-```
-
-```run
-tail -30 /var/log/illumio_install.log
-```
-
-**4) Assign.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
-
-**5) Support.**
-
-- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
-- Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
-- Take two screenshots: the FAILED output, and the pairing script.
-- Find and fix the cause:
-
-```run
-cat /etc/dnf/dnf.conf
-```
-
-```run
-sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
-dnf install -y libnfnetlink
-```
-
-- Run the pairing script again, and check lnx-01 is **Online**.
-- Generate a support report:
-
-```run
-/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
-```
-
-**6) Escalate?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
-
-**Check** (CloudCLI), after a minute for the report:
-
-```run
-scenario check install
-```
-
-<details>
-<summary><b>Suggested CASE notes</b></summary>
-
-```
-INC-1001 - lnx-01
-C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
-              pairing script: "Illumio Package installation ...FAILED".
-A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
-S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
-              exclude filtering". /etc/dnf/dnf.conf had exclude=libnfnetlink*.
-              Removed it, installed libnfnetlink, re-paired: SUCCESSFULLY paired,
-              Online. Support report generated. Profile checked: correct.
-E - Escalate: No. Fixed. Ask the customer who added the exclude.
-```
-
-</details>
-
-**Finally:** lnx-01 re-paired in **Idle**, without its Role. **Edit** it: Role `Web`, Enforcement **Selective**, **Save**.
-
----
-
-### Policy Check and a HAR file
-
-For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
-
-**1) Policy Check.** **Settings → Troubleshoot → Policy Check**:
-
-- Source: Workloads `lnx-01`
-- Destination: Workloads `win-01`
-- Destination Port and Protocol: `5900 TCP`
-- **Check**
-
-Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint (**Any → All Workloads** and **All Workloads → Any**).
-
-**2) Open the tools.** On the same page, in **that same browser tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network**.
-
-**3) Get ready to record:**
-
-- **Chrome:** tick **Keep log** (or **Preserve log**), click **All**, then **⊘** to clear the list.
-- **Firefox:** **cog ⚙** at the right of the Network toolbar → tick **Persist Logs**. Click **All**, then the **bin** to clear the list.
-
-**4) Record.** Click **Check** again.
-
-**5) Save the HAR file:**
-
-- **Chrome:** **down arrow ⤓** in the Network toolbar → **Save**.
-- **Firefox:** **cog ⚙** → **Save All as HAR**.
-
-**6) Find your request.** Type `policy_check` in the Network tab's **filter** box. Look at the `fetch` (Chrome) or `GET` (Firefox) rows, not `preflight` / `OPTIONS`. Check each row's **Status** (`200` = answered), **Time** and **Response**.
-
-> [!IMPORTANT]
-> A HAR file can contain your **session cookies**: only share it with Illumio Support.
-
----
-
 **L1 complete.** Save your notes. L2 starts on a new lab: when your instructor says so, click **Next** to reach **Close Lab**.
 
 ---
@@ -828,6 +715,119 @@ Then run `scenario check T4`.
 **6) Document your findings**
 
 For each ticket, your notes should have: the customer's words, the evidence (commands, log lines with their times, the support report), the cause, the fix, and whether it needs escalating.
+
+---
+
+📗 L2 - Evidence Collection (CASE) - TBC
+==========
+
+### A failed install
+
+**1) Start the ticket** in the **CloudCLI** tab:
+
+```run
+scenario start install
+```
+
+It unpairs lnx-01 and makes it behave like the customer's server (**INC-1001**).
+
+**2) Reproduce it.** Copy the **Linux** pairing script from `iah | Production | ordering` and run it in the **Linux** tab. It ends with `Illumio Package installation ...FAILED`.
+
+**3) Capture.** Record in your notes: the exact error, the OS and version, the VEN version, the time, new install or reinstall.
+
+```run
+cat /etc/os-release
+```
+
+```run
+tail -30 /var/log/illumio_install.log
+```
+
+**4) Assign.** What type of case is it: UI, VEN, Policy or Other? Install, pairing or activation? Break/fix or the customer's configuration?
+
+**5) Support.**
+
+- Check the pairing profile: **Servers and Endpoints → Pairing Profiles → iah | Production | ordering** (labels, enforcement, key uses and lifespan).
+- Check the error against the [VEN package dependencies](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html) page.
+- Take two screenshots: the FAILED output, and the pairing script.
+- Find and fix the cause:
+
+```run
+cat /etc/dnf/dnf.conf
+```
+
+```run
+sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
+dnf install -y libnfnetlink
+```
+
+- Run the pairing script again, and check lnx-01 is **Online**.
+- Generate a support report:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl gen-supportreport -y
+```
+
+**6) Escalate?** Does this case need Illumio Support? What would the escalation package contain if the fix hadn't worked?
+
+**Check** (CloudCLI), after a minute for the report:
+
+```run
+scenario check install
+```
+
+<details>
+<summary><b>Suggested CASE notes</b></summary>
+
+```
+INC-1001 - lnx-01
+C - Capture:  VEN reinstall fails on lnx-01 (Rocky Linux 9) with the iah | Production | ordering
+              pairing script: "Illumio Package installation ...FAILED".
+A - Assign:   VEN case, installation. Customer OS configuration, not a product fault.
+S - Support:  illumio_install.log: "requires libnfnetlink.so.0", "filtered out by
+              exclude filtering". /etc/dnf/dnf.conf had exclude=libnfnetlink*.
+              Removed it, installed libnfnetlink, re-paired: SUCCESSFULLY paired,
+              Online. Support report generated. Profile checked: correct.
+E - Escalate: No. Fixed. Ask the customer who added the exclude.
+```
+
+</details>
+
+**Finally:** lnx-01 re-paired in **Idle**, without its Role. **Edit** it: Role `Web`, Enforcement **Selective**, **Save**.
+
+---
+
+### Policy Check and a HAR file
+
+For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
+
+**1) Policy Check.** **Settings → Troubleshoot → Policy Check**:
+
+- Source: Workloads `lnx-01`
+- Destination: Workloads `win-01`
+- Destination Port and Protocol: `5900 TCP`
+- **Check**
+
+Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint (**Any → All Workloads** and **All Workloads → Any**).
+
+**2) Open the tools.** On the same page, in **that same browser tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network**.
+
+**3) Get ready to record:**
+
+- **Chrome:** tick **Keep log** (or **Preserve log**), click **All**, then **⊘** to clear the list.
+- **Firefox:** **cog ⚙** at the right of the Network toolbar → tick **Persist Logs**. Click **All**, then the **bin** to clear the list.
+
+**4) Record.** Click **Check** again.
+
+**5) Save the HAR file:**
+
+- **Chrome:** **down arrow ⤓** in the Network toolbar → **Save**.
+- **Firefox:** **cog ⚙** → **Save All as HAR**.
+
+**6) Find your request.** Type `policy_check` in the Network tab's **filter** box. Look at the `fetch` (Chrome) or `GET` (Firefox) rows, not `preflight` / `OPTIONS`. Check each row's **Status** (`200` = answered), **Time** and **Response**.
+
+> [!IMPORTANT]
+> A HAR file can contain your **session cookies**: only share it with Illumio Support.
 
 ---
 
