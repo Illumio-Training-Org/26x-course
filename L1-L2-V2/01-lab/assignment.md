@@ -329,6 +329,8 @@ It runs in the background. Watch its log, then check the file:
 tail -n 5 /opt/illumio_ven_data/log/report.log
 ```
 
+`ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored. If you don't see `Successfully created report` yet, wait a minute and run `tail` again.
+
 ```run
 ls -l /opt/illumio_ven_data/reports/
 ```
