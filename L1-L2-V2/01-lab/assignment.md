@@ -121,20 +121,20 @@ Copy the **Linux** pairing script from the profile. Run it in the **Linux** tab.
 
 ---
 
-**4) Add the Roles**
+**4) Check the workloads**
+
+**Servers and Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
+
+Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
+
+---
+
+**5) Add the Roles**
 
 **Servers and Endpoints → Workloads**. Select each workload individually (tick its box), click **Edit Labels** and add the following:
 
 - **lnx-01**: Role `Web`
 - **win-01**: Role `db`
-
----
-
-**5) Check the workloads**
-
-**Servers and Endpoints → Workloads**. Click **Select Properties to Filter**, choose **Name**, type `-01` and press **Enter**.
-
-Your workloads are **lnx-01** (the **Linux** tab) and **win-01** (the **Windows** tab).
 
 ---
 
@@ -361,7 +361,7 @@ Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles
 
 **1) Rebuild the baseline**
 
-Today's lab is new. Repeat **L1 - PLAN Sprint** (above), steps 1 to 4:
+Today's lab is new. Repeat **L1 - PLAN Sprint** (above), steps 1 to 5:
 
 - Pairing profiles `Support-Web` (lnx-01, Visibility Only) and `Support-DB` (win-01, Idle, then Visibility Only), with the same labels
 - `Support-Lab-Policy`: Deny Rule, Source IP list **Any**, Destination Role `db`, Service `rdp`, provisioned
