@@ -432,7 +432,127 @@ The entries from the minute the VEN was installed (`FIPS is not enabled`, and th
 
 ---
 
-**2) Certificate issue**
+**2) DNS issue (windows-vm)**
+
+**a) Test it while it works.** In the **Windows** tab:
+
+```run
+Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+You see `TcpTestSucceeded : True`. Note the **RemoteAddress**.
+
+**b) Break it.** In the **CloudCLI** tab:
+
+```run
+scenario start dns
+```
+
+*Customer: "windows-vm stopped talking to the Illumio Console this morning."*
+
+**c) Test again** in the **Windows** tab:
+
+```run
+Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+Now you see `RemoteAddress : 192.0.2.10` and `TcpTestSucceeded : False`. The PCE's name points to the **wrong address**.
+
+**d) Find the cause.** Windows checks its **hosts** file before DNS:
+
+```run
+Select-String -Path C:\Windows\System32\drivers\etc\hosts -Pattern partner100
+```
+
+You see a line `192.0.2.10  partner100.illum.io`. Someone added it.
+
+**e) Fix it.** Remove the line, clear the DNS cache and restart the VEN:
+
+```run
+$h = "C:\Windows\System32\drivers\etc\hosts"
+(Get-Content $h) | Where-Object { $_ -notmatch '192.0.2.10' } | Set-Content $h -Encoding ascii
+Clear-DnsClientCache
+& 'C:\Program Files\Illumio\illumio-ven-ctl.exe' restart
+```
+
+**f) Test again:**
+
+```run
+Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,TcpTestSucceeded
+```
+
+You see the right address and `TcpTestSucceeded : True` again.
+
+**g) Check** in the **CloudCLI** tab:
+
+```run
+scenario check dns
+```
+
+> [!IMPORTANT]
+> **Remember:** wrong address = **DNS**. Right address but no connection = **network or firewall** (next issue).
+
+---
+
+**3) Network issue (linux-vm)**
+
+**a) Test it while it works.** In the **Linux** tab:
+
+```run
+timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "PORT 443 OPEN"
+```
+
+You see `PORT 443 OPEN`.
+
+**b) Break it.** In the **CloudCLI** tab:
+
+```run
+scenario start routes
+```
+
+*Customer: "linux-vm stopped talking to the Illumio Console after last night's change window."*
+
+**c) Test again** in the **Linux** tab:
+
+```run
+getent hosts partner100.illum.io
+timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "PORT 443 OPEN"
+```
+
+The name still gives the right address (so it isn't DNS), but now you see an **error** instead of `PORT 443 OPEN`.
+
+**d) Find the cause.** Look at linux-vm's routes:
+
+```run
+ip route | grep blackhole
+```
+
+You see **blackhole** routes for the PCE's addresses: Linux throws that traffic away.
+
+**e) Fix it.** Remove them and restart the VEN:
+
+```run
+ip route flush type blackhole
+/opt/illumio_ven/illumio-ven-ctl restart
+```
+
+**f) Test again:**
+
+```run
+timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "PORT 443 OPEN"
+```
+
+You see `PORT 443 OPEN` again.
+
+**g) Check** in the **CloudCLI** tab:
+
+```run
+scenario check routes
+```
+
+---
+
+**4) Certificate issue (linux-vm)**
 
 **a) Test it while it works.** In the **Linux** tab:
 
@@ -497,7 +617,7 @@ scenario check cert
 
 ---
 
-**3) Clock issue**
+**5) Clock issue (linux-vm)**
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
@@ -555,6 +675,63 @@ scenario check clock
 
 > [!IMPORTANT]
 > **Remember:** "certificate has expired" when the certificate is fine: **check the clock**.
+
+---
+
+**6) VEN stopped (linux-vm)**
+
+**a) Test it while it works.** In the **Linux** tab:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status
+systemctl is-enabled illumio-ven
+```
+
+The VEN's services are **running**, and the last line says `enabled` (it starts when the server starts).
+
+**b) Break it.** In the **CloudCLI** tab:
+
+```run
+scenario start stopped
+```
+
+*Customer: "Policy changes aren't reaching linux-vm any more, and we think the VEN has stopped."*
+
+**c) Test again** in the **Linux** tab:
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status
+systemctl is-enabled illumio-ven
+```
+
+The VEN's services are **stopped**, and the last line says `disabled`: it won't start after a reboot either.
+
+**d) Look in the Console.** linux-vm can stay **Online** for about 15 minutes, so don't wait for Offline. Go to **Troubleshoot → Events**: the VEN sent an `agent.goodbye` event when it stopped.
+
+**e) Fix it.** Make it start at boot, then start it:
+
+```run
+systemctl enable illumio-ven
+/opt/illumio_ven/illumio-ven-ctl start
+```
+
+**f) Test again:**
+
+```run
+/opt/illumio_ven/illumio-ven-ctl status
+systemctl is-enabled illumio-ven
+```
+
+**Running** and `enabled` again.
+
+**g) Check** in the **CloudCLI** tab:
+
+```run
+scenario check stopped
+```
+
+> [!IMPORTANT]
+> **Remember:** check the VEN is **running** and **enabled** before you test the network.
 
 ---
 

@@ -595,6 +595,82 @@ do_check() {
 do_reset() { on_lnx $HOST <<< "date -s @$(date +%s) >/dev/null; systemctl enable --now chronyd >/dev/null 2>&1; timedatectl set-ntp true 2>/dev/null; echo reset"; }
 SCEOF
 
+# dns (#9, 12-22): windows-vm's hosts file points the PCE name at a wrong address
+# (192.0.2.10, a documentation range). From V1's live-tested Day 1 DNS exercise.
+cat > /usr/local/lib/l1l2/dns.sh << 'SCEOF'
+HOST=windows-vm
+TICKET="DNS (windows-vm): \"windows-vm stopped talking to the Illumio Console this morning.\""
+NEEDS="windows-vm paired"
+do_start() {
+  online $HOST || fail "pair windows-vm first"
+  { echo "\$P = '$PCE_HOST'"; cat << 'PSEOF'
+$h = "$env:SystemRoot\System32\drivers\etc\hosts"
+Add-Content -Path $h -Value "`r`n192.0.2.10`t$P" -Encoding ascii
+Clear-DnsClientCache
+'started'
+PSEOF
+  } | on_win $HOST
+}
+do_check() {
+  r=$({ echo "\$P = '$PCE_HOST'"; cat << 'PSEOF'
+if (Select-String -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Pattern '192.0.2.10' -Quiet) { 'HOSTS' }
+elseif ((Test-NetConnection $P -Port 443 -WarningAction SilentlyContinue).TcpTestSucceeded) { 'OK' } else { 'PORT' }
+PSEOF
+  } | on_win $HOST)
+  echo "$r" | grep -q HOSTS && fail "windows-vm's hosts file still points the PCE name at 192.0.2.10"
+  echo "$r" | grep -q OK || fail "windows-vm still can't reach the PCE on TCP 443"
+  online $HOST || fail "TCP 443 works again, but windows-vm is not online yet - restart the VEN or wait a minute"
+  pass "windows-vm resolves the PCE correctly and is online"
+}
+do_reset() {
+  cat << 'PSEOF' | on_win $HOST
+$h = "$env:SystemRoot\System32\drivers\etc\hosts"
+(Get-Content $h) | Where-Object { $_ -notmatch '192.0.2.10' } | Set-Content $h -Encoding ascii
+Clear-DnsClientCache
+'reset'
+PSEOF
+}
+SCEOF
+
+# routes (#3, 12-22) = T2 renamed: blackhole routes to the PCE on linux-vm.
+cat > /usr/local/lib/l1l2/routes.sh << 'SCEOF'
+HOST=linux-vm
+TICKET="Routes (linux-vm): \"linux-vm stopped talking to the Illumio Console after last night's change window.\""
+NEEDS="linux-vm paired"
+do_start() {
+  online $HOST || fail "pair linux-vm first"
+  on_lnx $HOST <<< "P=$PCE_HOST"'
+for ip in $(getent ahostsv4 $P event-$P | cut -d" " -f1 | sort -u); do ip route replace blackhole $ip; done
+if timeout 5 bash -c "</dev/tcp/$P/443" 2>/dev/null; then echo "NOT BROKEN - linux-vm still reaches the PCE on 443"; exit 2; fi
+echo started'
+}
+do_check() {
+  on_lnx $HOST <<< '[ -z "$(ip route show type blackhole)" ]' || fail "linux-vm still has blackhole routes"
+  on_lnx $HOST <<< "timeout 5 bash -c '</dev/tcp/$PCE_HOST/443'" 2>/dev/null || fail "linux-vm still cannot reach the PCE on TCP 443"
+  online $HOST || fail "TCP 443 is open again, but the VEN is not online yet - restart the VEN or wait for a heartbeat"
+  pass "linux-vm reaches the PCE on 443 and is online"
+}
+do_reset() { on_lnx $HOST <<< "ip route flush type blackhole; echo reset"; }
+SCEOF
+
+# stopped (#6, 12-22) = T4 renamed: VEN stopped and disabled at boot on linux-vm.
+cat > /usr/local/lib/l1l2/stopped.sh << 'SCEOF'
+HOST=linux-vm
+TICKET="VEN stopped (linux-vm): \"Policy changes aren't reaching linux-vm any more, and we think the VEN has stopped.\""
+NEEDS="linux-vm paired"
+do_start() {
+  online $HOST || fail "pair linux-vm first"
+  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl stop >/dev/null 2>&1; systemctl disable illumio-ven >/dev/null 2>&1; echo started"
+}
+do_check() {
+  on_lnx $HOST <<< "/opt/illumio_ven/illumio-ven-ctl status 2>&1 | grep -qi 'not running\|stopped'" && fail "the VEN on linux-vm is not running"
+  on_lnx $HOST <<< "systemctl is-enabled illumio-ven >/dev/null 2>&1" || fail "the VEN runs now, but won't start again after a reboot"
+  online $HOST || fail "the VEN is running, but not online in the Console yet"
+  pass "the VEN on linux-vm is running, starts at boot and is online"
+}
+do_reset() { on_lnx $HOST <<< "systemctl enable illumio-ven >/dev/null 2>&1; /opt/illumio_ven/illumio-ven-ctl start >/dev/null 2>&1; echo reset"; }
+SCEOF
+
 # L2 Logs & Support Reports (Nathan 12-22): two simple scenarios, each with a
 # guided walkthrough in the lab text.
 # cert: linux-vm stops trusting the root CA that the PCE certificate chains to
@@ -678,7 +754,7 @@ case "$1" in
     echo; echo "L2 - PLAN Sprint (start it before pairing)"; echo
     show install
     echo "L2 - Logs & Support Reports"; echo
-    for t in cert clock; do show $t; done ;;
+    for t in dns routes cert clock stopped; do show $t; done ;;
   start|check|reset)
     [ -f "$LIB/$2.sh" ] || { echo "unknown ticket '$2' - run: scenario list"; exit 2; }
     . "$LIB/$2.sh"
