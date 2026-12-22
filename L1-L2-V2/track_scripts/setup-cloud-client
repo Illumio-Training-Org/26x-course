@@ -817,7 +817,9 @@ def call(method, path, body=None):
         return int(code or 0), text
 
 def ports(s):
-    return tuple(sorted((p.get("port"), p.get("to_port"), p.get("proto"))
+    # -1 for a missing value (ICMP has no port): None can't be sorted with numbers.
+    n = lambda v: -1 if v is None else v
+    return tuple(sorted((n(p.get("port")), n(p.get("to_port")), n(p.get("proto")))
                         for p in s.get("service_ports") or []))
 
 code, svc = call("GET", org + "/sec_policy/draft/services?max_results=1000")
