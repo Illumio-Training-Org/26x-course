@@ -27,7 +27,7 @@ notes:
       <ul>
         <li>PLAN Sprint 1</li>
         <li>Onboarding: Workloads &amp; VEN States</li>
-        <li>VEN Troubleshooting &amp; Tampering</li>
+        <li>VEN Troubleshooting</li>
       </ul>
       <p>L2:</p>
       <ul>
