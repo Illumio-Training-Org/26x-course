@@ -736,12 +736,6 @@ echo "Service-account secret: $SA_KEY_SECRET"
 vm-ssh-test
 ```
 
-If windows-vm fails, run this in the **Windows** tab:
-
-```run
-icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F
-```
-
 ```run
 scenario list
 ```
