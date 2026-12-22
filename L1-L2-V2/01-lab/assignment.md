@@ -331,7 +331,7 @@ L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); d
 
 `ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored.
 
-Creation is complete when the log shows `Successfully created report` and `successfully sent report`.
+Creation is complete when the log shows `Successfully created report`.
 
 Then check the file:
 
