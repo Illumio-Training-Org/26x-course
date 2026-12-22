@@ -261,6 +261,8 @@ Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,Tcp
 curl.exe -vkI https://partner100.illum.io
 ```
 
+`schannel: SSL/TLS handshake complete` followed by `HTTP/1.1 200 OK` means the secure connection to the PCE works.
+
 ---
 
 📘 L1 - VEN Troubleshooting
