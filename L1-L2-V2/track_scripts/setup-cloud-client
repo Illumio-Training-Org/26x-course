@@ -831,8 +831,8 @@ chmod 755 /usr/local/bin/lab-progress
 cat > /usr/local/bin/vm-ssh-test << 'TESTEOF'
 #!/bin/bash
 . /usr/local/lib/l1l2/common.sh
-on_lnx linux-vm <<< "echo linux-vm: ok \$(hostname)" || echo "linux-vm: SSH FAILED"
-on_win windows-vm <<< "'windows-vm: ok ' + \$env:COMPUTERNAME" || echo "windows-vm: SSH FAILED"
+on_lnx linux-vm <<< "echo linux ok" || echo "linux SSH FAILED"
+on_win windows-vm <<< "'windows ok'" || echo "windows SSH FAILED"
 TESTEOF
 chmod 755 /usr/local/bin/vm-ssh-test
 
