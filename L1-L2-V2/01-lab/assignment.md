@@ -3,8 +3,8 @@ slug: lab
 id: nnlehw0w7rbh
 type: challenge
 title: Illumio L1/L2 Lab
-teaser: 'L1 and L2 labs: PLAN Sprint 1, Onboarding, VEN Troubleshooting & Tampering,
-  Logs & Support Reports'
+teaser: 'L1 and L2 labs: PLAN Sprint 1, Onboarding, VEN Troubleshooting, Logs & Support
+  Reports'
 notes:
 - type: text
   contents: |-
@@ -255,7 +255,7 @@ You can also test this from the lnx-01 console (the **Linux** tab):
 
 ---
 
-📘 L1 - VEN Troubleshooting & Tampering
+📘 L1 - VEN Troubleshooting
 ==========
 
 **1) Basic checks from the command line**
