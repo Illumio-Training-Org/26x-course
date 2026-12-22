@@ -209,9 +209,9 @@ Repeat this exercise for the **win-01** workload.
 
 ---
 
-**3) Connection and certificate checks**
+**3) Connection checks**
 
-The VEN must reach the PCE on **TCP 443** and trust its certificate.
+The VEN must reach the PCE on **TCP 443**.
 
 In the **Linux** tab, check the port:
 
@@ -221,14 +221,6 @@ timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "443 OPEN" || echo
 
 `443 OPEN` means port 443 is open.
 
-Check the certificate:
-
-```run
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
-```
-
-Note the line `SSL certificate verify ok`.
-
 In the **Windows** tab, check the port:
 
 ```run
@@ -236,14 +228,6 @@ Test-NetConnection partner100.illum.io -Port 443 | Format-List RemoteAddress,Tcp
 ```
 
 `TcpTestSucceeded : True` means port 443 is open.
-
-Check the certificate:
-
-```run
-Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
-```
-
-`StatusCode 200` means Windows trusts the PCE's certificate.
 
 ---
 
@@ -453,6 +437,31 @@ tail -5 /var/log/app-check.log
 > If the **Windows** tab stops responding while win-01 is in Full, set win-01 to **Selective** and wait for the tab to come back.
 
 **Optional - the Map.** **Explore → Map**, Destination Role `db`, **Run**: look for the blocked TCP 22 flows from Web (15-30 minutes to appear).
+
+---
+
+📗 L2 - Moved from Day 1
+==========
+
+**1) Certificate checks**
+
+The VEN must trust the PCE's certificate.
+
+In the **Linux** tab:
+
+```run
+curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -E 'Connected to|SSL certificate verify|< HTTP'
+```
+
+Note the line `SSL certificate verify ok`.
+
+In the **Windows** tab:
+
+```run
+Invoke-WebRequest https://partner100.illum.io -UseBasicParsing -Method Head | Select-Object StatusCode
+```
+
+`StatusCode 200` means Windows trusts the PCE's certificate.
 
 ---
 
