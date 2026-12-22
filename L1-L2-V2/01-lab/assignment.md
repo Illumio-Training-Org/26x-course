@@ -331,13 +331,15 @@ L=/opt/illumio_ven_data/log/report.log; tail -n 5 -f $L & for i in $(seq 100); d
 
 `ERROR:: RPM DB stat command does not exist` lines are normal on Rocky Linux 9 and can be ignored.
 
+Creation is complete when the log shows `Successfully created report` and `successfully sent report`.
+
 Then check the file:
 
 ```run
 ls -l /opt/illumio_ven_data/reports/
 ```
 
-Creation is complete when the log shows `Successfully created report` and `successfully sent report`, and `illumio-agent-report.tgz` is listed.
+Note that the file `illumio-agent-report.tgz` has been created.
 
 Then find it in the Console: **Settings → Troubleshoot → VEN Support Bundles**.
 
