@@ -243,15 +243,11 @@ curl.exe -vkI https://partner100.illum.io
 
 ---
 
-**2) Connectivity and Policy Sync states**
+**2) Last heartbeat**
 
 **Servers and Endpoints → Workloads**, click the **lnx-01** workload and review the **Last Heartbeat Received** value at the bottom of the **Summary** page.
 
----
-
-**3) Last heartbeat**
-
-From the VEN's side, in the **Linux** tab:
+You can also test this from the lnx-01 console (the **Linux** tab):
 
 ```run
 /opt/illumio_ven/illumio-ven-ctl connectivity-test -v
