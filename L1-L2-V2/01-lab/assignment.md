@@ -245,10 +245,7 @@ curl.exe -vkI https://partner100.illum.io
 
 **2) Connectivity and Policy Sync states**
 
-**Servers and Endpoints → Workloads**, click **lnx-01**. On its **Summary** tab find:
-
-- **Connectivity** and **Policy Sync** (under **General**)
-- **Last Heartbeat Received** (under **Attributes**)
+**Servers and Endpoints → Workloads**, click the **lnx-01** workload and review the **Last Heartbeat Received** value at the bottom of the **Summary** page.
 
 ---
 
