@@ -19,7 +19,7 @@ developers:
 show_timer: true
 skipping_enabled: true
 idle_timeout: 3600
-timelimit: 9000
+timelimit: 7200
 lab_config:
   sidebar_enabled: true
   feedback_recap_enabled: true
@@ -27,5 +27,5 @@ lab_config:
   loadingMessages: true
   override_challenge_layout: false
   hideStopButton: false
-checksum: "12183969016580114438"
+checksum: "12733025951679998505"
 enhanced_loading: false

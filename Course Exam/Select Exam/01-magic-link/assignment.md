@@ -23,7 +23,7 @@ notes:
     <div class="splash-wrap">
       <img class="splash-logo" src="../assets/illumio-logo-splash.png" alt="Illumio" />
       <h1>Welcome to your Select Exam</h1>
-      <div class="splash-time">Time allowed: 2 hours 30 minutes</div>
+      <div class="splash-time">Time allowed: 2 hours</div>
       <p>This is your opportunity to:</p>
       <ul>
         <li>Demonstrate your Zero Trust Segmentation skills</li>
@@ -56,7 +56,7 @@ enhanced_loading: null
 ![Illumio](../assets/illumio-logo-banner.png)
 
 > [!IMPORTANT]
-> You have a maximum of **2 hours 30 minutes** to complete the exam.
+> You have a maximum of **2 hours** to complete the exam.
 
 **Please note:**
 - **The first task (pairing the workloads) must be completed and cannot be skipped.**

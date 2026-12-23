@@ -70,17 +70,14 @@ enhanced_loading: null
 ---
 🔑 Console
 ==========
-
 ![Illumio](../assets/illumio-logo-banner.png)
 
 **[Click here to open the Illumio Console]([[ Instruqt-Var key="MAGICURL" hostname="cloud-client" ]])**
 
 If the link doesn't open, copy this into a new browser tab:
-
 ```
 [[ Instruqt-Var key="MAGICURL" hostname="cloud-client" ]]
 ```
-
 ---
 
 
@@ -131,21 +128,21 @@ In the **Linux** tab:
 cd /opt/illumio_ven/
 ```
 ```run
+./illumio-ven-ctl help
+```
+```run
 ./illumio-ven-ctl version
 ```
 ```run
-./illumio-ven-ctl status
+./illumio-ven-ctl status -v
 ```
 ```run
 ./illumio-ven-ctl check-env
 ```
 ```run
-./illumio-ven-ctl connectivity-test -test-all-ips -v
-```
-```run
 ./illumio-ven-ctl restart
 ```
-Try a few of the commands shown above using the **run** option..
+Try a few of the commands shown above using the **run** option.
 
 ---
 
@@ -280,6 +277,31 @@ Development:
 
 ---
 
+**7) Enable Flow Logs**
+
+- AWS steps:
+
+1. Search AWS for S3 and locate the S3 bucket that has been created already.
+2. View the properties of the bucket and copy the ARN.
+3. Go to the VPC console at https://console.aws.amazon.com/vpc/ and select the us-east-1 region.
+4. Select the VPC ID for illumio_lab VPC.
+5. Under the VPC details page, select the Flow logs page and click the Create flow log button.
+6. Provide the following details in the flow log configuration page:
+	- Name for the flow log config
+	- Type of traffic to be filtered. For more insights, select All.
+	- Time interval. It can be set to 10 minutes.
+	- Select **Send to an Amazon S3 bucket** and paste the ARN of the S3 bucket.
+	- For the **Log record format, Customize format** then under **Log format**, enable all fields up to and including version 5.
+
+Illumio Steps:
+
+1. Click **Flow Log Access** on the **Onboarding** page to open the Flow Log Access page.
+2. Find the account name you want to enable flow logs for & select **Grant Access**.
+3. Select the **service account** you created earlier.
+4. Click on **Run CFT**, When AWS opens, in the **IllumioServiceAccountSecret** field, input the **secret from the text file** with the service account downloaded earlier when onboarding AWS.
+5. Scroll to the bottom, check the box next to **I acknowledge** that AWS CloudFormation might create IAM resources.
+6. Click on **Create Stack**.
+
 **Lab Complete**
 
 🧩 Containers
@@ -406,7 +428,7 @@ Verify in the Illumio Console at **Infrastructure → Container Clusters** — c
 
 **7) Label the Kubernetes Workload**
 
-**Settings → Infrastructure → Container Clusters**, open the **Workloads** tab at the top. Select **host** → **Edit Labels**. Add a **Role** label of `controller` (create the label if it doesn't already exist) → **OK**.
+**Settings → Infrastructure → Container Clusters → K3S-LAB **, open the **Workloads** tab at the top. Select **host** → **Edit Labels**. Add a **Role** label of `controller` (create the label if it doesn't already exist) → **OK**.
 
 ---
 
@@ -419,7 +441,7 @@ check-containers
 ---
 
 **Lab Complete**
-
+<!--
 🧩 IR - Prevent
 ==========
 
@@ -463,7 +485,8 @@ check-jumpbox-rule
 ---
 
 **Lab Complete**
-
+-->
+<!--
 🧩 IR - Investigate
 ==========
 
@@ -548,6 +571,7 @@ Wait **a few minutes** after labeling: the PCE takes a little time to apply the 
 **Lab Complete**
 
 ---
+-->
 
 🛠️ Advanced
 ===
