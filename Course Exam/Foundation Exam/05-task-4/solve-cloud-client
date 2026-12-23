@@ -39,11 +39,17 @@ rulesets = call('GET', '/orgs/$AUTOACCOUNT_ORG_ID/sec_policy/draft/rule_sets') o
 if any((rs.get('name') or '').lower() == 'task4-denypolicy' for rs in rulesets):
     raise SystemExit
 
+# The ssh service (Crystal's lowercase copy since 12-23; S-SSH before), as the task text says.
+# Falls back to tcp/22 + udp/22 typed in - the check needs BOTH when typed (tcp alone failed, 12-23).
+ssh = next((s['href'] for s in call('GET', '/orgs/$AUTOACCOUNT_ORG_ID/sec_policy/draft/services?max_results=1000') or []
+            if (s.get('name') or '') in ('ssh', 'S-SSH')), None)
+ingress = [{'href': ssh}] if ssh else [{'port': 22, 'proto': 6}, {'port': 22, 'proto': 17}]
+
 call('POST', '/orgs/$AUTOACCOUNT_ORG_ID/sec_policy/draft/rule_sets', {
     'name': 'Task4-DenyPolicy',
     'scopes': [[]],
     'deny_rules': [{
-        'ingress_services': [{'port': 22, 'proto': 6}],
+        'ingress_services': ingress,
         'providers': [
             {'label': {'href': app_href}},
             {'label': {'href': env_href}},
