@@ -678,41 +678,6 @@ scenario check stopped
 
 </details>
 
-<details>
-<summary><b>5) Console issue: Policy Check and a HAR file</b></summary>
-
-For a **Console** (UI) case, Illumio Support asks for a **HAR file**: a recording of the Console page's requests and responses.
-
-**a) Policy Check.** **Settings → Troubleshoot → Policy Check**:
-
-- Source: Workloads `linux-vm`
-- Destination: Workloads `windows-vm`
-- Destination Port and Protocol: `5900 TCP`
-- **Check**
-
-Read the **Result** banner and **Match Rules**: your Deny Rules from PLAN Sprint (**Any → All Workloads** and **All Workloads → Any**).
-
-**b) Open the tools.** On the same page, in **that same browser tab**, open **Developer Tools** (F12, or Cmd+Option+I on a Mac) → **Network**.
-
-**c) Get ready to record:**
-
-- **Chrome:** tick **Keep log** (or **Preserve log**), click **All**, then **⊘** to clear the list.
-- **Firefox:** **cog ⚙** at the right of the Network toolbar → tick **Persist Logs**. Click **All**, then the **bin** to clear the list.
-
-**d) Record.** Click **Check** again.
-
-**e) Save the HAR file:**
-
-- **Chrome:** **down arrow ⤓** in the Network toolbar → **Save**.
-- **Firefox:** **cog ⚙** → **Save All as HAR**.
-
-**f) Find your request.** Type `policy_check` in the Network tab's **filter** box. Look at the `fetch` (Chrome) or `GET` (Firefox) rows, not `preflight` / `OPTIONS`. Check each row's **Status** (`200` = answered), **Time** and **Response**.
-
-> [!IMPORTANT]
-> A HAR file can contain your **session cookies**: only share it with Illumio Support.
-
-</details>
-
 ---
 
 🛠️ Advanced
