@@ -919,7 +919,7 @@ chmod +x /usr/local/bin/close-lab
 # after Crystal has finished. Trial on L1-L2 first, then the other ! 26.x tracks.
 cat > /usr/local/bin/dedupe-services << 'DDEOF'
 #!/usr/bin/env python3
-"""dedupe-services [--dry-run]
+"""dedupe-services [--dry-run] [--skip-rulesets PREFIX]
 Every lab org has each Service twice, with the same ports: the PCE's built-in
 "S-..." set and a lowercase copy made a few minutes later during setup (12-22).
 Nathan (12-22): keep the lowercase names. This tool
@@ -930,12 +930,21 @@ Nathan (12-22): keep the lowercase names. This tool
   2. points any rule that uses an S- service at its lowercase twin,
   3. deletes the S- service of each pair (skipped and logged if still refused),
   4. provisions those changes.
-Only pairs with identical ports are touched. Safe to run more than once."""
+Only pairs with identical ports are touched. Safe to run more than once.
+--skip-rulesets PREFIX: never change rules in rulesets whose name starts with
+PREFIX (the exams use "Task", so a learner's own policy is never touched; the
+S- service such a rule uses is then kept).
+Shared by L1-L2, ! 26.x Lab and the Foundation / Select exams (12-23)."""
 import json, os, subprocess, sys
-for _l in open("/root/.l1l2-env") if os.path.exists("/root/.l1l2-env") else []:
-    _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
-    if _k: os.environ[_k] = _v
+# Clean credentials: L1-L2 writes /root/.l1l2-env, the lab and exams /root/.autoaccount_env.
+for _f in ("/root/.l1l2-env", "/root/.autoaccount_env"):
+    if os.path.exists(_f):
+        for _l in open(_f):
+            _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
+            if _k.startswith("AUTOACCOUNT_"): os.environ[_k] = _v.strip("'\"")
+        break
 DRY = "--dry-run" in sys.argv
+SKIP = sys.argv[sys.argv.index("--skip-rulesets") + 1].lower() if "--skip-rulesets" in sys.argv else None
 base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
 org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
 auth = "api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]
@@ -1021,6 +1030,8 @@ twin = {up["href"]: low["href"] for up, low in pairs}
 rulesets_changed = []
 c, rsets = call("GET", org + "/sec_policy/draft/rule_sets?max_results=1000")
 for rs in rsets if isinstance(rsets, list) else []:
+    if SKIP and (rs.get("name") or "").lower().startswith(SKIP):
+        continue
     for kind in ("rules", "deny_rules"):
         for rule in rs.get(kind) or []:
             svcs = rule.get("ingress_services") or []

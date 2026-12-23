@@ -27,7 +27,7 @@ The second rule must allow:
 
 - Source: the `ordering` application
 - Destination: the `payment` application, Location: `ldn`
-- Service: **HTTPS**, **TCP** port `443`
+- Service: `https` (**TCP** port `443`)
 
 🔑 Logged out of the Console?
 ==========

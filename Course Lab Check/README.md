@@ -39,6 +39,10 @@ already deleted).
 | `crystal-running` | the deployment reached `running` |
 | `attack-fired` | the Lateral Movement attack was accepted |
 | `ruleset-job-started` | the background policy-disable job started |
+
+The background job's own results are NOT in the Instruqt log, so the quick check can't see them. They're in
+`/var/log/disable-all-rulesets.log` on cloud-client: `CHECK-OK: dedupe-services` (12-23: one set of Services,
+Crystal's lowercase names - the S- duplicates are deleted, see `dedupe-services` in the lab's setup script).
 | `track-setup-complete` | the whole track setup finished |
 | `aws-build` | the AWS Terraform build finished |
 | `crystal-deleted` | the Crystal deployment was deleted at the end |

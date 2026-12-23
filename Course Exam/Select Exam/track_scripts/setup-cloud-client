@@ -528,6 +528,165 @@ nohup bash -c "
 #   5 and 10 min later for any late-arriving rulesets.
 # Backgrounded so setup (and the learner's first challenge) isn't held
 # up; log at /var/log/exam-start-state.log.
+# dedupe-services (12-23, from L1-L2-V2, trialled there 12-22): every lab org gets each
+# Service twice - the PCE's built-in "S-..." set and Crystal's lowercase copies. Nathan:
+# keep Crystal's lowercase names, delete the S- set. Run by the background job below.
+cat > /usr/local/bin/dedupe-services << 'DDEOF'
+#!/usr/bin/env python3
+"""dedupe-services [--dry-run] [--skip-rulesets PREFIX]
+Every lab org has each Service twice, with the same ports: the PCE's built-in
+"S-..." set and a lowercase copy made a few minutes later during setup (12-22).
+Nathan (12-22): keep the lowercase names. This tool
+  0. corrects Crystal's broken "icmp" copy (ICMPv6 entered as ICMP type 58)
+     and the metasploit description on its "oracle-sql",
+  1. renames each lowercase copy to its S- name without "S-", in lower case
+     (the copy step dropped every "s-": msql -> ms-sql, kerberocdc -> kerberos-cdc),
+  2. points any rule that uses an S- service at its lowercase twin,
+  3. deletes the S- service of each pair (skipped and logged if still refused),
+  4. provisions those changes.
+Only pairs with identical ports are touched. Safe to run more than once.
+--skip-rulesets PREFIX: never change rules in rulesets whose name starts with
+PREFIX (the exams use "Task", so a learner's own policy is never touched; the
+S- service such a rule uses is then kept).
+Shared by L1-L2, ! 26.x Lab and the Foundation / Select exams (12-23)."""
+import json, os, subprocess, sys
+# Clean credentials: L1-L2 writes /root/.l1l2-env, the lab and exams /root/.autoaccount_env.
+for _f in ("/root/.l1l2-env", "/root/.autoaccount_env"):
+    if os.path.exists(_f):
+        for _l in open(_f):
+            _k, _, _v = _l.strip().replace("export ", "", 1).partition("=")
+            if _k.startswith("AUTOACCOUNT_"): os.environ[_k] = _v.strip("'\"")
+        break
+DRY = "--dry-run" in sys.argv
+SKIP = sys.argv[sys.argv.index("--skip-rulesets") + 1].lower() if "--skip-rulesets" in sys.argv else None
+base = "https://" + os.environ["AUTOACCOUNT_PCE_FQDN"] + "/api/v2"
+org = "/orgs/" + os.environ["AUTOACCOUNT_ORG_ID"]
+auth = "api_" + os.environ["AUTOACCOUNT_APIKEY_ID"] + ":" + os.environ["AUTOACCOUNT_APIKEY_SECRET"]
+
+def call(method, path, body=None):
+    cmd = ["curl", "-s", "-m", "60", "-u", auth, "-X", method, "-w", "\n%{http_code}", base + path]
+    if body is not None:
+        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
+    out = subprocess.run(cmd, capture_output=True, text=True).stdout
+    text, _, code = out.rpartition("\n")
+    try:
+        return int(code), (json.loads(text) if text.strip() else None)
+    except Exception:
+        return int(code or 0), text
+
+def ports(s):
+    # -1 for a missing value (ICMP has no port): None can't be sorted with numbers.
+    n = lambda v: -1 if v is None else v
+    return tuple(sorted((n(p.get("port")), n(p.get("to_port")), n(p.get("proto")))
+                        for p in s.get("service_ports") or []))
+
+code, svc = call("GET", org + "/sec_policy/draft/services?max_results=1000")
+if code != 200 or not isinstance(svc, list):
+    sys.exit("could not read services: HTTP %s" % code)
+changed = []
+# Crystal's "icmp" copy is wrong (12-22): it shows "ICMP, 58 ICMP" (58 as an
+# ICMP type) where the built-in S-ICMP has ICMP + ICMPv6 (protocol 58), so it
+# misses ICMPv6 and never pairs. Give it S-ICMP's protocols first.
+byname = {s["name"]: s for s in svc}
+ref, cp = byname.get("S-ICMP"), byname.get("icmp")
+if ref and cp and ports(ref) != ports(cp):
+    want = [{"proto": p["proto"]} for p in ref.get("service_ports") or [] if p.get("proto") is not None]
+    print("fix    icmp                   -> protocols %s (as S-ICMP)" % [p["proto"] for p in want])
+    if not DRY:
+        c, r = call("PUT", cp["href"], {"service_ports": want})
+        if c >= 300:
+            print("   icmp fix failed: HTTP %s %s" % (c, str(r)[:150]))
+        else:
+            changed.append(cp["href"]); cp["service_ports"] = want
+    else:
+        cp["service_ports"] = want
+# Crystal's "oracle-sql" carries metasploit's description (12-22).
+ora = byname.get("oracle-sql")
+if ora and "metasploit" in (ora.get("description") or "").lower():
+    print("fix    oracle-sql             -> description 'Oracle Database listener'")
+    if not DRY:
+        c, r = call("PUT", ora["href"], {"description": "Oracle Database listener"})
+        if c >= 300:
+            print("   oracle-sql fix failed: HTTP %s %s" % (c, str(r)[:150]))
+        else:
+            changed.append(ora["href"])
+upper = {}
+lower = {}
+for s in svc:
+    if not ports(s):
+        continue
+    (upper if s["name"].startswith("S-") else lower).setdefault(ports(s), []).append(s)
+
+renamed, deleted, skipped = 0, 0, []
+pairs = []                            # (S- service, its lowercase twin)
+for key, ups in upper.items():
+    lows = lower.get(key)
+    if not lows:
+        continue                      # no lowercase copy: keep the S- one
+    for up in ups:
+        want = up["name"][2:].lower()
+        low = next((l for l in lows if l["name"] == want), lows[0])
+        if low["name"] != want:
+            print("rename %-22s -> %s" % (low["name"], want))
+            if not DRY:
+                c, r = call("PUT", low["href"], {"name": want})
+                if c >= 300:
+                    print("   rename failed: HTTP %s %s" % (c, str(r)[:150]))
+                else:
+                    changed.append(low["href"])
+            renamed += 1
+        pairs.append((up, low))
+
+# Rules that use an S- service (Crystal's, 12-22: S-SSH and S-RDP) block its
+# delete (HTTP 406 service_referenced): point them at the lowercase twin first.
+# Only hrefs and port objects are sent back (the 2026-09-07 lesson).
+twin = {up["href"]: low["href"] for up, low in pairs}
+rulesets_changed = []
+c, rsets = call("GET", org + "/sec_policy/draft/rule_sets?max_results=1000")
+for rs in rsets if isinstance(rsets, list) else []:
+    if SKIP and (rs.get("name") or "").lower().startswith(SKIP):
+        continue
+    for kind in ("rules", "deny_rules"):
+        for rule in rs.get(kind) or []:
+            svcs = rule.get("ingress_services") or []
+            if not any(s.get("href") in twin for s in svcs):
+                continue
+            new = []
+            for s in svcs:
+                if s.get("href"):
+                    new.append({"href": twin.get(s["href"], s["href"])})
+                else:
+                    new.append({k: s[k] for k in ("port", "to_port", "proto") if s.get(k) is not None})
+            print("repoint %s: %s rule %s" % (rs.get("name"), kind, rule["href"].split("/")[-1]))
+            if not DRY:
+                c, r = call("PUT", rule["href"], {"ingress_services": new})
+                if c >= 300:
+                    print("   repoint failed: HTTP %s %s" % (c, str(r)[:150]))
+                elif rs["href"] not in rulesets_changed:
+                    rulesets_changed.append(rs["href"])
+
+for up, low in pairs:
+    print("delete %-22s (kept %s)" % (up["name"], low["name"] if DRY else up["name"][2:].lower()))
+    if not DRY:
+        c, r = call("DELETE", up["href"])
+        if c >= 300:
+            skipped.append(up["name"])
+            print("   delete skipped: HTTP %s %s" % (c, str(r)[:150])); continue
+        changed.append(up["href"])
+    deleted += 1
+
+if changed or rulesets_changed:
+    c, r = call("POST", org + "/sec_policy", {
+        "update_description": "Lab setup: one set of Services (lowercase names)",
+        "change_subset": {"services": [{"href": h} for h in changed],
+                          "rule_sets": [{"href": h} for h in rulesets_changed]}})
+    print("provision: HTTP %s %s" % (c, str(r)[:150]))
+print("%s%d renamed, %d S- services deleted, %d skipped%s" % (
+    "DRY RUN - nothing changed: " if DRY else "", renamed, deleted, len(skipped),
+    (" (" + ", ".join(skipped) + ")") if skipped else ""))
+DDEOF
+chmod 755 /usr/local/bin/dedupe-services
+
 cat > /root/exam-start-state.py <<'PYEOF'
 import json, os, subprocess, time
 fqdn_port = os.environ['AUTOACCOUNT_PCE_FQDN']
@@ -564,6 +723,14 @@ for i in range(90):
     time.sleep(20)
 else:
     print('WARNING: Crystal import did not look complete after 30 min - continuing anyway', flush=True)
+
+# One set of Services (12-23): remove the S- duplicates now, BEFORE the draft-only
+# disable below (rulesets named "Task..." - the learner's - are never touched) - the one Crystal ruleset it repoints (Quarantine Policy: Strict) is
+# then provisioned as it is, still enabled.
+r = subprocess.run(["/usr/local/bin/dedupe-services", "--skip-rulesets", "Task"], capture_output=True, text=True)
+print(r.stdout + r.stderr, flush=True)
+print(time.strftime("%H:%M:%S"), "CHECK-OK: dedupe-services" if r.returncode == 0 else
+      "CHECK-FAIL: dedupe-services - run: dedupe-services", flush=True)
 
 def disable_defaults():
     for rs in call('GET', org + '/sec_policy/draft/rule_sets?max_results=1000') or []:

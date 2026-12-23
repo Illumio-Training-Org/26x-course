@@ -468,7 +468,7 @@ Inside the ruleset, add a **Deny Rule**:
 
 - Source: Role `jumpbox`
 - Destination: Role `jumpbox`
-- Services: `RDP` (3389), `SMB` (445), `MSFT RPC` (135), `WinRM` (`winrm` 5985 **and** `winrm-secure` 5986 — two separate services)
+- Services: `rdp` (3389), `smb` (445), `rpc` (135), `winrm` (5985) **and** `winrm-secure` (5986) — two separate services for WinRM
 
 No need to provision this policy in the lab — but in production, once provisioned, it would block jumphost-to-jumphost traffic on every ransomware-critical service, containing lateral movement between `inf-jh01-prd` and `inf-jh02-prd` if one is compromised.
 

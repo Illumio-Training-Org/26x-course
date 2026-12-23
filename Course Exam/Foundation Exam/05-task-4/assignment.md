@@ -27,7 +27,7 @@ rule must be configured as a standard **Deny** and must **not** use
 > Leave `Task4-DenyPolicy` in **Draft**. Do not provision the Policy.
 
 > [!NOTE]
-> You may use the built-in **SSH** service. If you define port 22
+> You may use the `ssh` service. If you define port 22
 > manually instead, it must be configured for both **TCP** and
 > **UDP**.
 
