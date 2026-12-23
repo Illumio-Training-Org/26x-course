@@ -654,7 +654,7 @@ scenario check clock
 systemctl is-enabled illumio-ven
 ```
 
-The VEN's services are **running**, and the last line says `enabled` (it starts when the server starts).
+Each VEN service (`venAgentMgr`, `venPlatformHandler`, `venVtapServer`, `venAgentMonitor`) says `is running`, and the last line says `enabled` (the VEN starts when the server starts).
 
 **b) Break it.** In the **CloudCLI** tab:
 
@@ -671,7 +671,7 @@ scenario start stopped
 systemctl is-enabled illumio-ven
 ```
 
-The VEN's services are **stopped**, and the last line says `disabled`: it won't start after a reboot either.
+Each VEN service now says `is not running`, and the last line says `disabled`: it won't start after a reboot either. `Agent state: selective` doesn't change: it is the workload's enforcement mode, not whether the VEN is running.
 
 **d) Look in the Console.** linux-vm can stay **Online** for about 15 minutes, so don't wait for Offline. Go to **Troubleshoot → Events**: the VEN sent an `agent.goodbye` event when it stopped.
 
@@ -689,7 +689,7 @@ systemctl enable illumio-ven
 systemctl is-enabled illumio-ven
 ```
 
-**Running** and `enabled` again.
+Every service says `is running` again, and the last line says `enabled`.
 
 **g) Check** in the **CloudCLI** tab:
 
