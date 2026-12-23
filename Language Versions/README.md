@@ -13,6 +13,11 @@ restored from git history.
 | `Select Exam (PT-BR)/` | `! 26.x Test: Select Exam (PT-BR/EN)` / `26x-test-select-exam-pt-br` | current `! 26.x Select Exam` (2026-10-16) |
 | `Foundation Exam (PT-BR)/` | `! 26.x Test: Foundation Exam (PT-BR/EN)` / `26x-test-foundation-exam-pt-br` | current `! 26.x Foundation Exam` (2026-10-16) |
 
+> **NOT UPDATED since 2026-12-23 (Nathan: these were tests only - leave them).** Unlike the English exams, they
+> do NOT have the services cleanup (they still have the `S-...` Services), the text still says "built-in **SSH**" /
+> "**HTTPS**", and the Foundation Task 4 solve still types tcp/22 only (Skip leaves Task 4 failing).
+
+
 ## Naming
 
 The track title names both languages (`(PT-BR/EN)`), so learners can see that
