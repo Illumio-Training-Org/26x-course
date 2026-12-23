@@ -533,7 +533,7 @@ getent hosts partner100.illum.io
 timeout 5 bash -c "</dev/tcp/partner100.illum.io/443" && echo "PORT 443 OPEN"
 ```
 
-The name still gives the right address (so it isn't DNS), but now you see an **error** instead of `PORT 443 OPEN`.
+The name still gives the PCE's real addresses (so it isn't DNS), but the port test now fails with `connect: Invalid argument` instead of `PORT 443 OPEN`.
 
 **d) Find the cause.** Look at linux-vm's routes:
 
