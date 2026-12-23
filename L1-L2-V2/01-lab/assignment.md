@@ -585,7 +585,13 @@ scenario start clock
 
 *Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
 
-**c) Test again** in the **Linux** tab:
+With the clock this far out, the **Linux** tab can stop responding, so work on linux-vm from **CloudCLI** for the rest of this issue:
+
+```run
+ssh linux-vm
+```
+
+**c) Test again** (in CloudCLI, the prompt now says `root@linux-vm`):
 
 ```run
 curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
@@ -621,7 +627,11 @@ date
 curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
 ```
 
-You see `CERTIFICATE OK` again.
+You see `CERTIFICATE OK` again. Leave linux-vm:
+
+```run
+exit
+```
 
 **g) Check** in the **CloudCLI** tab (linux-vm is **Online** again within a minute or two):
 
