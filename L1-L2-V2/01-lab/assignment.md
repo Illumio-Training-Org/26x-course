@@ -380,7 +380,13 @@ E - ESCALATE: No. Fixed. Ask the customer who added the exclude.
 
 **6) Complete the build**
 
-linux-vm is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective. `check-baseline` must PASS.
+linux-vm is now paired. Repeat **L1 - PLAN Sprint**, steps 4 to 7: check the workloads, add the Roles, create the Deny policy, and move both workloads to Selective.
+
+Then check your build in the **CloudCLI** tab. It must say **PASS** (if it fails on Selective or the policy, wait a minute for the policy to sync and run it again):
+
+```run
+check-baseline
+```
 
 > [!NOTE]
 > To confirm compatibility and the libraries required for a VEN install, [click here](https://support.illumio.com/shared/software/os-support-package-dependencies/ven.html).
