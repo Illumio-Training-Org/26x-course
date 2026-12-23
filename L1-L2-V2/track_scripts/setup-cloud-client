@@ -605,7 +605,7 @@ do_start() {
   online $HOST || fail "pair windows-vm first"
   { echo "\$P = '$PCE_HOST'"; cat << 'PSEOF'
 $h = "$env:SystemRoot\System32\drivers\etc\hosts"
-Add-Content -Path $h -Value "`r`n192.0.2.10`t$P" -Encoding ascii
+Add-Content -Path $h -Value "`r`n192.0.2.10 $P" -Encoding ascii
 Clear-DnsClientCache
 'started'
 PSEOF

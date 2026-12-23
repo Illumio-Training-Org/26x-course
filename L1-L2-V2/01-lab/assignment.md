@@ -474,10 +474,10 @@ Now you see `RemoteAddress : 192.0.2.10` and `TcpTestSucceeded : False`. The PCE
 **d) Find the cause.** Windows checks its **hosts** file before DNS:
 
 ```run
-Select-String -Path C:\Windows\System32\drivers\etc\hosts -Pattern partner100
+Get-Content C:\Windows\System32\drivers\etc\hosts | Select-String partner100
 ```
 
-You see a line `192.0.2.10  partner100.illum.io`. Someone added it.
+You see `192.0.2.10 partner100.illum.io`: someone added a line that sends the PCE's name to the wrong address.
 
 **e) Fix it.** Remove the line, clear the DNS cache and restart the VEN:
 
