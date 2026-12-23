@@ -541,7 +541,7 @@ The name still gives the PCE's real addresses (so it isn't DNS), but the port te
 ip route | grep blackhole
 ```
 
-You see **blackhole** routes for the PCE's addresses: Linux throws that traffic away.
+You see **blackhole** routes: Linux throws away any traffic sent to these addresses. Compare them with the `getent` output in step c): those are the PCE's addresses. The extra one is the PCE's event service (`event-partner100.illum.io`), which the VEN also uses.
 
 **e) Fix it.** Remove them and restart the VEN:
 
