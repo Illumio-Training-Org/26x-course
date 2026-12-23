@@ -569,55 +569,58 @@ scenario check routes
 <details>
 <summary><b>3) Clock issue (linux-vm)</b></summary>
 
-*Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
+**a) Test it while it works.** In the **Linux** tab:
 
-Start it in the **CloudCLI** tab:
+```run
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
+```
+
+You see `CERTIFICATE OK`.
+
+**b) Break it.** In the **CloudCLI** tab:
 
 ```run
 scenario start clock
 ```
 
-**Walkthrough.** The Linux tab may stop responding while the clock is wrong, so work from **CloudCLI**:
+*Customer: "linux-vm was restored from an old snapshot this morning and now the VEN can't connect."*
+
+**c) Test again** in the **Linux** tab:
 
 ```run
-ssh linux-vm
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
 ```
 
-**a) See the error:**
+Now you see `SSL certificate problem: certificate has expired`. But the PCE's certificate is fine...
 
-```run
-curl -sv -o /dev/null https://partner100.illum.io 2>&1 | grep -iE 'certificate|expired'
-grep -iE "certif|expired" /opt/illumio_ven_data/log/platform.log | tail -5
-```
-
-`certificate has expired`, and the log lines are dated **3 years in the future**.
-
-**b) Check the clock:**
+**d) Find the cause.** Check linux-vm's clock:
 
 ```run
 date
 timedatectl
 ```
 
-The date is wrong, and time sync is off.
+The date is **3 years in the future**, and `NTP service: inactive`: time sync is off. To linux-vm, the PCE's certificate looks expired.
 
-**c) Fix it:** turn time sync back on and correct the clock (if `date` isn't today yet, wait 10 seconds and run `chronyc makestep` again):
+**e) Fix it.** Turn time sync back on, correct the clock and restart the VEN (if `date` isn't today yet, wait 10 seconds and run `chronyc makestep` again):
 
 ```run
 systemctl enable --now chronyd
 timedatectl set-ntp true
 chronyc makestep
 date
+/opt/illumio_ven/illumio-ven-ctl restart
 ```
 
-**d) Restart the VEN** and leave linux-vm:
+**f) Test again:**
 
 ```run
-/opt/illumio_ven/illumio-ven-ctl restart
-exit
+curl -sS -o /dev/null https://partner100.illum.io && echo "CERTIFICATE OK"
 ```
 
-**e) Check** in the **CloudCLI** tab (linux-vm is **Online** again within a minute or two):
+You see `CERTIFICATE OK` again.
+
+**g) Check** in the **CloudCLI** tab (linux-vm is **Online** again within a minute or two):
 
 ```run
 scenario check clock
