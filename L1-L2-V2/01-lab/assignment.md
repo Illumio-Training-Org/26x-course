@@ -602,15 +602,18 @@ timedatectl
 
 The date is **3 years in the future**, and `NTP service: inactive`: time sync is off. To linux-vm, the PCE's certificate looks expired.
 
-**e) Fix it.** Turn time sync back on, correct the clock and restart the VEN (if `date` isn't today yet, wait 10 seconds and run `chronyc makestep` again):
+**e) Fix it.** Turn time sync back on, wait until the clock is corrected (up to a minute), then restart the VEN:
 
 ```run
 systemctl enable --now chronyd
 timedatectl set-ntp true
+chronyc waitsync 12
 chronyc makestep
 date
 /opt/illumio_ven/illumio-ven-ctl restart
 ```
+
+`date` now shows today's date.
 
 **f) Test again:**
 
