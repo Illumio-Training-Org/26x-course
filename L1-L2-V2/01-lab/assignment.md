@@ -337,6 +337,8 @@ tail -30 /var/log/illumio_install.log
 cat /etc/dnf/dnf.conf
 ```
 
+Note the line `exclude=libnfnetlink*`. It tells Linux never to install **libnfnetlink**, a library the VEN needs, so the VEN package can't install. Remove that line and install the library:
+
 ```run
 sed -i '/^exclude=libnfnetlink/d' /etc/dnf/dnf.conf
 dnf install -y libnfnetlink
